@@ -116,3 +116,9 @@ iOS 在 `ios/App/App/Info.plist` 提供 `NSCameraUsageDescription`、`NSPhotoLib
 - 網頁版用 Google Identity Services 的 token client，Client ID 放在 `.env.production` 的 `VITE_GOOGLE_CLIENT_ID`。這是公開值，不是密鑰。
 - 在 Google Cloud Console 的 OAuth 用戶端中，「已授權的 JavaScript 來源」要包含 `https://ride.fun2young.com`；本機測試時另外加上 `http://localhost:5173`。
 - iOS/Android 原生版需要另外建立平台用戶端，並改用原生登入外掛（尚未實作）。
+
+## 網站結構
+
+- `/`（`index.html`）：RideWell 介紹首頁，純靜態 HTML，含 App 名稱、功能說明與隱私權政策連結，供使用者與 Google OAuth 驗證閱讀。包成原生 App 時會自動轉到 `/app/`。
+- `/app/`（`app/index.html`）：App 本體（React）。PWA 的 `start_url` 也是 `/app/`。
+- `/privacy.html`：隱私權政策。
