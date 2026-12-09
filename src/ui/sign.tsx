@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 
 export function stepValue(value: number, delta: number, precision: number, min: number, max: number) {
   const scale = 10 ** precision;
@@ -6,9 +6,18 @@ export function stepValue(value: number, delta: number, precision: number, min: 
   return Math.min(max, Math.max(min, stepped));
 }
 
+export function pushDigit(digits: string, key: string, maxDigits: number) {
+  if (key === '⌫') return digits.slice(0, -1);
+  return /^[0-9]$/.test(key) && digits.length < maxDigits ? digits + key : digits;
+}
+
+export function digitsValue(digits: string, precision: number) {
+  return Number(digits) / 10 ** precision;
+}
+
 type Part = 'whole' | 'fraction';
 const dragStep = 12;
-const doubleTapMs = 350;
+const keypadKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'];
 
 export function SignNumber({ label, name, value, precision, min, max, filled, onChange }: {
   label: string; name: string; value: number; precision: number; min: number; max: number;
@@ -16,52 +25,69 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
 }) {
   const id = useId();
   const [draft, setDraft] = useState<string>();
+  const dialog = useRef<HTMLDialogElement>(null);
   const part = useRef<Part>('fraction');
-  const drag = useRef<{ id: number; y: number; value: number }>();
-  const moved = useRef(false);
-  const lastTap = useRef<number>();
-  const display = value.toFixed(precision);
-  const [whole, fraction] = display.split('.');
-  const typed = draft?.trim().replace(',', '.');
-  const typedValue = typed && /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Number.isFinite(Number(typed))
-    ? stepValue(Number(typed), 0, precision, min, max) : undefined;
+  const drag = useRef<{ id: number; x: number; startY: number; y: number; value: number; moved: boolean }>();
+  const [whole, fraction] = value.toFixed(precision).split('.');
+  const open = draft !== undefined;
+  const keypadLabel = name === 'unitPrice' ? '牌價（元/公升）' : label;
   const step = (current: number, count: number) =>
     stepValue(current, count * (part.current === 'whole' ? 1 : 10 ** -precision), precision, min, max);
 
-  function startDrag(event: PointerEvent<HTMLSpanElement>, nextPart: Part) {
-    if (!event.isPrimary || event.button !== 0) return;
-    part.current = nextPart;
-    moved.current = false;
-    drag.current = { id: event.pointerId, y: event.clientY, value };
+  useEffect(() => {
+    const panel = dialog.current;
+    if (!open || !panel) return;
+    panel.showModal();
+    return () => panel.close();
+  }, [open]);
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element) ||
+      event.target.closest('button')) return;
+    part.current = event.target.closest('[data-part="whole"]') ? 'whole' : 'fraction';
+    drag.current = {
+      id: event.pointerId, x: event.clientX, startY: event.clientY,
+      y: event.clientY, value, moved: false,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function moveDrag(event: PointerEvent<HTMLSpanElement>) {
+  function updateMovement(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
-    if (!current || current.id !== event.pointerId) return;
-    const distance = current.y - event.clientY;
-    if (Math.abs(distance) > 6) {
-      moved.current = true;
-      lastTap.current = undefined;
-    }
-    const count = Math.trunc(distance / dragStep);
+    if (current?.id !== event.pointerId) return;
+    current.moved ||= Math.hypot(event.clientX - current.x, event.clientY - current.startY) > 6;
+    return current;
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const current = updateMovement(event);
+    if (!current) return;
+    const count = Math.trunc((current.y - event.clientY) / dragStep);
     if (!count) return;
     current.y -= count * dragStep;
     current.value = step(current.value, count);
     onChange(current.value);
   }
 
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    const current = updateMovement(event);
+    if (!current) return;
+    drag.current = undefined;
+    if (!current.moved) setDraft('');
+  }
+
+  function cancelDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id === event.pointerId) drag.current = undefined;
+  }
+
   function digit(text: string, nextPart: Part) {
-    return <span className="sign-digit" role="spinbutton" tabIndex={0}
+    return <span className="sign-digit" data-part={nextPart} role="spinbutton" tabIndex={0}
       aria-label={label + (nextPart === 'whole' ? '整數' : '小數')}
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
-      onPointerDown={event => startDrag(event, nextPart)} onPointerMove={moveDrag}
-      onLostPointerCapture={() => { drag.current = undefined; }}
-      onPointerCancel={() => { moved.current = true; lastTap.current = undefined; }}
       onKeyDown={event => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          setDraft(display);
+          setDraft('');
         } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault();
           part.current = nextPart;
@@ -70,39 +96,38 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
       }}>{text}</span>;
   }
 
-  return <div className={'sign-led' + (filled ? ' sign-led-filled' : '')}
-    role="group" aria-label={label} aria-describedby={filled ? id : undefined}>
-    <input type="hidden" name={name} value={typedValue ?? value} />
-    {filled && <span id={id} className="sign-sr-only">辨識，請確認</span>}
-    {draft === undefined ? <div className="sign-number"
-      onDoubleClick={() => { if (!moved.current) setDraft(display); }}
-      onTouchEnd={() => {
-        if (moved.current) return;
-        const now = Date.now();
-        if (lastTap.current !== undefined && now - lastTap.current <= doubleTapMs) {
-          lastTap.current = undefined;
-          setDraft(display);
-        } else {
-          lastTap.current = now;
-        }
-      }}>
-      {digit(whole, 'whole')}{digit('.' + fraction, 'fraction')}
-    </div> : <input className="sign-direct" aria-label={label} autoFocus inputMode="decimal"
-      value={draft} onFocus={event => event.currentTarget.select()}
-      onChange={event => setDraft(event.target.value)}
-      onBlur={() => {
-        if (typedValue !== undefined) onChange(typedValue);
-        setDraft(undefined);
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }} />}
-    <div className="sign-arrows">
-      <button type="button" aria-label={'增加' + label} disabled={draft !== undefined} onClick={() => onChange(step(value, 1))}>▲</button>
-      <button type="button" aria-label={'減少' + label} disabled={draft !== undefined} onClick={() => onChange(step(value, -1))}>▼</button>
+  return <>
+    <div className={'sign-led' + (filled ? ' sign-led-filled' : '')}
+      role="group" aria-label={label} aria-describedby={filled ? id : undefined}
+      onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
+      onLostPointerCapture={cancelDrag} onPointerCancel={cancelDrag}>
+      <input type="hidden" name={name} value={value} />
+      {filled && <span id={id} className="sign-sr-only">辨識，請確認</span>}
+      <div className="sign-number">{digit(whole, 'whole')}{digit('.' + fraction, 'fraction')}</div>
+      <div className="sign-arrows">
+        <button type="button" aria-label={'增加' + label} onClick={() => onChange(step(value, 1))}>▲</button>
+        <button type="button" aria-label={'減少' + label} onClick={() => onChange(step(value, -1))}>▼</button>
+      </div>
     </div>
-  </div>;
+    <dialog ref={dialog} className="sign-keypad" role="dialog" aria-modal="true" aria-label={keypadLabel}
+      onCancel={event => { event.preventDefault(); setDraft(undefined); }}
+      onClick={event => { if (event.target === event.currentTarget) setDraft(undefined); }}>
+      <div className="sign-keypad-panel">
+        <div className="sign-keypad-heading">
+          <strong>{keypadLabel}</strong><small>直接按數字，小數點自動補</small>
+        </div>
+        <output className="sign-keypad-preview" aria-label="輸入預覽">
+          {digitsValue(draft ?? '', precision).toFixed(precision)}
+        </output>
+        <div className="sign-keypad-keys">
+          {keypadKeys.map(key => <button key={key} type="button" aria-label={key === '⌫' ? '刪除最後一位' : undefined}
+            onClick={() => setDraft(current => pushDigit(current ?? '', key, precision + 2))}>{key}</button>)}
+          <button type="button" className="sign-keypad-confirm" onClick={() => {
+            if (draft) onChange(stepValue(digitsValue(draft, precision), 0, precision, min, max));
+            setDraft(undefined);
+          }}>確定</button>
+        </div>
+      </div>
+    </dialog>
+  </>;
 }

@@ -121,7 +121,10 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [menu, setMenu] = useState<'fuel' | 'place'>();
   const [customPlace, setCustomPlace] = useState(false);
   const places = recentPlaces(data.energy_logs);
-  const previousFuel = latestFuel(data.energy_logs);
+  const previousFuel = latestFuel(record ? data.energy_logs.filter(row =>
+    row.id !== record.id && recordTime(row.at) < recordTime(record.at)) : data.energy_logs);
+  const previousLiters = previousFuel?.liters;
+  const previousAmount = previousFuel ? num(previousFuel.amount, 2) + ' 元' : '';
   const [fuel, setFuel] = useState(() => record?.fuel ??
     lastFuelGrade(data.energy_logs, vehicle.defaultFuel || '95'));
   const fuelOptions = signFuels.some(option => option.value === fuel)
@@ -230,6 +233,15 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const discountWarning = '實付比牌價計算還高，請確認';
   function changeWheel(field: 'liters' | 'unitPrice', next: number) {
     setInputs(current => editOcrField(current, field, String(next)));
+  }
+  function applyPreviousFuel() {
+    if (!previousFuel) return;
+    setInputs(current => {
+      let next = editOcrField(current, 'amount', String(previousFuel.amount));
+      if (previousFuel.liters !== undefined) next = editOcrField(next, 'liters', String(previousFuel.liters));
+      if (previousFuel.unitPrice !== undefined) next = editOcrField(next, 'unitPrice', String(previousFuel.unitPrice));
+      return next;
+    });
   }
   function changeKind(next: EnergyLog['kind']) {
     if (next === kind || progress) return;
@@ -394,20 +406,32 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
                 onClick={() => { changeFuel(option.value); setMenu(undefined); }}>{option.label}</button>)}
             </div>}
           </div>
-          <div className="sign liter">
-            <span className="sign-stripe" aria-hidden="true" />
-            <SignNumber label="公升數" name="liters" value={litersValue} min={0} max={99.99} precision={2}
-              filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
-            <div className="sign-unit">
-              <button type="button" className="sign-full" aria-label="加滿" aria-pressed={full} onClick={() => setFull(!full)}>
-                <span aria-hidden="true" />
-              </button>
-              公升
+          <div className="fuel-liter-row">
+            <button type="button" className="fuel-previous" disabled={!previousFuel} onClick={applyPreviousFuel}
+              aria-label={previousFuel
+                ? '帶入上次加油：' + (previousLiters === undefined ? '' : previousLiters.toFixed(2) + ' 公升，') + previousAmount
+                : undefined}>
+              上次加
+              <small>{previousFuel ? <>
+                {previousLiters !== undefined && <>{previousLiters.toFixed(2)} L<br /></>}
+                {previousAmount}
+              </> : '尚無紀錄'}</small>
+            </button>
+            <div className="sign liter">
+              <span className="sign-stripe" aria-hidden="true" />
+              <SignNumber label="公升數" name="liters" value={litersValue} min={0} max={99.99} precision={2}
+                filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
+              <div className="sign-unit">
+                <button type="button" className="sign-full" aria-label="加滿" aria-pressed={full} onClick={() => setFull(!full)}>
+                  <span aria-hidden="true" />
+                </button>
+                公升
+              </div>
+              {full && <input type="hidden" name="full" value="on" />}
             </div>
-            {full && <input type="hidden" name="full" value="on" />}
           </div>
         </div>
-        <p className="fuel-hint">數字上下滑動調整，點公升上方的燈切換加滿，快點兩下可以直接打字</p>
+        <p className="fuel-hint">點數字跳出鍵盤直接輸入，上下滑動可以微調</p>
         <div className="fuel-pair">
           <Field label="里程 km">
             {edit('odometer', kmValue, 'number', true, previous ? '上次 ' + num(previous.odometer, 0) : undefined)}
