@@ -77,7 +77,7 @@ export function SettingsPage() {
     <Card><h2>匯出與匯入</h2>
       <button disabled={busy} onClick={() => void task(async () => {
         const zip = await exportZip(repo, vehicle.id);
-        download('ride-' + vehicle.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
+        download('ridewell-' + vehicle.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
         return '已匯出車輛備份';
       })}>匯出車輛備份 ZIP</button>
       <label className="upload button">匯入車輛備份 ZIP<input type="file" accept=".zip,application/zip" disabled={busy}
@@ -90,6 +90,7 @@ export function SettingsPage() {
     <Card><h2>Google 試算表同步</h2><p>{googleClientId ? '已設定 OAuth 用戶端 ID・資料轉換可用' : '尚未設定'}</p>
       <small>一台車對應一份試算表，各類紀錄使用各自的工作表。此版提供轉換和同步介面。</small>
     </Card>
+    <Card><h2>隱私權</h2><a href="/privacy.html" target="_blank" rel="noopener">隱私權政策</a></Card>
     <Card><h2>辨識樣本管理</h2><small>已保存 {data.ocr_samples.length} 筆</small>
       <button disabled={busy} onClick={() => download('ocr_samples.jsonl', sampleJsonl(data.ocr_samples), 'application/x-ndjson')}>匯出辨識樣本 JSONL</button>
       <button disabled={busy || !data.ocr_samples.length} onClick={() => {

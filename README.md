@@ -1,6 +1,6 @@
-# ride 車輛維護紀錄
+# RideWell 汽機車維護紀錄
 
-ride 是給台灣汽機車車主使用的本機優先 App。可管理多台汽車、機車與油車、純電車、插電油電車。只有一台車時，從首頁開啟會直接進入主選單。
+RideWell 是給台灣汽機車車主使用的本機優先 App。可管理多台汽車、機車與油車、純電車、插電油電車。只有一台車時，從首頁開啟會直接進入主選單。
 
 ## 快速開始
 
@@ -99,3 +99,11 @@ iOS 在 `ios/App/App/Info.plist` 提供 `NSCameraUsageDescription`、`NSPhotoLib
 推送 `main` 或手動執行工作流程會跑 `npm ci`、`npm test`、`npm run build`，再上傳與部署 Pages artifact。這份交付依簡報省略 `package-lock.json`。如果儲存庫還沒有 lockfile，工作流程會先在執行環境產生一份再執行 `npm ci`；日後可把正式環境產生的 lockfile 納入版本控制以固定完整相依樹。
 
 政策與外掛參考 [公路局定期檢驗](https://www.thb.gov.tw/cp.aspx?n=117)、[高雄市稅捐處 115 年使用牌照稅問答](https://web2.kctax.gov.tw/VABArea/assets/files/115QA.pdf)、[交通部公路養管費徵收辦法](https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg032091/ch06/type1/gov50/num11/Eg.pdf)、[Pantrist ML Kit 6.2.1](https://github.com/Pantrist-dev/capacitor-plugin-ml-kit-text-recognition/tree/v6.2.1)。
+
+## App 圖示
+
+原始向量檔在 `public/icon.svg`（來源 `RideWell-01-1024.svg`）。網頁用 PNG 在 `public/icons/`（32、180、192、512、可裁切 512、1024）。原生打包時用 `resources/icon.png`（1024×1024）搭配 `npx @capacitor/assets generate` 產生 iOS／Android 所有尺寸。
+
+## 隱私權政策
+
+公開網址：https://ride.fun2young.com/privacy.html （原始檔 `public/privacy.html`），Google OAuth 同意畫面請填這個網址。

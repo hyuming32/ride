@@ -37,7 +37,7 @@ function useLoaded<T>(key: string, load: () => Promise<T>) {
 }
 
 function Loading({ error }: { error?: boolean }) {
-  return <Page title="ride"><p role={error ? 'alert' : 'status'}>{error ? '無法讀取本機資料，請重新載入。' : '讀取本機資料…'}</p></Page>;
+  return <Page title="RideWell"><p role={error ? 'alert' : 'status'}>{error ? '無法讀取本機資料，請重新載入。' : '讀取本機資料…'}</p></Page>;
 }
 
 function RoutesApp() {
