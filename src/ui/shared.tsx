@@ -24,8 +24,8 @@ export function Header({ title, sub, back, action }: { title: string; sub?: stri
     <h1>{title}</h1>{sub && <p>{sub}</p>}
   </header>;
 }
-export function Page({ title, back, children, sub }: { title: string; back?: string; children: ReactNode; sub?: string }) {
-  return <><Header title={title} back={back} sub={sub} /><main>{children}</main></>;
+export function Page({ title, back, children, sub, action }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode }) {
+  return <><Header title={title} back={back} sub={sub} action={action} /><main>{children}</main></>;
 }
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={'card ' + className}>{children}</section>;
@@ -60,12 +60,12 @@ export function Segments<T extends string>({ options, current, change }: { optio
     <button type="button" className={current === key ? 'selected' : ''} aria-pressed={current === key} key={key} onClick={() => change(key)}>{options[key]}</button>,
   )}</div>;
 }
-export function Form({ save, children, label = '儲存' }: { save: (data: FormData) => Promise<void>; children?: ReactNode; label?: string }) {
+export function Form({ save, children, label = '儲存', disabled = false }: { save: (data: FormData) => Promise<void>; children?: ReactNode; label?: string; disabled?: boolean }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || disabled) return;
     setBusy(true);
     setStatus('');
     try { await save(new FormData(event.currentTarget)); }
@@ -74,7 +74,7 @@ export function Form({ save, children, label = '儲存' }: { save: (data: FormDa
   }
   return <form onSubmit={submit} className="stack">{children}
     {status && <p className="warning" role="alert">{status}</p>}
-    <button className="primary" disabled={busy}>{busy ? '儲存中…' : label}</button>
+    <button className="primary" disabled={busy || disabled}>{busy ? '儲存中…' : label}</button>
   </form>;
 }
 export function useObjectUrl(blob?: Blob) {
@@ -123,6 +123,7 @@ export function PhotoPick({ onPick, blob, compact = false }: {
 }
 
 const glyphs = {
+  camera: 'M3 6h4l2-3h6l2 3h4v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   energy: 'M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M6 8h7m2 3h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V9l-3-3',
   charge: 'm13 2-8 12h6l-1 8 9-12h-6z',
   maintenance: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.4a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',

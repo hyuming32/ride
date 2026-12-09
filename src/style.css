@@ -104,3 +104,75 @@ summary { display: list-item; text-align: left; }
   button, .top, .segments { display: none; }
   .card { break-inside: avoid; }
 }
+
+.energy-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.energy-photo-tile {
+  position: relative;
+  flex: 0 1 80px;
+  min-width: 64px;
+}
+.energy-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: .84rem;
+}
+.energy-thumb[aria-pressed="true"] { border-color: #92400e; box-shadow: 0 0 0 2px #92400e; }
+.energy-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.energy-thumb img + span {
+  position: absolute;
+  inset: auto 0 0;
+  background: #111827e6;
+  color: #fff;
+}
+.energy-photo-remove {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  padding: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: 0;
+  background: transparent;
+}
+.energy-photo-remove span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #111827;
+  color: #fff;
+}
+.energy-recognize { margin-left: auto; padding-inline: 9px; white-space: nowrap; }
+.energy-ocr-status:empty { display: none; }
+.energy-ocr-status { font-size: .84rem; }
+.energy-viewer {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 40vh;
+  background: #111827;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.energy-viewer-image { overflow: hidden; }
+.energy-viewer-image.zoomed { overflow: auto; cursor: grab; touch-action: pan-x pan-y; }
+.energy-viewer-image img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.energy-viewer-image.zoomed img { width: 200%; height: 200%; }
+.energy-viewer-actions { display: flex; justify-content: flex-end; gap: 7px; padding: 5px; }
+input.ocr-filled:not([type="checkbox"]) { background: #fef9c3; }
+.energy-viewer ~ form input,
+.energy-viewer ~ form select,
+.energy-viewer ~ form textarea { scroll-margin-top: 42vh; }
