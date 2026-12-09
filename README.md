@@ -51,7 +51,7 @@ npm run dev
 | --- | --- |
 | 共通欄位 | 識別碼（`id`）、車輛識別碼（`vehicleId`）、建立時間（`createdAt`）、更新時間（`updatedAt`）、刪除時間（`deletedAt`）、紀錄人（`recordedBy`）、裝置識別碼（`deviceId`）、同步狀態（`syncState`）、上次同步時間（`lastSyncedAt`） |
 | vehicle.csv / vehicles | 名稱（`name`）、車牌（`plate`）、車種（`type`）、動力（`powertrain`）、建檔里程（`odometer`）、排氣量（`displacementCc`）、出廠年月（`manufactureMonth`）、初領牌日（`firstRegisteredOn`）、購車日（`purchasedOn`）、預設油品（`defaultFuel`）、照片路徑（`photoPath`）、自訂規格（`specs`）、油箱容量（`tankLiters`）、電池容量（`batteryKwh`）、最大馬力（`horsepower`）、車重（`weightKg`）、整車保固到期日（`warrantyEndsOn`）、整車保固到期里程（`warrantyEndsKm`）、電池保固到期日（`batteryWarrantyEndsOn`）、電池保固到期里程（`batteryWarrantyEndsKm`）、召回備註（`recallNote`）、儀表基準時間（`meterResetAt`）、儀表基準里程（`meterResetKm`） |
-| energy.csv / energy_logs | 補給時間（`at`）、總里程（`odometer`）、總金額（`amount`，實付金額）、地點（`place`）、定位（`gps`）、備註（`note`）、補給類型（`kind`）、主照片（`photoPath`）、照片清單（`photoPaths`）、油品（`fuel`）、公升（`liters`）、單價（`unitPrice`）、加滿（`full`）、充電方式（`chargeMode`）、度數（`kwh`）、充電前百分比（`socBefore`）、充電後百分比（`socAfter`）、加油機金額（`pumpAmount`）、車上顯示油耗／電耗（`dashEfficiency`） |
+| energy.csv / energy_logs | 補給時間（`at`）、總里程（`odometer`）、總金額（`amount`，實付金額）、地點（`place`）、舊版定位資料（`gps`）、備註（`note`）、補給類型（`kind`）、主照片（`photoPath`）、照片清單（`photoPaths`）、油品（`fuel`）、公升（`liters`）、單價（`unitPrice`）、加滿（`full`）、充電方式（`chargeMode`）、度數（`kwh`）、充電前百分比（`socBefore`）、充電後百分比（`socAfter`）、加油機金額（`pumpAmount`）、車上顯示油耗／電耗（`dashEfficiency`） |
 | services.csv / services / adv_checks.csv / adv_checks 主檔 | 保養日期（`at`）、里程（`odometer`）、項目（`title`）、金額（`amount`）、店家（`shop`）、備註（`note`）、單據照片（`photoPath`）、行前檢查（`preTrip`） |
 | adv_checks.csv / adv_items 明細 | 保養主檔識別碼（`checkId`）、規則識別碼（`ruleId`）、系統（`system`）、項目（`item`）、動作（`action`）、備註（`note`）、量測值（`metrics`） |
 | notes.csv / notes 主檔 | 主題（`title`）、發生時間（`at`）、里程（`odometer`）、已解決（`resolved`） |
@@ -62,11 +62,11 @@ npm run dev
 | photos.csv / photos | 相對路徑（`path`） |
 | ocr_samples.jsonl / ocr_samples | 照片路徑（`photoPath`）、來源（`source`）、辨識引擎（`engine`）、圖片寬度（`width`）、圖片高度（`height`）、OCR 文字框（`blocks`）、解析結果（`parsed`）、修正值（`corrected`） |
 
-`photos` 另有 IndexedDB Blob；ZIP 中透過相對路徑對應 JPEG。`blocks` 每個區塊包括 `text`、可用時包括像素座標 `box`（`x/y/width/height`）及 `confidence`。`metrics` 與 `specs` 為 `{key,value}` 陣列。`gps` 為 `{lat,lng}`。
+`photos` 另有 IndexedDB Blob；ZIP 中透過相對路徑對應 JPEG。`blocks` 每個區塊包括 `text`、可用時包括像素座標 `box`（`x/y/width/height`）及 `confidence`。`metrics` 與 `specs` 為 `{key,value}` 陣列。`gps` 為舊紀錄相容欄位，格式是 `{lat,lng}`。新版加油和充電紀錄的地點由使用者輸入，或在加油表單從最近使用的地點選取。
 
 ## OCR 與學習資料
 
-原生透過動態 import 載入 Capacitor 6 相容的 Pantrist ML Kit 6.2.1，使用該外掛的 `detectText` API。原生失敗或回傳空文字時改用網頁引擎。網頁用 Tesseract.js 辨識繁中與英文。網頁引擎首次載入 worker、WASM 或語言模型時可能需要網路。辨識失敗、逾時或欄位缺少時，仍可手動填寫。App 會比較單價乘以公升數與實付金額，允許 1 元或 1% 誤差。
+原生透過動態 import 載入 Capacitor 6 相容的 Pantrist ML Kit 6.2.1，使用該外掛的 `detectText` API。原生失敗或回傳空文字時改用網頁引擎。網頁用 Tesseract.js 辨識繁中與英文。網頁引擎首次載入 worker、WASM 或語言模型時可能需要網路。辨識失敗、逾時或欄位缺少時，仍可手動填寫。加油紀錄以單據為實付金額，並以牌價乘以公升數後四捨五入到元，存入 `pumpAmount` 供折扣統計使用。
 
 學習樣本須在設定主動勾選同意後才會保存，現有樣本可在該頁一鍵清除。每台車保留至多 300 筆，超額時清理最舊的學習文字與圖檔。JSONL 可單獨匯出，ZIP 可同時帶出照片。照片畫面中的文字及車牌仍可能出現在備份中。
 

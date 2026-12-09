@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editOcrField, mergeOcr, type OcrForm } from './ocrMerge';
+import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
 
 const fields = ['at', 'odometer', 'amount', 'liters', 'unitPrice'] as const;
 const empty: OcrForm = { values: {}, edited: {}, filled: {} };
@@ -39,5 +39,25 @@ describe('能源補給辨識結果', () => {
     const result = mergeOcr(empty, { amount: 100, liters: 5 }, ['amount']);
     expect(result.values).toEqual({ amount: '100' });
     expect(result.filled).toEqual({ amount: true });
+  });
+});
+
+describe('照片辨識欄位來源', () => {
+  it('加油時依照片來源取欄位，並允許單據補足公升數和牌價', () => {
+    const pump = { parsed: { amount: 1200, liters: 42.38, unitPrice: 30.2, at: '2026-12-08', odometer: 99 } };
+    const receipt = { parsed: { amount: 1150, liters: 40, unitPrice: 29, at: '2026-12-09' } };
+    const odometer = { parsed: { odometer: 1200, liters: 1 } };
+    const captures = { pump, receipt, odometer };
+    expect(firstParsed(captures, 'amount', 'fuel')).toBe(1150);
+    expect(firstParsed(captures, 'at', 'fuel')).toBe('2026-12-09');
+    expect(firstParsed(captures, 'odometer', 'fuel')).toBe(1200);
+    expect(firstParsed(captures, 'liters', 'fuel')).toBe(42.38);
+    expect(firstParsed(captures, 'unitPrice', 'fuel')).toBe(30.2);
+    expect(firstParsed({ pump }, 'amount', 'fuel')).toBeUndefined();
+    expect(firstParsed({ pump }, 'at', 'fuel')).toBeUndefined();
+    expect(firstParsed({ pump }, 'odometer', 'fuel')).toBeUndefined();
+    expect(firstParsed({ receipt, odometer }, 'liters', 'fuel')).toBe(40);
+    expect(firstParsed({ receipt, odometer }, 'unitPrice', 'fuel')).toBe(29);
+    expect(firstParsed({ pump }, 'amount', 'charge')).toBe(1200);
   });
 });

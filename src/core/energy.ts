@@ -18,6 +18,25 @@ export function mileageWarning(current: Mileage, previous: Mileage | undefined, 
 export const chronological = <T extends { at: string }>(rows: readonly T[]) =>
   [...rows].sort((a, b) => recordTime(a.at) - recordTime(b.at));
 
+export function recentPlaces(logs: readonly EnergyLog[], limit = 5) {
+  const places = chronological(logs.filter(row => !row.deletedAt)).reverse()
+    .map(row => row.place.trim()).filter(Boolean);
+  return [...new Set(places)].slice(0, Math.max(0, limit));
+}
+
+export function latestFuel(logs: readonly EnergyLog[]) {
+  return chronological(logs.filter(row => !row.deletedAt && row.kind === 'fuel')).at(-1);
+}
+
+export function lastFuelGrade(logs: readonly EnergyLog[], fallback: string) {
+  return latestFuel(logs)?.fuel?.trim() || fallback;
+}
+
+export function lastUnitPrice(logs: readonly EnergyLog[], grade: string) {
+  return latestFuel(logs.filter(row => row.fuel?.trim() === grade &&
+    row.unitPrice !== undefined && Number.isFinite(row.unitPrice) && row.unitPrice > 0))?.unitPrice ?? 30;
+}
+
 export function previousMileage(rows: readonly (Mileage & { id?: string })[], at: string, excludeId?: string) {
   return chronological(rows.filter(row =>
     (excludeId === undefined || row.id !== excludeId) && recordTime(row.at) <= recordTime(at))).at(-1);

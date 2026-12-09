@@ -1,8 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { Geolocation } from '@capacitor/geolocation';
 import { fuelDiscount } from '../core/discount';
-import { chronological, energyStats, fuelSavings, homeChargeKwh, mileageWarning, previousMileage } from '../core/energy';
+import { chronological, energyStats, fuelSavings, homeChargeKwh, lastFuelGrade, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
 import { fromInput, localInput, recordTime, taipei, today } from '../core/time';
 import { chargeModes, type Bundle, type EnergyLog, type OcrSample } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
@@ -11,7 +10,8 @@ import { ocr, type OcrResult } from '../ocr/engine';
 import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, showAt, StoredImage, Text, Toggle, fuels, useObjectUrl, value } from './shared';
-import { editOcrField, mergeOcr, type OcrForm } from './ocrMerge';
+import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
+import { WheelNumber } from './wheel';
 
 const sources = { pump: '加油機', receipt: '單據', odometer: '儀表' } as const;
 type Source = keyof typeof sources;
@@ -86,15 +86,18 @@ function PhotoViewer({ source, blob, close }: { source: PhotoSlot; blob: Blob; c
   </section>;
 }
 
-function firstParsed<K extends 'odometer' | 'liters' | 'at' | 'unitPrice'>(captures: Captures, field: K): ParsedReading[K] | undefined {
-  const priority: Source[] = field === 'odometer' ? ['odometer', 'receipt', 'pump'] :
-    field === 'at' ? ['receipt', 'pump', 'odometer'] : ['pump', 'receipt', 'odometer'];
-  const legacy = (Object.keys(captures) as PhotoSlot[]).filter(slot => slot.startsWith('stored:'));
-  return [...priority, ...legacy].map(slot => captures[slot]?.parsed?.[field]).find(item => item !== undefined);
-}
-
 const commonOcrFields = ['at', 'odometer', 'amount'] as const;
 const fuelOcrFields = [...commonOcrFields, 'liters', 'unitPrice'] as const;
+
+function photoReadings(captures: Captures, kind: EnergyLog['kind']) {
+  return {
+    at: firstParsed(captures, 'at', kind),
+    odometer: firstParsed(captures, 'odometer', kind),
+    amount: firstParsed(captures, 'amount', kind),
+    liters: firstParsed(captures, 'liters', kind),
+    unitPrice: firstParsed(captures, 'unitPrice', kind),
+  };
+}
 
 function EnergyEntry({ record }: { record?: EnergyLog }) {
   const { vehicle, root, odometer, settings, data } = useRide();
@@ -104,12 +107,12 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [chargeMode, setChargeMode] = useState<keyof typeof chargeModes>(record ? record.chargeMode ?? 'ac' : quick ?? 'dc');
   const [kind, setKind] = useState<EnergyLog['kind']>(record?.kind ?? (quick || vehicle.powertrain === 'ev' ? 'charge' : 'fuel'));
   const showPhotos = Boolean(record) || !quick && !search.has('manual') && (kind === 'fuel' || (chargeMode !== 'home' && chargeMode !== 'swap'));
-  const [gps, setGps] = useState<EnergyLog['gps']>(record?.gps);
-  const [location, setLocation] = useState('');
-  const [fuel, setFuel] = useState<string>(() =>
-    record?.fuel ?? (vehicle.defaultFuel && Object.hasOwn(fuels, vehicle.defaultFuel) ? vehicle.defaultFuel : '95'));
-  const fuelOptions = record?.fuel && !Object.hasOwn(fuels, record.fuel)
-    ? { ...fuels, [record.fuel]: record.fuel } : fuels;
+  const [place, setPlace] = useState(record?.place ?? '');
+  const places = recentPlaces(data.energy_logs);
+  const previousFuel = latestFuel(data.energy_logs);
+  const [fuel, setFuel] = useState(() => record?.fuel ??
+    lastFuelGrade(data.energy_logs, vehicle.defaultFuel || '95'));
+  const fuelOptions = Object.hasOwn(fuels, fuel) ? fuels : { ...fuels, [fuel]: fuel };
   const [defaultAt] = useState(localInput);
   const [inputs, setInputs] = useState<OcrForm>(() => {
     let form: OcrForm = { values: {}, edited: {}, filled: {} };
@@ -117,7 +120,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     const values = {
       at: taipei(new Date(recordTime(record.at))).slice(0, 16), odometer: record.odometer,
       amount: record.amount, liters: record.liters, unitPrice: record.unitPrice,
-      pumpAmount: record.pumpAmount, dashEfficiency: record.dashEfficiency,
+      dashEfficiency: record.dashEfficiency,
     };
     for (const field of Object.keys(values) as (keyof typeof values)[]) {
       const initial = values[field];
@@ -179,15 +182,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         unreadable.push(photoLabel(source));
       }
     }
-    const reading = {
-      at: firstParsed(next, 'at'),
-      odometer: firstParsed(next, 'odometer'),
-      amount: next.receipt?.parsed?.amount ?? (kind === 'charge' ? next.pump?.parsed?.amount ?? next.odometer?.parsed?.amount : undefined),
-      pumpAmount: next.pump?.parsed?.amount,
-      liters: firstParsed(next, 'liters'),
-      unitPrice: firstParsed(next, 'unitPrice'),
-    };
-    const fields = kind === 'fuel' ? [...fuelOcrFields, 'pumpAmount'] as const : commonOcrFields;
+    const reading = photoReadings(next, kind);
+    const fields = kind === 'fuel' ? fuelOcrFields : commonOcrFields;
     setCaptures(next);
     setInputs(current => mergeOcr(current, reading, fields));
     setOcrMessage(unreadable.length ? `${unreadable.join('、')}未辨識到資料，可手動輸入。` :
@@ -205,28 +201,34 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const at = record && atValue === originalAt ? record.at : atValue ? atValue + '+08:00' : '';
   const previous = at ? priorMileage(at) : undefined;
   const kmWarning = at && kmValue !== '' ? mileageWarning({ at, odometer: Number(kmValue) }, previous, vehicle.type) : undefined;
+  const litersValue = Math.round(Number(inputs.values.liters ?? (record ? 0 : previousFuel?.liters ?? 0)) * 100) / 100;
+  const priceValue = Math.round(Number(inputs.values.unitPrice ?? lastUnitPrice(data.energy_logs, fuel)) * 10) / 10;
   const previousPrice = chronological(data.energy_logs.filter(row =>
-    row.id !== record?.id && row.kind === 'fuel' && row.fuel === fuel && (!at || recordTime(row.at) <= recordTime(at))))
-    .map(row => row.unitPrice).filter((price): price is number => price !== undefined && price > 0).at(-1);
-  const litersValue = inputs.values.liters ?? '';
-  const priceValue = inputs.values.unitPrice ?? '';
-  const priceWarning = previousPrice && priceValue !== '' && Math.abs(Number(priceValue) - previousPrice) / previousPrice > 0.2;
-  const pumpValue = inputs.values.pumpAmount ?? '';
-  const enteredNumber = (input: string) => input === '' ? undefined : Number(input);
+    !row.deletedAt && row.id !== record?.id && row.kind === 'fuel' && row.fuel === fuel &&
+    row.unitPrice !== undefined && row.unitPrice > 0 && (!at || recordTime(row.at) <= recordTime(at)))).at(-1)?.unitPrice;
+  const priceWarning = previousPrice && Math.abs(priceValue - previousPrice) / previousPrice > 0.2;
+  const listTotal = priceValue * litersValue;
   const discount = fuelDiscount({
-    liters: enteredNumber(litersValue), unitPrice: enteredNumber(priceValue),
-    pumpAmount: enteredNumber(pumpValue), amount: enteredNumber(amountValue),
+    liters: litersValue, unitPrice: priceValue,
+    amount: amountValue === '' ? undefined : Number(amountValue),
   });
-  const listTotal = Number(litersValue) * Number(priceValue);
-  const totalWarning = litersValue !== '' && priceValue !== '' && pumpValue !== '' &&
-    Math.abs(listTotal - Number(pumpValue)) > Math.max(1, listTotal * 0.01) + 1e-8;
-  const totalMessage = '牌價單價 × 公升與加油機金額不一致，請確認。';
-  const discountWarning = '實付金額高於加油機金額，請確認。';
-  const savings = [
-    discount.discount === undefined ? '' : '折扣 ' + num(discount.discount, 2) + ' 元',
-    discount.perLiter === undefined ? '' : '每公升省 ' + discount.perLiter.toFixed(2) + ' 元',
-    discount.effectiveUnitPrice === undefined ? '' : '實際單價 ' + discount.effectiveUnitPrice.toFixed(2) + ' 元/L',
-  ].filter(Boolean).join('・');
+  const aboveListPrice = litersValue > 0 && amountValue !== '' && Number(amountValue) > listTotal + 1e-8;
+  const discountWarning = '實付比牌價計算還高，請確認';
+  function changeWheel(field: 'liters' | 'unitPrice', next: number) {
+    setInputs(current => editOcrField(current, field, String(next)));
+  }
+  function changeKind(next: EnergyLog['kind']) {
+    if (next === kind || progress) return;
+    setKind(next);
+    const fields = next === 'fuel' ? fuelOcrFields : commonOcrFields;
+    const reading = photoReadings(captures, next);
+    setInputs(current => mergeOcr(current, reading, fields.filter(field => current.filled[field])));
+  }
+  function changeFuel(next: string) {
+    if (next === fuel) return;
+    setFuel(next);
+    setInputs(current => current.edited.unitPrice ? current : mergeOcr(current, {}, ['unitPrice']));
+  }
   const edit = (name: keyof OcrForm['values'], fieldValue: string, type = 'number', required = false) =>
     <>
       <input name={name} type={type} required={required} min={type === 'number' ? 0 : undefined}
@@ -240,14 +242,6 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       {inputs.filled[name] && <small id={'energy-ocr-' + name}>辨識，請確認</small>}
     </>;
 
-  async function locate() {
-    setLocation('定位中…');
-    try {
-      const { coords } = await Geolocation.getCurrentPosition({ timeout: 8000 });
-      setGps({ lat: coords.latitude, lng: coords.longitude });
-      setLocation('已加入定位');
-    } catch { setLocation('無法定位，可直接填寫地點。'); }
-  }
   async function save(form: FormData) {
     const inputAt = value(form, 'at');
     const at = record && inputAt === originalAt
@@ -267,8 +261,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     if (paid === undefined) throw new Error('請填寫實付金額');
     if (kind === 'fuel' && (!liters || liters <= 0)) throw new Error('請填寫大於零的公升數');
     const checks = [warning];
-    if (kind === 'fuel' && totalWarning) checks.push(totalMessage);
-    if (kind === 'fuel' && discount.warning) checks.push(discountWarning);
+    const { pumpAmount } = fuelDiscount({ liters, unitPrice });
+    if (liters && unitPrice !== undefined && paid > unitPrice * liters + 1e-8) checks.push(discountWarning);
     const messages = checks.filter(Boolean);
     if (messages.length && !window.confirm(messages.join('\n') + '\n仍要儲存這筆紀錄？')) return;
 
@@ -283,10 +277,10 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       return [photo.path];
     });
     const saved: EnergyLog = {
-      ...(record ? touch(record) : newRow(vehicle.id)), at, odometer: km, amount: paid, place: value(form, 'place'), gps,
+      ...(record ? touch(record) : newRow(vehicle.id)), at, odometer: km, amount: paid, place: value(form, 'place'),
       note: value(form, 'note'), kind, photoPath: photoPaths[0], photoPaths, dashEfficiency: number(form, 'dashEfficiency'),
       fuel: kind === 'fuel' ? value(form, 'fuel') : undefined,
-      liters, unitPrice, pumpAmount: number(form, 'pumpAmount'),
+      liters, unitPrice, pumpAmount,
       full: kind === 'fuel' ? form.has('full') : undefined,
       chargeMode: kind === 'charge' ? chargeMode : undefined,
       kwh, socBefore: before, socAfter: after,
@@ -300,7 +294,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
           ...newRow(vehicle.id), photoPath: samplePhoto.path, source: source as Source, engine: capture.result.engine,
           width: capture.image.width, height: capture.image.height, blocks: capture.result.blocks,
           parsed: { ...capture.parsed },
-          corrected: { at, odometer: km, amount: kind === 'fuel' && source === 'pump' ? discount.pumpAmount : paid, liters, unitPrice },
+          corrected: { at, odometer: km, amount: kind === 'fuel' && source === 'pump' ? pumpAmount : paid, liters, unitPrice },
         };
         bundle.ocr_samples?.push(sample);
         photos.push(samplePhoto);
@@ -359,7 +353,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         <Link className="button" to={entry + '?mode=swap'} aria-current={quick === 'swap' ? 'page' : undefined}>換電月租</Link>
       </>}
     </nav>}
-    {vehicle.powertrain === 'phev' && <Segments options={{ fuel: '這次是加油', charge: '這次是充電' }} current={kind} change={setKind} />}
+    {vehicle.powertrain === 'phev' && <Segments options={{ fuel: '這次是加油', charge: '這次是充電' }} current={kind} change={changeKind} />}
     <Form save={save} disabled={deleting || (showPhotos && Boolean(progress || picking))}>
       <Card><h2>共用欄位</h2>
         <Field label="日期時間">{edit('at', atValue, 'datetime-local', true)}</Field>
@@ -370,26 +364,31 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         </Field>
         {kind === 'charge' && <Field label="實付金額（元）">{edit('amount', amountValue, 'number',
           !(chargeMode === 'home' && settings.homeRate !== undefined))}</Field>}
-        <Text label="地點" name="place" initial={record?.place} />
-        <button type="button" onClick={() => void locate()}>{gps ? '更新 GPS' : '加入 GPS'}</button>
-        {location && <small role="status">{location}</small>}
+        {kind === 'fuel' && places.length > 0 && <div className="wrap recent-places" role="group" aria-label="最近使用的地點">
+          {places.map(name => <button key={name} type="button" onClick={() => setPlace(name)}>{name}</button>)}
+        </div>}
+        <Field label="地點"><input name="place" value={place} onChange={event => setPlace(event.target.value)} /></Field>
         <Field label="備註"><textarea name="note" defaultValue={record?.note} /></Field>
       </Card>
       {kind === 'fuel' ? <Card><h2>加油資料</h2>
-        <Select label="油品種類" name="fuel" options={fuelOptions} current={fuel} onChange={setFuel} />
-        <Field label="公升數（L）">{edit('liters', litersValue, 'number', true)}</Field>
-        <Field label="牌價單價（元／L）">
-          {edit('unitPrice', priceValue)}
-          {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
-        </Field>
-        <Field label="加油機金額（元）">
-          {edit('pumpAmount', pumpValue)}
-          {pumpValue === '' && discount.pumpAmount !== undefined && <small>依牌價估算 {discount.pumpAmount} 元</small>}
-          {totalWarning && <small className="warning">{totalMessage}</small>}
-        </Field>
-        <Field label="實付金額（元）">{edit('amount', amountValue, 'number', true)}</Field>
-        {savings && <small>{savings}</small>}
-        {discount.warning && <small className="warning">{discountWarning}</small>}
+        <div className="field" role="group" aria-label="油品種類"><span>油品種類</span>
+          <Segments options={fuelOptions} current={fuel} change={changeFuel} />
+          <input type="hidden" name="fuel" value={fuel} />
+        </div>
+        <WheelNumber label="牌價（元／L）" name="unitPrice" value={priceValue} min={15} max={45} precision={1}
+          filled={inputs.filled.unitPrice} onChange={next => changeWheel('unitPrice', next)} />
+        {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
+        <WheelNumber label="公升數（L）" name="liters" value={litersValue} min={0} max={99} precision={2}
+          filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
+        <Field label="實付金額（單據，元）">{edit('amount', amountValue, 'number', true)}</Field>
+        <div className="fuel-summary">
+          {discount.effectiveUnitPrice === undefined || discount.discount === undefined ? <p>填入實付金額後會算出自助單價</p> :
+            <>
+              <strong>牌價 {priceValue.toFixed(1)} → 自助 {(Number(amountValue) / litersValue).toFixed(1)} 元/L</strong>
+              <small>每公升省 {(discount.discount / litersValue).toFixed(1)} 元・這次省 {num(discount.discount, 2)} 元</small>
+            </>}
+          {aboveListPrice && <small className="warning">{discountWarning}</small>}
+        </div>
         <Toggle label="這次有加滿" name="full" checked={record?.full} />
       </Card> : <Card><h2>充電資料</h2>
         <Select label="充電方式" name="chargeMode" options={chargeModes} current={chargeMode} onChange={mode => {

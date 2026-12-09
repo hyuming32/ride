@@ -9,6 +9,29 @@ export type OcrForm = {
   filled: Partial<Record<OcrField, boolean>>;
 };
 
+type PhotoSource = 'pump' | 'receipt' | 'odometer';
+type ParsedField = Exclude<OcrField, 'pumpAmount' | 'dashEfficiency'>;
+type ParsedCaptures = Partial<Record<PhotoSource | `stored:${string}`, { parsed?: Pick<ParsedReading, ParsedField> }>>;
+
+const fuelSources: Record<ParsedField, readonly PhotoSource[]> = {
+  amount: ['receipt'],
+  at: ['receipt'],
+  odometer: ['odometer'],
+  liters: ['pump', 'receipt'],
+  unitPrice: ['pump', 'receipt'],
+};
+
+export function firstParsed<K extends ParsedField>(captures: ParsedCaptures, field: K, kind: 'fuel' | 'charge') {
+  if (kind === 'fuel') {
+    return fuelSources[field].map(source => captures[source]?.parsed?.[field]).find(value => value !== undefined);
+  }
+  const sources: PhotoSource[] = field === 'odometer' ? ['odometer', 'receipt', 'pump'] :
+    field === 'at' || field === 'amount' ? ['receipt', 'pump', 'odometer'] : ['pump', 'receipt', 'odometer'];
+  const legacy = field === 'amount' ? [] :
+    (Object.keys(captures) as (PhotoSource | `stored:${string}`)[]).filter(source => source.startsWith('stored:'));
+  return [...sources, ...legacy].map(source => captures[source]?.parsed?.[field]).find(value => value !== undefined);
+}
+
 export function mergeOcr(form: OcrForm, reading: OcrReading, fields: readonly (keyof OcrReading)[]): OcrForm {
   const values = { ...form.values };
   const filled = { ...form.filled };
