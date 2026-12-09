@@ -225,12 +225,12 @@ describe('補給紀錄編輯與統計', () => {
     expect(stats.dashDiffPercent).toBeCloseTo(7);
   });
 
-  it('年度折扣以有折扣資料的公升數加權，成本使用實付', () => {
+  it('年度折扣以有中油牌價的公升數加權，成本使用實付', () => {
     const rows = [
-      { ...fuel(1, 0, 10, true, 290), pumpAmount: 300 },
-      { ...fuel(2, 200, 30, true, 840), unitPrice: 30 },
-      fuel(3, 400, 20),
-      { ...fuel(4, 600, 20), pumpAmount: 700, deletedAt: row.updatedAt },
+      { ...fuel(1, 0, 10, true, 290), pumpAmount: 300, unitPrice: 29, listPrice: 30 },
+      { ...fuel(2, 200, 30, true, 840), unitPrice: 28, listPrice: 30 },
+      { ...fuel(3, 400, 20), unitPrice: 30, pumpAmount: 700 },
+      { ...fuel(4, 600, 20), listPrice: 35, unitPrice: 30, deletedAt: row.updatedAt },
     ];
     expect(fuelSavings(rows, '2026')).toEqual({ total: 70, perLiter: 1.75 });
     expect(energyStats(rows).perKm).toBe(1440 / 400);

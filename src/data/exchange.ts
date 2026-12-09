@@ -35,11 +35,11 @@ export const columns = {
     ...common, ['at', '補給時間'], ['odometer', '總里程', 'number'], ['amount', '總金額', 'number'],
     ['place', '地點'], ['gps', '定位', 'json'], ['note', '備註'], ['kind', '補給類型'],
     ['photoPath', '主照片'], ['photoPaths', '照片清單', 'json'], ['fuel', '油品'],
-    ['liters', '公升', 'number'], ['unitPrice', '單價', 'number'], ['full', '加滿', 'bool'],
+    ['liters', '公升', 'number'], ['unitPrice', '單據單價', 'number'], ['full', '加滿', 'bool'],
     ['chargeMode', '充電方式'], ['kwh', '度數', 'number'], ['socBefore', '充電前百分比', 'number'],
     ['socAfter', '充電後百分比', 'number'],
     ['pumpAmount', '加油機金額', 'number'], ['dashEfficiency', '車上顯示油耗', 'number'],
-    ['odometerMissing', '缺里程', 'bool'], ['amountMissing', '缺金額', 'bool'],
+    ['odometerMissing', '缺里程', 'bool'], ['amountMissing', '缺金額', 'bool'], ['listPrice', '中油牌價', 'number'],
   ],
   services: [...common, ...service],
   adv_checks: [...common, ...service],
@@ -161,8 +161,9 @@ function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bund
     const [heading, ...rows] = readCsv(strFromU8(file));
     const expected = [...parent.map(field => field[1]), ...(child ? columns[child].map(field => '明細－' + field[1]) : [])];
     const compatibleLength = heading && (heading.length === expected.length ||
-      (name === 'energy_logs' && heading.length >= expected.length - 4 && heading.length < expected.length));
-    if (!compatibleLength || heading.some((field, index) => field !== expected[index])) throw new Error(files[name] + ' 的欄位格式不符');
+      (name === 'energy_logs' && heading.length >= expected.length - 5 && heading.length < expected.length));
+    if (!compatibleLength || heading.some((field, index) => field !== expected[index] &&
+      !(name === 'energy_logs' && expected[index] === '單據單價' && field === '單價'))) throw new Error(files[name] + ' 的欄位格式不符');
     const parents: Row[] = [];
     const children: Row[] = [];
     for (const cells of rows) {

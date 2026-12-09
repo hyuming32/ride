@@ -45,20 +45,16 @@ export function previousMileage(rows: readonly (Mileage & { id?: string })[], at
 
 export function fuelSavings(logs: readonly EnergyLog[], range: string | PeriodRange) {
   let total = 0;
-  let measuredSavings = 0;
   let liters = 0;
   for (const row of logs) {
-    if (row.deletedAt || row.amountMissing || row.kind !== 'fuel') continue;
+    if (row.deletedAt || row.kind !== 'fuel' || row.listPrice === undefined || !row.liters) continue;
     if (typeof range === 'string' ? !row.at.startsWith(range) : !inPeriod(row.at, range)) continue;
-    const { discount, warning } = fuelDiscount(row);
-    if (discount === undefined || warning) continue;
+    const { discount } = fuelDiscount(row);
+    if (discount === undefined) continue;
     total += discount;
-    if (row.liters && row.liters > 0) {
-      liters += row.liters;
-      measuredSavings += discount;
-    }
+    liters += row.liters;
   }
-  return { total, perLiter: liters ? measuredSavings / liters : undefined };
+  return { total, perLiter: liters ? total / liters : undefined };
 }
 
 export function distance(rows: readonly Mileage[]): number {

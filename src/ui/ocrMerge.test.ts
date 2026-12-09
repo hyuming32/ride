@@ -29,10 +29,10 @@ describe('能源補給辨識結果', () => {
     expect(result.filled).toEqual({ amount: false, liters: true });
   });
 
-  it('保留原有實付與儀表值，只帶入空白的加油機金額', () => {
+  it('保留原有實付與儀表值，並帶入辨識到的公升數', () => {
     const existing = editOcrField(editOcrField(empty, 'amount', '850'), 'dashEfficiency', '10.8');
-    const result = mergeOcr(existing, { amount: 880, pumpAmount: 900 }, ['amount', 'pumpAmount']);
-    expect(result.values).toEqual({ amount: '850', dashEfficiency: '10.8', pumpAmount: '900' });
+    const result = mergeOcr(existing, { amount: 880, liters: 25 }, ['amount', 'liters']);
+    expect(result.values).toEqual({ amount: '850', dashEfficiency: '10.8', liters: '25' });
   });
 
   it('只合併適用欄位', () => {
@@ -52,7 +52,7 @@ describe('照片辨識欄位來源', () => {
     expect(firstParsed(captures, 'at', 'fuel')).toBe('2026-12-09');
     expect(firstParsed(captures, 'odometer', 'fuel')).toBe(1200);
     expect(firstParsed(captures, 'liters', 'fuel')).toBe(42.38);
-    expect(firstParsed(captures, 'unitPrice', 'fuel')).toBe(30.2);
+    expect(firstParsed(captures, 'unitPrice', 'fuel')).toBe(29);
     expect(firstParsed({ pump }, 'amount', 'fuel')).toBeUndefined();
     expect(firstParsed({ pump }, 'at', 'fuel')).toBeUndefined();
     expect(firstParsed({ pump }, 'odometer', 'fuel')).toBeUndefined();

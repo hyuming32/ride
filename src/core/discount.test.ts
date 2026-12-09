@@ -1,29 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { fuelDiscount } from './discount';
 
-describe('自助加油折扣', () => {
-  it('優先使用加油機金額，計算折扣和實際單價', () => {
-    expect(fuelDiscount({ unitPrice: 34.7, liters: 42.5, pumpAmount: 1475, amount: 1441 })).toEqual({
-      pumpAmount: 1475, discount: 34, perLiter: 0.8, effectiveUnitPrice: 33.91, warning: false,
-    });
+describe('加油折扣', () => {
+  it('用中油牌價與單據單價計算折扣及單據總額', () => {
+    const result = fuelDiscount({ listPrice: 35.5, unitPrice: 34.7, liters: 40.38, amount: 1401 });
+    expect(result).toMatchObject({ receiptTotal: 1401, mismatch: false, discount: 32 });
+    expect(result.perLiter).toBeCloseTo(0.8);
   });
 
-  it('缺加油機金額時，牌價乘公升四捨五入到元', () => {
-    expect(fuelDiscount({ unitPrice: 32.5, liters: 25, amount: 793 })).toEqual({
-      pumpAmount: 813, discount: 20, perLiter: 0.8, effectiveUnitPrice: 31.72, warning: false,
+  it('沒有中油牌價仍核對實付，且雙向檢查差額', () => {
+    expect(fuelDiscount({ unitPrice: 34.7, liters: 40.38, amount: 1437 })).toEqual({
+      receiptTotal: 1401, mismatch: true, discount: undefined, perLiter: undefined,
     });
+    expect(fuelDiscount({ unitPrice: 30.1, liters: 10, amount: 300 }).mismatch).toBe(false);
+    expect(fuelDiscount({ unitPrice: 30.14, liters: 10, amount: 300 }).mismatch).toBe(true);
   });
 
-  it('實付超過加油機金額時回傳零折扣和警告', () => {
-    expect(fuelDiscount({ liters: 20, pumpAmount: 600, amount: 610 })).toEqual({
-      pumpAmount: 600, discount: 0, perLiter: 0, effectiveUnitPrice: 30.5, warning: true,
-    });
+  it('差額每公升不超過 0.05 元時折扣為零', () => {
+    expect(fuelDiscount({ listPrice: 30.05, unitPrice: 30, liters: 40 }).discount).toBe(0);
+    expect(fuelDiscount({ listPrice: 29.9, unitPrice: 30, liters: 40 }).discount).toBe(0);
   });
 
-  it('資料不足時只回傳可算出的欄位', () => {
-    expect(fuelDiscount({ liters: 0, amount: 600 })).toEqual({
-      pumpAmount: undefined, discount: undefined, perLiter: undefined, effectiveUnitPrice: undefined, warning: false,
+  it('缺公升或單據單價時沒有試算結果', () => {
+    expect(fuelDiscount({ listPrice: 35.5, liters: 0 })).toEqual({
+      receiptTotal: undefined, mismatch: false, discount: undefined, perLiter: undefined,
     });
-    expect(fuelDiscount({ liters: 20, amount: 600 }).effectiveUnitPrice).toBe(30);
+    expect(fuelDiscount({ listPrice: 35.5, liters: 20 }).discount).toBeUndefined();
   });
 });

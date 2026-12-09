@@ -54,6 +54,7 @@ export interface EnergyLog extends Row {
   fuel?: string;
   liters?: number;
   unitPrice?: number;
+  listPrice?: number;
   pumpAmount?: number;
   dashEfficiency?: number;
   full?: boolean;

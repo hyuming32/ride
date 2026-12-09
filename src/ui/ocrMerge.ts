@@ -1,7 +1,8 @@
 import type { ParsedReading } from '../ocr/parse';
 
-type OcrField = 'at' | 'odometer' | 'amount' | 'liters' | 'unitPrice' | 'pumpAmount' | 'dashEfficiency';
-type OcrReading = Pick<ParsedReading, Exclude<OcrField, 'pumpAmount' | 'dashEfficiency'>> & { pumpAmount?: number };
+type ParsedField = 'at' | 'odometer' | 'amount' | 'liters' | 'unitPrice';
+type OcrField = ParsedField | 'dashEfficiency' | 'listPrice';
+type OcrReading = Pick<ParsedReading, ParsedField>;
 type FieldValues = Partial<Record<OcrField, string>>;
 export type OcrForm = {
   values: FieldValues;
@@ -10,7 +11,6 @@ export type OcrForm = {
 };
 
 type PhotoSource = 'pump' | 'receipt' | 'odometer';
-type ParsedField = Exclude<OcrField, 'pumpAmount' | 'dashEfficiency'>;
 type ParsedCaptures = Partial<Record<PhotoSource | `stored:${string}`, { parsed?: Pick<ParsedReading, ParsedField> }>>;
 
 const fuelSources: Record<ParsedField, readonly PhotoSource[]> = {
@@ -18,7 +18,7 @@ const fuelSources: Record<ParsedField, readonly PhotoSource[]> = {
   at: ['receipt'],
   odometer: ['odometer'],
   liters: ['pump', 'receipt'],
-  unitPrice: ['pump', 'receipt'],
+  unitPrice: ['receipt', 'pump'],
 };
 
 export function firstParsed<K extends ParsedField>(captures: ParsedCaptures, field: K, kind: 'fuel' | 'charge') {

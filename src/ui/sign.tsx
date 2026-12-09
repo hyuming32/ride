@@ -15,6 +15,8 @@ export function digitsValue(digits: string, precision: number) {
   return Number(digits) / 10 ** precision;
 }
 
+import { createPortal } from 'react-dom';
+
 type Part = 'whole' | 'fraction';
 const dragStep = 12;
 const keypadKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'];
@@ -24,22 +26,12 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
   filled?: boolean; onChange: (value: number) => void;
 }) {
   const id = useId();
-  const [draft, setDraft] = useState<string>();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [padOpen, setPadOpen] = useState(false);
   const part = useRef<Part>('fraction');
   const drag = useRef<{ id: number; x: number; startY: number; y: number; value: number; moved: boolean }>();
   const [whole, fraction] = value.toFixed(precision).split('.');
-  const open = draft !== undefined;
-  const keypadLabel = name === 'unitPrice' ? '牌價（元/公升）' : label;
   const step = (current: number, count: number) =>
     stepValue(current, count * (part.current === 'whole' ? 1 : 10 ** -precision), precision, min, max);
-
-  useEffect(() => {
-    const panel = dialog.current;
-    if (!open || !panel) return;
-    panel.showModal();
-    return () => panel.close();
-  }, [open]);
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element) ||
@@ -73,7 +65,7 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
     const current = updateMovement(event);
     if (!current) return;
     drag.current = undefined;
-    if (!current.moved) setDraft('');
+    if (!current.moved) setPadOpen(true);
   }
 
   function cancelDrag(event: PointerEvent<HTMLDivElement>) {
@@ -87,7 +79,7 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
       onKeyDown={event => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          setDraft('');
+          setPadOpen(true);
         } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault();
           part.current = nextPart;
@@ -109,25 +101,68 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
         <button type="button" aria-label={'減少' + label} onClick={() => onChange(step(value, -1))}>▼</button>
       </div>
     </div>
-    <dialog ref={dialog} className="sign-keypad" role="dialog" aria-modal="true" aria-label={keypadLabel}
-      onCancel={event => { event.preventDefault(); setDraft(undefined); }}
-      onClick={event => { if (event.target === event.currentTarget) setDraft(undefined); }}>
+    {padOpen && <NumberPad label={name === 'unitPrice' ? '單據單價（元/公升）' : label}
+      precision={precision} maxDigits={precision + 2} tone={name === 'liters' ? 'green' : 'red'}
+      onClose={() => setPadOpen(false)} onChange={next => onChange(stepValue(next, 0, precision, min, max))} />}
+  </>;
+}
+
+function NumberPad({ label, hint = '直接按數字，小數點自動補', precision, maxDigits, tone, onChange, onClose, onClear }: {
+  label: string; hint?: string; precision: number; maxDigits: number; tone: 'red' | 'green' | 'amber';
+  onChange: (value: number) => void; onClose: () => void; onClear?: () => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = dialog.current;
+    panel?.showModal();
+    return () => panel?.close();
+  }, []);
+
+  return createPortal(
+    <dialog ref={dialog} className="sign-keypad" aria-label={label}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="sign-keypad-panel">
         <div className="sign-keypad-heading">
-          <strong>{keypadLabel}</strong><small>直接按數字，小數點自動補</small>
+          <strong>{label}</strong><small>{hint}</small>
         </div>
-        <output className="sign-keypad-preview" aria-label="輸入預覽">
-          {digitsValue(draft ?? '', precision).toFixed(precision)}
+        <output className="sign-keypad-preview" data-tone={tone} aria-label="輸入預覽">
+          {digitsValue(draft, precision).toFixed(precision)}
         </output>
         <div className="sign-keypad-keys">
           {keypadKeys.map(key => <button key={key} type="button" aria-label={key === '⌫' ? '刪除最後一位' : undefined}
-            onClick={() => setDraft(current => pushDigit(current ?? '', key, precision + 2))}>{key}</button>)}
+            onClick={() => setDraft(current => pushDigit(current, key, maxDigits))}>{key}</button>)}
           <button type="button" className="sign-keypad-confirm" onClick={() => {
-            if (draft) onChange(stepValue(digitsValue(draft, precision), 0, precision, min, max));
-            setDraft(undefined);
+            if (draft) onChange(digitsValue(draft, precision));
+            onClose();
           }}>確定</button>
         </div>
+        {onClear && <button className="number-pad-clear" type="button" onClick={() => {
+          onClear();
+          onClose();
+        }}>清除欄位</button>}
       </div>
-    </dialog>
+    </dialog>, document.body
+  );
+}
+
+export function NumberPadField({ label, hint, name, value, placeholder, precision = 0, maxDigits = 7, filled, onChange }: {
+  label: string; hint: string; name: string; value: string; placeholder: string; precision?: number;
+  maxDigits?: number; filled?: boolean; onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <>
+    <button type="button" className={'number-pad-field' + (filled ? ' ocr-filled' : '')}
+      aria-haspopup="dialog" aria-describedby={filled ? id : undefined} onClick={() => setOpen(true)}>
+      {value === '' ? <span className="number-pad-placeholder">{placeholder}</span> :
+        Number(value).toLocaleString('zh-TW', { minimumFractionDigits: precision, maximumFractionDigits: Math.max(precision, 2) })}
+    </button>
+    <input type="hidden" name={name} value={value} />
+    {filled && <small id={id}>辨識，請確認</small>}
+    {open && <NumberPad label={label} hint={hint} precision={precision} maxDigits={maxDigits} tone="amber"
+      onClose={() => setOpen(false)} onChange={next => onChange(String(next))}
+      onClear={value !== '' ? () => onChange('') : undefined} />}
   </>;
 }

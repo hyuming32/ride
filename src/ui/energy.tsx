@@ -12,7 +12,7 @@ import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
 import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
-import { SignNumber } from './sign';
+import { NumberPadField, SignNumber } from './sign';
 
 const signFuels = [
   { value: '92', label: '92 無鉛汽油' },
@@ -123,7 +123,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [place, setPlace] = useState(record?.place ?? '');
   const [note, setNote] = useState(record?.note ?? '');
   const [full, setFull] = useState(record ? Boolean(record.full) : true);
-  const [more, setMore] = useState(Boolean(record?.note || record?.dashEfficiency !== undefined));
+  const [more, setMore] = useState(Boolean(record?.note || record?.dashEfficiency !== undefined || record?.listPrice !== undefined));
   const [menu, setMenu] = useState<'fuel' | 'place'>();
   const [customPlace, setCustomPlace] = useState(false);
   const places = recentPlaces(data.energy_logs);
@@ -143,7 +143,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     const values = {
       at: taipei(new Date(recordTime(record.at))).slice(0, 16), odometer: record.odometerMissing ? undefined : record.odometer,
       amount: record.amountMissing ? undefined : record.amount, liters: record.liters, unitPrice: record.unitPrice,
-      dashEfficiency: record.dashEfficiency,
+      dashEfficiency: record.dashEfficiency, listPrice: record.listPrice,
     };
     for (const field of Object.keys(values) as (keyof typeof values)[]) {
       const initial = values[field];
@@ -232,14 +232,17 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     !row.deletedAt && row.id !== record?.id && row.kind === 'fuel' && row.fuel === fuel &&
     row.unitPrice !== undefined && row.unitPrice > 0 && (!at || recordTime(row.at) <= recordTime(at)))).at(-1)?.unitPrice;
   const priceWarning = previousPrice && Math.abs(priceValue - previousPrice) / previousPrice > 0.2;
-  const listTotal = priceValue * litersValue;
-  const discount = fuelDiscount({
-    liters: litersValue, unitPrice: priceValue,
-    amount: amountValue === '' ? undefined : Number(amountValue),
+  const listPriceValue = inputs.values.listPrice ?? '';
+  const listPrice = listPriceValue === '' ? undefined : Number(listPriceValue);
+  const paidAmount = amountValue === '' ? undefined : Number(amountValue);
+  const { receiptTotal, mismatch, discount, perLiter } = fuelDiscount({
+    liters: litersValue, unitPrice: priceValue, listPrice, amount: paidAmount,
   });
-  const aboveListPrice = litersValue > 0 && amountValue !== '' && Number(amountValue) > listTotal + 1e-8;
-  const discountWarning = '實付比牌價計算還高，請確認';
-  function changeWheel(field: 'liters' | 'unitPrice', next: number) {
+  const receiptWarning = mismatch && receiptTotal !== undefined && paidAmount !== undefined
+    ? `單價 × 公升 = ${num(receiptTotal, 0)} 元，和實付 ${num(paidAmount, 2)} 元差 ${num(Math.round(Math.abs(priceValue * litersValue - paidAmount)), 0)} 元，請確認`
+    : undefined;
+  const previousKm = previous ? '上次 ' + num(previous.odometer, 0) : undefined;
+  function editNumber(field: 'liters' | 'unitPrice' | 'odometer' | 'amount' | 'listPrice', next: string | number) {
     setInputs(current => editOcrField(current, field, String(next)));
   }
   function applyPreviousFuel() {
@@ -306,10 +309,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       ? Math.round(kwh * settings.homeRate * 100) / 100 : undefined);
     if (kind === 'charge' && paid === undefined) throw new Error('請填寫實付金額');
     const amountMissing = kind === 'fuel' && paid === undefined;
-    const checks = [warning];
-    const { pumpAmount } = fuelDiscount({ liters, unitPrice });
-    if (liters && unitPrice !== undefined && paid !== undefined && paid > unitPrice * liters + 1e-8) checks.push(discountWarning);
-    const messages = checks.filter(Boolean);
+    const messages = [warning, kind === 'fuel' && receiptWarning].filter(Boolean);
     if (messages.length && !window.confirm(messages.join('\n') + '\n仍要儲存這筆紀錄？')) return;
 
     const attached = Object.entries(showPhotos ? captures : {}) as [PhotoSlot, Capture][];
@@ -327,7 +327,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       odometerMissing: odometerMissing || undefined, amountMissing: amountMissing || undefined,
       note: value(form, 'note'), kind, photoPath: photoPaths[0], photoPaths, dashEfficiency: number(form, 'dashEfficiency'),
       fuel: kind === 'fuel' ? value(form, 'fuel') : undefined,
-      liters, unitPrice, pumpAmount,
+      liters, unitPrice, listPrice: number(form, 'listPrice'),
       full: kind === 'fuel' ? form.has('full') : undefined,
       chargeMode: kind === 'charge' ? chargeMode : undefined,
       kwh, socBefore: before, socAfter: after,
@@ -341,7 +341,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
           ...newRow(vehicle.id), photoPath: samplePhoto.path, source: source as Source, engine: capture.result.engine,
           width: capture.image.width, height: capture.image.height, blocks: capture.result.blocks,
           parsed: { ...capture.parsed },
-          corrected: { at, odometer: odometerMissing ? undefined : km, amount: kind === 'fuel' && source === 'pump' ? pumpAmount : paid, liters, unitPrice },
+          corrected: { at, odometer: odometerMissing ? undefined : km, amount: kind === 'fuel' && source === 'pump' ? undefined : paid, liters, unitPrice },
         };
         bundle.ocr_samples?.push(sample);
         photos.push(samplePhoto);
@@ -445,8 +445,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
               <span aria-hidden="true">▾</span>
             </button>
             <input type="hidden" name="fuel" value={fuel} />
-            <SignNumber label="牌價" name="unitPrice" value={priceValue} min={15} max={45.9} precision={1}
-              filled={inputs.filled.unitPrice} onChange={next => changeWheel('unitPrice', next)} />
+            <SignNumber label="單據單價" name="unitPrice" value={priceValue} min={15} max={45.9} precision={1}
+              filled={inputs.filled.unitPrice} onChange={next => editNumber('unitPrice', next)} />
             <span className="sign-unit">元/公升</span>
             {menu === 'fuel' && <div className="fuel-menu">
               {fuelOptions.map(option => <button key={option.value} type="button" data-fuel={option.value}
@@ -467,7 +467,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
             <div className="sign liter">
               <span className="sign-stripe" aria-hidden="true" />
               <SignNumber label="公升數" name="liters" value={litersValue} min={0} max={99.99} precision={2}
-                filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
+                filled={inputs.filled.liters} onChange={next => editNumber('liters', next)} />
               <div className="sign-unit">
                 <button type="button" className="sign-full" aria-label="加滿" aria-pressed={full} onClick={() => setFull(!full)}>
                   <span aria-hidden="true" />
@@ -478,13 +478,17 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
             </div>
           </div>
         </div>
-        <p className="fuel-hint">點數字跳出鍵盤直接輸入，上下滑動可以微調</p>
+        <p className="fuel-hint">紅色是單據上的元/公升，預設上次的數字。點數字跳出鍵盤輸入</p>
         <div className="fuel-pair">
           <Field label="里程 km">
-            {edit('odometer', kmValue, 'number', false, previous ? '上次 ' + num(previous.odometer, 0) : undefined)}
+            <NumberPadField name="odometer" label="里程（km）" value={kmValue} hint={previousKm ?? '看儀表上的里程'}
+              placeholder={previousKm ?? '點這裡輸入'} filled={inputs.filled.odometer} onChange={next => editNumber('odometer', next)} />
             {kmWarning && <small className="warning">{kmWarning}</small>}
           </Field>
-          <Field label="實付金額（單據）">{edit('amount', amountValue)}</Field>
+          <Field label="實付金額（單據）">
+            <NumberPadField name="amount" label="實付金額（元）" value={amountValue} hint="看單據上的金額"
+              placeholder="點這裡輸入" filled={inputs.filled.amount} onChange={next => editNumber('amount', next)} />
+          </Field>
         </div>
         <div className="fuel-pair">
           {customPlace ? <Field label="地點（選填）">
@@ -510,16 +514,31 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
           <Field label="日期時間（自動）">{edit('at', atValue, 'datetime-local', true)}</Field>
         </div>
         <div className="fuel-result">
-          {discount.effectiveUnitPrice === undefined || discount.discount === undefined ? <p>填入實付金額後會算出自助單價</p> :
-            <p>牌價 {priceValue.toFixed(1)} → 自助 {(Number(amountValue) / litersValue).toFixed(1)} 元/L
-              <span>・這次省 {num(discount.discount, 2)} 元</span></p>}
-          {aboveListPrice && <small className="warning">{discountWarning}</small>}
+          {receiptTotal !== undefined && <strong>
+            單據 {priceValue.toFixed(1)} 元/L × {litersValue.toFixed(2)} L = {num(receiptTotal, 0)} 元
+            {paidAmount !== undefined && !mismatch && ' ✓ 和實付相符'}
+          </strong>}
+          {receiptWarning && <small className="fuel-receipt-warning">{receiptWarning}</small>}
+          {listPrice === undefined ? <small>在「更多」填中油牌價，才會算折扣</small> :
+            discount !== undefined && perLiter !== undefined && <div className="between fuel-discount">
+              {perLiter > 0.05 + 1e-10 ? <>
+                <span>比中油牌價 {listPrice.toFixed(1)} 每公升便宜 {perLiter.toFixed(1)} 元</span>
+                <strong>省 {num(discount, 0)} 元</strong>
+              </> : <>
+                <span>和中油牌價 {listPrice.toFixed(1)} 相比</span><strong>沒有折扣</strong>
+              </>}
+            </div>}
           {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
         </div>
         <button className="fuel-more" type="button" aria-expanded={more} onClick={() => setMore(!more)}>
-          更多（車上油耗、備註）{more ? '▲' : '▼'}
+          更多（中油牌價、車上油耗、備註）{more ? '▲' : '▼'}
         </button>
         <div className="fuel-pair fuel-extra" hidden={!more}>
+          <Field label="中油牌價（選填）">
+            <NumberPadField name="listPrice" label="中油牌價（元/公升）" value={listPriceValue}
+              hint="看中油公告或站外看板" placeholder="選填" precision={1} maxDigits={3}
+              onChange={next => editNumber('listPrice', next)} />
+          </Field>
           <Field label="車上顯示油耗 km/L">{edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}</Field>
           <Field label="備註"><textarea name="note" value={note} onChange={event => setNote(event.target.value)} /></Field>
         </div>
@@ -599,6 +618,7 @@ function HistoryEnergyRow({ row, editUrl, photos }: {
     !row.odometerMissing && num(row.odometer, 0) + ' km',
     fuel && row.liters && num(row.liters, 2) + ' L',
     fuel && row.unitPrice !== undefined && num(row.unitPrice, 1) + ' 元/L',
+    fuel && row.listPrice !== undefined && '牌價 ' + num(row.listPrice, 1),
     !fuel && row.kwh && num(row.kwh, 2) + ' kWh',
   ].filter(Boolean);
   return <Card className="history-energy-row">
