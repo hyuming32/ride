@@ -52,6 +52,11 @@ export async function signIn(prompt = ''): Promise<string> {
   if (!googleClientId) throw new Error('尚未設定 Google 用戶端 ID');
   const google = await loadGis();
   return new Promise((resolve, reject) => {
+    // 登入視窗被擋、被關掉卻沒有回應時，最多等 60 秒就結束，避免畫面一直停在處理中
+    const timer = window.setTimeout(() => reject(new Error('Google 登入逾時，請再按一次（若沒有跳出視窗，請允許此網站開啟彈出視窗）')), 60000);
+    const done = <T,>(fn: (v: T) => void) => (v: T) => { window.clearTimeout(timer); fn(v); };
+    resolve = done(resolve);
+    reject = done(reject);
     const client = google.accounts.oauth2.initTokenClient({
       client_id: googleClientId, scope: SCOPE,
       callback: r => {
@@ -71,6 +76,18 @@ export async function signOut() {
   token = undefined;
   const google = await loadGis().catch(() => undefined);
   google?.accounts.oauth2.revoke(value);
+}
+
+export const folderUrl = (id: string) => 'https://drive.google.com/drive/folders/' + id;
+
+const lastKey = (vehicleId: string) => 'ridewell.lastBackup.' + vehicleId;
+export function lastBackup(vehicleId: string): { at: string; folderId: string } | undefined {
+  try { return JSON.parse(localStorage.getItem(lastKey(vehicleId)) ?? 'null') ?? undefined; } catch { return undefined; }
+}
+export function rememberBackup(vehicleId: string, folderId: string) {
+  const value = { at: new Date().toISOString(), folderId };
+  try { localStorage.setItem(lastKey(vehicleId), JSON.stringify(value)); } catch { /* 無法儲存時略過 */ }
+  return value;
 }
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
@@ -121,13 +138,14 @@ export const vehicleFolderName = (v: Pick<Vehicle, 'id' | 'name' | 'plate'>) =>
 export async function backupVehicle(repo: Repository, vehicle: Vehicle, progress?: (text: string) => void) {
   const root = await folder(ROOT);
   const dir = await folder(vehicleFolderName(vehicle), root);
-  progress?.('上傳備份檔…');
+  const tables = (Object.keys(files) as (keyof typeof files)[]).filter(name => name !== 'settings' && name !== 'photos');
+  const total = tables.length + 1;
+  progress?.('上傳備份檔（1/' + total + '）…');
   const zip = await exportZip(repo, vehicle.id);
   await put(dir, 'ridewell-backup.zip', new Blob([Uint8Array.from(zip).buffer], { type: 'application/zip' }));
   const data = await vehicleBundle(repo, vehicle.id);
-  for (const name of Object.keys(files) as (keyof typeof files)[]) {
-    if (name === 'settings' || name === 'photos') continue;
-    progress?.('更新試算表：' + sheetTitles[name]);
+  for (const [index, name] of tables.entries()) {
+    progress?.('更新試算表：' + sheetTitles[name] + '（' + (index + 2) + '/' + total + '）…');
     await put(dir, sheetTitles[name], new Blob([archiveCsv(name, data)], { type: 'text/csv' }), SHEET);
   }
   return dir;

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { download, exportZip, importZip, sampleJsonl } from '../data/exchange';
 import { defaultColors, expenseTypes, type Settings } from '../data/model';
 import { repo } from '../data/repo';
-import { backupVehicle, driveAvailable, driveSignedIn, preloadDrive, restoreAll, signIn, signOut } from '../sync/drive';
+import { backupVehicle, driveAvailable, driveSignedIn, folderUrl, lastBackup, preloadDrive, rememberBackup, restoreAll, signIn, signOut } from '../sync/drive';
 import { useRide } from './context';
 import { Card, Field, Form, Page, Text, Toggle, number, value } from './shared';
 
@@ -14,6 +14,18 @@ export function SettingsPage() {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(preloadDrive, []);
+  const [driveTask, setDriveTask] = useState<'backup' | 'restore' | 'signout'>();
+  const [driveNote, setDriveNote] = useState<{ kind: 'progress' | 'ok' | 'error'; text: string; link?: string }>();
+  const [last, setLast] = useState(() => lastBackup(vehicle.id));
+  useEffect(() => { setLast(lastBackup(vehicle.id)); setDriveNote(undefined); }, [vehicle.id]);
+  async function driveRun(kind: 'backup' | 'restore' | 'signout', operation: () => Promise<{ text: string; link?: string }>) {
+    setDriveTask(kind);
+    setDriveNote({ kind: 'progress', text: kind === 'backup' ? '連線 Google…' : kind === 'restore' ? '連線 Google…' : '登出中…' });
+    try { setDriveNote({ kind: 'ok', ...(await operation()) }); }
+    catch (error) { setDriveNote({ kind: 'error', text: error instanceof Error ? error.message : '處理失敗，請重試' }); }
+    finally { setDriveTask(undefined); }
+  }
+  const clock = (iso: string) => new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   async function task(operation: () => Promise<string>) {
     setBusy(true);
     setStatus('');
@@ -90,19 +102,25 @@ export function SettingsPage() {
     </Card>
     <Card><h2>Google 雲端硬碟</h2>
       {driveAvailable() ? <>
-        <p>{driveSignedIn() ? '已登入 Google' : '尚未登入'}</p>
+        <p>{driveSignedIn() ? '已登入 Google' : '尚未登入'}・{last ? <>上次備份：<strong>{clock(last.at)}</strong>（<a href={folderUrl(last.folderId)} target="_blank" rel="noopener">在雲端硬碟打開</a>）</> : '這台車還沒備份過'}</p>
         <small>備份會放在你雲端硬碟的「RideWell／車輛名稱」資料夾：一份完整備份 ZIP（還原用），加上每類紀錄一份 Google 試算表（方便閱讀）。RideWell 只能存取自己建立的檔案。</small>
-        <button disabled={busy} onClick={() => void task(async () => {
+        <button className="primary" disabled={!!driveTask} onClick={() => void driveRun('backup', async () => {
           await signIn();
-          await backupVehicle(repo, vehicle, setStatus);
-          return '已備份到 Google 雲端硬碟';
-        })}>備份這台車到雲端硬碟</button>
-        <button disabled={busy} onClick={() => {
+          const dir = await backupVehicle(repo, vehicle, text => setDriveNote({ kind: 'progress', text }));
+          const saved = rememberBackup(vehicle.id, dir);
+          setLast(saved);
+          return { text: '✓ 已備份完成 ' + clock(saved.at), link: folderUrl(dir) };
+        })}>{driveTask === 'backup' ? '備份中…' : '備份這台車到雲端硬碟'}</button>
+        <button disabled={!!driveTask} onClick={() => {
           if (window.confirm('從雲端硬碟還原所有車輛？相同紀錄會以較新的版本為準。')) {
-            void task(async () => { await signIn(); return '已從雲端還原 ' + await restoreAll(repo) + ' 台車'; });
+            void driveRun('restore', async () => { await signIn(); setDriveNote({ kind: 'progress', text: '下載備份中…' }); return { text: '✓ 已從雲端還原 ' + await restoreAll(repo) + ' 台車' }; });
           }
-        }}>從雲端硬碟還原</button>
-        {driveSignedIn() && <button disabled={busy} onClick={() => void task(async () => { await signOut(); return '已登出 Google'; })}>登出 Google</button>}
+        }}>{driveTask === 'restore' ? '還原中…' : '從雲端硬碟還原'}</button>
+        {driveSignedIn() && <button disabled={!!driveTask} onClick={() => void driveRun('signout', async () => { await signOut(); return { text: '已登出 Google' }; })}>登出 Google</button>}
+        {driveNote && <p className={'drive-note ' + driveNote.kind} role={driveNote.kind === 'error' ? 'alert' : 'status'}>
+          {driveNote.kind === 'progress' && <span className="spinner" aria-hidden="true" />}{driveNote.text}
+          {driveNote.link && <> <a href={driveNote.link} target="_blank" rel="noopener">在雲端硬碟打開</a></>}
+        </p>}
       </> : <p>尚未設定</p>}
     </Card>
     <Card><h2>隱私權</h2><a href="/privacy.html" target="_blank" rel="noopener">隱私權政策</a></Card>

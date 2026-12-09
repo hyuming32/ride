@@ -177,3 +177,11 @@ input.ocr-filled:not([type="checkbox"]) { background: #fef9c3; }
 .energy-viewer ~ form input,
 .energy-viewer ~ form select,
 .energy-viewer ~ form textarea { scroll-margin-top: 42vh; }
+
+.drive-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drive-note.progress { background: #EFF6FF; color: #1E3A8A; }
+.drive-note.ok { background: #DCFCE7; color: #14532D; }
+.drive-note.error { background: #FEE2E2; color: #991B1B; }
+.drive-note a { color: inherit; text-decoration: underline; }
+.spinner { width: 16px; height: 16px; border-radius: 999px; border: 3px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
