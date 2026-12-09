@@ -19,7 +19,7 @@ export function useRide() {
 }
 export function mileageRecords(data: Dataset, vehicle: Vehicle) {
   const initial = { odometer: vehicle.meterResetKm ?? vehicle.odometer, at: vehicle.meterResetAt ?? vehicle.purchasedOn ?? vehicle.createdAt };
-  const records = [initial, ...data.energy_logs.filter(row => !automaticSwap(row)), ...data.services, ...data.adv_checks, ...data.notes]
+  const records = [initial, ...data.energy_logs.filter(row => !row.odometerMissing && !automaticSwap(row)), ...data.services, ...data.adv_checks, ...data.notes]
     .filter(row => !vehicle.meterResetAt || row.at >= vehicle.meterResetAt);
   return chronological(records);
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { costs } from './cost';
 import { readCsv, writeCsv } from './csv';
 import { dueRules, inspectionWindow, insuranceWarning } from './dues';
-import { energyStats, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage } from './energy';
+import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage } from './energy';
+import { periodRange } from './period';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
 import { addMonths, taipei, uuid7 } from './time';
@@ -50,6 +51,37 @@ describe('2・能源統計', () => {
     expect(result.perKm).toBe(1.5);
     expect(result.cost).toBe(900);
     expect(homeChargeKwh(undefined, 20, 50, 60)).toBe(18);
+  });
+  it('期間首筆加滿使用期初前的有效加滿當起點，起點到首筆的里程算進期間', () => {
+    const prior = { ...fuel(1, 1000, 50), at: '2025-12-31', dashEfficiency: 99 };
+    const missing = { ...fuel(1, 9000, 10), odometerMissing: true, dashEfficiency: 99 };
+    const first = { ...fuel(2, 1200, 20), dashEfficiency: 11 };
+    const next = { ...fuel(3, 1300, 10), dashEfficiency: 11 };
+    const result = energyStatsInRange([prior, missing, first, next], periodRange('month', '2026-01-03'));
+    expect(result).toMatchObject({ km: 300, kmPerLiter: 10, cost: 1200, dashKmPerLiter: 11 });
+    expect(distance([prior, missing, first, next])).toBe(300);
+    expect(previousMileage([prior, missing], missing.at)).toBe(prior);
+    expect(mileageWarning(missing, prior, 'car')).toBeUndefined();
+  });
+  it('跨不連續年份時只用各段期初前的加滿當起點，不算中間年份', () => {
+    const rows = [
+      { ...fuel(1, 100, 10), at: '2023-01-01' },
+      { ...fuel(2, 200, 10), at: '2023-01-02' },
+      { ...fuel(3, 1400, 10), at: '2024-12-31' },
+      { ...fuel(4, 1500, 10), at: '2025-01-01' },
+      { ...fuel(5, 1600, 10), at: '2025-01-02' },
+    ];
+    expect(energyStatsInRange(rows, periodRange('years', '2026-01-01', [2023, 2025])))
+      .toMatchObject({ km: 300, kmPerLiter: 10, cost: 1200, perKm: 3 });
+  });
+  it('缺公升的加滿可當下一段起點，缺金額不列入自助節省', () => {
+    const logs = [
+      { ...fuel(1, 1000, 20), unitPrice: 30, amount: 0, amountMissing: true },
+      { ...fuel(2, 1200, 0), liters: undefined },
+      fuel(3, 1300, 10),
+    ];
+    expect(energyStats(logs).kmPerLiter).toBe(10);
+    expect(fuelSavings(logs, periodRange('month', '2026-01-03')).total).toBe(0);
   });
   it('不跨越里程歸零、略過軟刪除', () => {
     const result = energyStats([fuel(1, 1000, 20), fuel(2, 50, 10), fuel(3, 250, 10), { ...fuel(4, 500, 20), deletedAt: row.updatedAt }]);

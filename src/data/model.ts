@@ -42,7 +42,9 @@ export const chargeModes = { dc: '快充', ac: '慢充', home: '家用充電', s
 export interface EnergyLog extends Row {
   at: string;
   odometer: number;
+  odometerMissing?: boolean;
   amount: number;
+  amountMissing?: boolean;
   place: string;
   gps?: { lat: number; lng: number };
   note: string;

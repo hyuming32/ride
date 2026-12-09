@@ -1,8 +1,9 @@
-import { useRef, useState, type PointerEvent } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { fuelDiscount } from '../core/discount';
-import { chronological, energyStats, fuelSavings, homeChargeKwh, lastFuelGrade, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
-import { fromInput, localInput, recordTime, taipei, today } from '../core/time';
+import { chronological, energyStatsInRange, fuelSavings, homeChargeKwh, lastFuelGrade, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
+import { inPeriod, periodRange, periods, type PeriodKind } from '../core/period';
+import { DAY, fromInput, localInput, recordTime, taipei, today } from '../core/time';
 import { chargeModes, type Bundle, type EnergyLog, type OcrSample } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
@@ -50,8 +51,10 @@ export function EnergyRoutes() {
   </Routes>;
 }
 
-function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile }: {
-  source: PhotoSlot; capture?: Capture; expanded: boolean; fuelTile: boolean; disabled: boolean; open: () => void; remove: () => void;
+const shortAt = (at: string) => showAt(at).slice(5).replace('-', '/');
+
+function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile, dateMismatch }: {
+  source: PhotoSlot; capture?: Capture; expanded: boolean; fuelTile: boolean; disabled: boolean; open: () => void; remove: () => void; dateMismatch: boolean;
 }) {
   const url = useObjectUrl(capture?.image?.blob);
   const label = photoLabel(source);
@@ -61,6 +64,9 @@ function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile
       {url ? <img src={url} alt="" /> : <Icon name="camera" />}
       <span>{fuelTile && !capture ? '拍' + label : label}</span>
     </button>
+    {fuelTile && capture?.image?.takenAt && <small className={dateMismatch ? 'photo-date warning' : 'photo-date'}>
+      📅 {shortAt(capture.image.takenAt)}
+    </small>}
     {capture && <button type="button" className="energy-photo-remove" aria-label={'移除' + label + '照片'}
       disabled={disabled} onClick={remove}><span aria-hidden="true">×</span></button>}
   </div>;
@@ -124,7 +130,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const previousFuel = latestFuel(record ? data.energy_logs.filter(row =>
     row.id !== record.id && recordTime(row.at) < recordTime(record.at)) : data.energy_logs);
   const previousLiters = previousFuel?.liters;
-  const previousAmount = previousFuel ? num(previousFuel.amount, 2) + ' 元' : '';
+  const previousAmount = previousFuel && !previousFuel.amountMissing ? num(previousFuel.amount, 2) + ' 元' : '';
   const [fuel, setFuel] = useState(() => record?.fuel ??
     lastFuelGrade(data.energy_logs, vehicle.defaultFuel || '95'));
   const fuelOptions = signFuels.some(option => option.value === fuel)
@@ -135,8 +141,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     let form: OcrForm = { values: {}, edited: {}, filled: {} };
     if (!record) return form;
     const values = {
-      at: taipei(new Date(recordTime(record.at))).slice(0, 16), odometer: record.odometer,
-      amount: record.amount, liters: record.liters, unitPrice: record.unitPrice,
+      at: taipei(new Date(recordTime(record.at))).slice(0, 16), odometer: record.odometerMissing ? undefined : record.odometer,
+      amount: record.amountMissing ? undefined : record.amount, liters: record.liters, unitPrice: record.unitPrice,
       dashEfficiency: record.dashEfficiency,
     };
     for (const field of Object.keys(values) as (keyof typeof values)[]) {
@@ -146,6 +152,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     return form;
   });
   const [captures, setCaptures] = useState<Captures>(() => storedCaptures(record, data.photos));
+  const [keptPhotos, setKeptPhotos] = useState<Partial<Record<PhotoSlot, ImageData>>>({});
+  const [dismissedPhotoTime, setDismissedPhotoTime] = useState(false);
   const [expanded, setExpanded] = useState<PhotoSlot>();
   const [picking, setPicking] = useState<{ source: PhotoSlot }>();
   const picker = useRef<typeof picking>();
@@ -212,13 +220,13 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const kmValue = inputs.values.odometer ?? (kind === 'fuel' ? '' : String(odometer));
   const amountValue = inputs.values.amount ??
     (kind === 'charge' && chargeMode === 'swap' ? String(settings.monthlySwapAmount ?? '') : '');
-  const priorMileage = (at: string) =>
-    previousMileage(mileageRecords(data, vehicle), at, record?.id);
+  const mileage = mileageRecords(data, vehicle);
+  const priorMileage = (at: string) => previousMileage(mileage, at, record?.id);
   const originalAt = record ? taipei(new Date(recordTime(record.at))).slice(0, 16) : undefined;
   const at = record && atValue === originalAt ? record.at : atValue ? atValue + '+08:00' : '';
   const previous = at ? priorMileage(at) : undefined;
   const kmWarning = at && kmValue !== '' ? mileageWarning({ at, odometer: Number(kmValue) }, previous, vehicle.type) : undefined;
-  const litersValue = Math.round(Number(inputs.values.liters ?? (record ? 0 : previousFuel?.liters ?? 0)) * 100) / 100;
+  const litersValue = Math.round(Number(inputs.values.liters ?? 0) * 100) / 100;
   const priceValue = Math.round(Number(inputs.values.unitPrice ?? lastUnitPrice(data.energy_logs, fuel)) * 10) / 10;
   const previousPrice = chronological(data.energy_logs.filter(row =>
     !row.deletedAt && row.id !== record?.id && row.kind === 'fuel' && row.fuel === fuel &&
@@ -237,7 +245,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   function applyPreviousFuel() {
     if (!previousFuel) return;
     setInputs(current => {
-      let next = editOcrField(current, 'amount', String(previousFuel.amount));
+      let next = editOcrField(current, 'amount', previousFuel.amountMissing ? '' : String(previousFuel.amount));
       if (previousFuel.liters !== undefined) next = editOcrField(next, 'liters', String(previousFuel.liters));
       if (previousFuel.unitPrice !== undefined) next = editOcrField(next, 'unitPrice', String(previousFuel.unitPrice));
       return next;
@@ -273,10 +281,21 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     const inputAt = value(form, 'at');
     const at = record && inputAt === originalAt
       ? record.at : fromInput(inputAt);
-    const km = number(form, 'odometer') ?? odometer;
-    const previous = priorMileage(at);
-    const warning = mileageWarning({ at, odometer: km }, previous, vehicle.type);
-    const liters = number(form, 'liters');
+    const enteredKm = number(form, 'odometer');
+    const odometerMissing = kind === 'fuel' && enteredKm === undefined;
+    let km = enteredKm ?? odometer;
+    if (odometerMissing) {
+      const timestamp = recordTime(at);
+      const beforeReset = vehicle.meterResetAt && timestamp < recordTime(vehicle.meterResetAt);
+      const candidates = beforeReset
+        ? mileageRecords(data, { ...vehicle, meterResetAt: undefined, meterResetKm: undefined })
+        : mileage;
+      const earlier = candidates.filter(row => recordTime(row.at) < timestamp);
+      km = previousMileage(earlier, at, record?.id)?.odometer ?? vehicle.odometer;
+    }
+    const warning = mileageWarning({ at, odometer: km, odometerMissing }, priorMileage(at), vehicle.type);
+    const enteredLiters = number(form, 'liters');
+    const liters = enteredLiters && enteredLiters > 0 ? enteredLiters : undefined;
     const unitPrice = number(form, 'unitPrice');
     const before = number(form, 'before');
     const after = number(form, 'after');
@@ -285,11 +304,11 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       ? homeChargeKwh(number(form, 'kwh'), before, after, vehicle.batteryKwh) : undefined;
     const paid = number(form, 'amount') ?? (kind === 'charge' && chargeMode === 'home' && kwh !== undefined && settings.homeRate !== undefined
       ? Math.round(kwh * settings.homeRate * 100) / 100 : undefined);
-    if (paid === undefined) throw new Error('請填寫實付金額');
-    if (kind === 'fuel' && (!liters || liters <= 0)) throw new Error('請填寫大於零的公升數');
+    if (kind === 'charge' && paid === undefined) throw new Error('請填寫實付金額');
+    const amountMissing = kind === 'fuel' && paid === undefined;
     const checks = [warning];
     const { pumpAmount } = fuelDiscount({ liters, unitPrice });
-    if (liters && unitPrice !== undefined && paid > unitPrice * liters + 1e-8) checks.push(discountWarning);
+    if (liters && unitPrice !== undefined && paid !== undefined && paid > unitPrice * liters + 1e-8) checks.push(discountWarning);
     const messages = checks.filter(Boolean);
     if (messages.length && !window.confirm(messages.join('\n') + '\n仍要儲存這筆紀錄？')) return;
 
@@ -304,7 +323,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       return [photo.path];
     });
     const saved: EnergyLog = {
-      ...(record ? touch(record) : newRow(vehicle.id)), at, odometer: km, amount: paid, place: value(form, 'place'),
+      ...(record ? touch(record) : newRow(vehicle.id)), at, odometer: km, amount: paid ?? 0, place: value(form, 'place'),
+      odometerMissing: odometerMissing || undefined, amountMissing: amountMissing || undefined,
       note: value(form, 'note'), kind, photoPath: photoPaths[0], photoPaths, dashEfficiency: number(form, 'dashEfficiency'),
       fuel: kind === 'fuel' ? value(form, 'fuel') : undefined,
       liters, unitPrice, pumpAmount,
@@ -321,7 +341,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
           ...newRow(vehicle.id), photoPath: samplePhoto.path, source: source as Source, engine: capture.result.engine,
           width: capture.image.width, height: capture.image.height, blocks: capture.result.blocks,
           parsed: { ...capture.parsed },
-          corrected: { at, odometer: km, amount: kind === 'fuel' && source === 'pump' ? pumpAmount : paid, liters, unitPrice },
+          corrected: { at, odometer: odometerMissing ? undefined : km, amount: kind === 'fuel' && source === 'pump' ? pumpAmount : paid, liters, unitPrice },
         };
         bundle.ocr_samples?.push(sample);
         photos.push(samplePhoto);
@@ -330,7 +350,11 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     setSaving(true);
     try {
       await repo.save(bundle);
-      navigate(entry + '/history');
+      const missing = [odometerMissing && '里程', amountMissing && '金額', liters === undefined && '公升數'].filter(Boolean);
+      const notice = kind === 'fuel' && missing.length
+        ? '已儲存。' + missing.join('、') + '沒填' + (odometerMissing || liters === undefined ? '，這筆不會算進油耗。' : '。')
+        : undefined;
+      navigate(entry + '/history', { state: notice ? { notice } : undefined });
     } finally {
       setSaving(false);
     }
@@ -348,10 +372,17 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       window.alert('刪除失敗，請重試');
     }
   }
+  const photoTime = (takenAt: string) => recordTime(fromInput(takenAt));
+  const dateMismatch = (image?: ImageData) =>
+    Boolean(image?.takenAt && at && Math.abs(photoTime(image.takenAt) - recordTime(at)) > DAY);
+  const firstTakenAt = Object.values(captures)[0]?.image?.takenAt;
+  const suggestedAt = kind === 'fuel' && !record && !inputs.edited.at && !dismissedPhotoTime &&
+    firstTakenAt && Date.now() - photoTime(firstTakenAt) > 3_600_000 ? firstTakenAt : undefined;
+
   const photoPanel = <>
     <div className="energy-photo-row">
       {visibleSources.map(source => <PhotoTile key={source} source={source} capture={captures[source]} fuelTile={kind === 'fuel'}
-        expanded={expanded === source} disabled={Boolean(progress)}
+        expanded={expanded === source} disabled={Boolean(progress)} dateMismatch={dateMismatch(captures[source]?.image)}
         open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source)}
         remove={() => removePhoto(source)} />)}
       <button type="button" className="energy-recognize" onClick={() => void recognize()}
@@ -365,6 +396,22 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>取消</button></div>
       <PhotoPick key={picking.source} compact onPick={image => pick(picking, image)} />
     </Card>}
+    {kind === 'fuel' && visibleSources.map(source => {
+      const image = captures[source]?.image;
+      if (!image?.takenAt || !dateMismatch(image) || keptPhotos[source] === image) return null;
+      return <div key={source} className="photo-advice warning">
+        <p>「{photoLabel(source)}」照片是 {shortAt(image.takenAt).slice(0, 5)} 拍的，和這筆紀錄的日期（{shortAt(atValue).slice(0, 5)}）不一樣，是不是選錯照片了？</p>
+        <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(source)}>換一張</button>
+        <button type="button" onClick={() => setKeptPhotos(current => ({ ...current, [source]: image }))}>沒錯，保留</button>
+      </div>;
+    })}
+    {suggestedAt && <div className="photo-advice">
+      <p>照片拍攝時間是 {shortAt(suggestedAt)}，要把這筆紀錄的日期改成這個時間嗎？</p>
+      <button type="button" onClick={() => setInputs(current => editOcrField(current, 'at', suggestedAt))}>
+        改成 {shortAt(suggestedAt)}
+      </button>
+      <button type="button" onClick={() => setDismissedPhotoTime(true)}>不用</button>
+    </div>}
     <div role="status" className="energy-ocr-status">{progress || ocrMessage}</div>
   </>;
 
@@ -434,10 +481,10 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         <p className="fuel-hint">點數字跳出鍵盤直接輸入，上下滑動可以微調</p>
         <div className="fuel-pair">
           <Field label="里程 km">
-            {edit('odometer', kmValue, 'number', true, previous ? '上次 ' + num(previous.odometer, 0) : undefined)}
+            {edit('odometer', kmValue, 'number', false, previous ? '上次 ' + num(previous.odometer, 0) : undefined)}
             {kmWarning && <small className="warning">{kmWarning}</small>}
           </Field>
-          <Field label="實付金額（單據）">{edit('amount', amountValue, 'number', true)}</Field>
+          <Field label="實付金額（單據）">{edit('amount', amountValue)}</Field>
         </div>
         <div className="fuel-pair">
           {customPlace ? <Field label="地點（選填）">
@@ -524,19 +571,131 @@ function Efficiency({ actual, dash, diff, unit }: { actual?: number; dash?: numb
   </div>;
 }
 
+const periodPreference = 'ride.history.period';
+type PeriodSelection = { kind: PeriodKind; years?: number[] };
+
+function readPeriod(): PeriodSelection {
+  try {
+    const saved = JSON.parse(localStorage.getItem(periodPreference) ?? 'null');
+    if (saved && Object.hasOwn(periods, saved.kind)) {
+      return { kind: saved.kind, years: Array.isArray(saved.years) ? saved.years.filter(Number.isInteger) : undefined };
+    }
+  } catch {
+    // The period picker still works when storage is unavailable.
+  }
+  return { kind: 'month' };
+}
+
+const taipeiAt = (at: string) => taipei(new Date(recordTime(at)));
+const slashDate = (day: string) => day.replaceAll('-', '/');
+
+function HistoryEnergyRow({ row, editUrl, photos }: {
+  row: EnergyLog; editUrl: string; photos: ReturnType<typeof useRide>['data']['photos'];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const paths = row.photoPaths ?? (row.photoPath ? [row.photoPath] : []);
+  const fuel = row.kind === 'fuel';
+  const details = [
+    !row.odometerMissing && num(row.odometer, 0) + ' km',
+    fuel && row.liters && num(row.liters, 2) + ' L',
+    fuel && row.unitPrice !== undefined && num(row.unitPrice, 1) + ' 元/L',
+    !fuel && row.kwh && num(row.kwh, 2) + ' kWh',
+  ].filter(Boolean);
+  return <Card className="history-energy-row">
+    <Link className="history-edit" to={editUrl}>
+      <div className="between"><strong>{shortAt(taipeiAt(row.at))}</strong>
+        <strong>{row.amountMissing ? '—' : money(row.amount)}</strong></div>
+      <span>{fuel
+        ? [row.place, row.fuel && (fuels[row.fuel as keyof typeof fuels] ?? row.fuel), row.full ? '加滿' : '未加滿'].filter(Boolean).join('・')
+        : [row.place, chargeModes[row.chargeMode ?? 'ac']].filter(Boolean).join('・')}</span>
+      <small className="history-details">
+        {details.join('・')}
+        {row.odometerMissing && <span className="history-missing">缺里程</span>}
+        {row.amountMissing && <span className="history-missing">缺金額</span>}
+        {fuel && !row.liters && <span className="history-missing">缺公升</span>}
+      </small>
+      {!fuel && row.note && <p>{row.note}</p>}
+    </Link>
+    {paths.length > 0 && <button className="history-photos-button" type="button" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>📷 {paths.length} 張</button>}
+    {expanded && <div className="history-photos">
+      {paths.map(path => <StoredImage key={path} blob={photos.find(photo => photo.path === path)?.blob} alt="補給照片" />)}
+    </div>}
+  </Card>;
+}
+
 function History() {
   const { vehicle, root, data } = useRide();
   const [filter, setFilter] = useState<'energy' | 'service' | 'all'>('energy');
-  const logs = data.energy_logs.filter(log => !vehicle.meterResetAt || log.at >= vehicle.meterResetAt);
-  const stats = energyStats(logs);
-  const month = today().slice(0, 7);
-  const savings = fuelSavings(data.energy_logs, month.slice(0, 4));
-  const monthCost = data.energy_logs.filter(row => row.at.startsWith(month)).reduce((sum, row) => sum + row.amount, 0);
+  const [selection, setSelection] = useState(readPeriod);
+  const currentDay = today();
+  const thisYear = Number(currentDay.slice(0, 4));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState<string>();
+  useEffect(() => {
+    if (typeof location.state?.notice !== 'string') return;
+    setNotice(location.state.notice);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
+
+  function selectPeriod(next: PeriodSelection) {
+    setSelection(next);
+    try {
+      localStorage.setItem(periodPreference, JSON.stringify(next));
+    } catch {
+      // Keep the current selection for this visit.
+    }
+  }
+
+  const logs = data.energy_logs.filter(log => !log.deletedAt &&
+    (!vehicle.meterResetAt || recordTime(log.at) >= recordTime(vehicle.meterResetAt)));
+  const services = [...data.services, ...data.adv_checks].filter(row => !row.deletedAt);
+  const yearsWithRecords = [...data.energy_logs.filter(row => !row.deletedAt), ...services]
+    .map(row => Number(taipeiAt(row.at).slice(0, 4)));
+  const earliestYear = Math.min(thisYear, ...yearsWithRecords);
+  const availableYears = Array.from({ length: thisYear - earliestYear + 1 }, (_, index) => thisYear - index);
+  const selectedYears = selection.years ?? [thisYear, thisYear - 1];
+  const years = selectedYears.filter(year => availableYears.includes(year));
+  const range = periodRange(selection.kind, currentDay, years);
+  const periodLogs = logs.filter(row => inPeriod(row.at, range));
+  const stats = energyStatsInRange(logs, range);
+  const savings = fuelSavings(logs, range);
+  const liters = periodLogs.reduce((sum, row) => sum + (row.kind === 'fuel' ? row.liters ?? 0 : 0), 0);
+  const energyLabel = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'phev' ? '加油/充電' : '加油';
+  const costLabel = vehicle.powertrain === 'phev' ? '能源' : energyLabel;
   const rows = chronological([
-    ...(filter !== 'service' ? data.energy_logs : []), ...(filter !== 'energy' ? [...data.services, ...data.adv_checks] : []),
+    ...(filter !== 'service' ? periodLogs : []),
+    ...(filter !== 'energy' ? services.filter(row => inPeriod(row.at, range)) : []),
   ]).reverse();
+  const months = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const month = taipeiAt(row.at).slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month)?.push(row);
+  }
+  const firstLog = chronological(periodLogs)[0];
+  const dateRange = range.start && range.end
+    ? slashDate(range.start) + ' – ' + slashDate(range.end.slice(range.start.slice(0, 4) === range.end.slice(0, 4) ? 5 : 0))
+    : firstLog ? slashDate(taipeiAt(firstLog.at).slice(0, 10)) + ' 起' : '—';
+
   return <Page title="紀錄與統計" back={root + '/energy'}>
-    <Card className="energy-tone"><small>本月能源花費</small><strong className="big">{money(monthCost)}</strong>
+    {notice && <div className="photo-advice warning between" role="status">{notice}
+      <button type="button" aria-label="關閉儲存提示" onClick={() => setNotice(undefined)}>×</button>
+    </div>}
+    <div className="history-periods" role="group" aria-label="統計期間">
+      {(Object.keys(periods) as PeriodKind[]).map(kind => <button type="button" key={kind}
+        aria-pressed={selection.kind === kind} onClick={() => selectPeriod({ ...selection, kind })}>{periods[kind]}</button>)}
+    </div>
+    {selection.kind === 'years' && <div className="history-periods" role="group" aria-label="選擇年份">
+      {availableYears.map(year => <button type="button" key={year} aria-pressed={years.includes(year)}
+        onClick={() => selectPeriod({ kind: 'years', years: years.includes(year)
+          ? years.filter(selected => selected !== year) : [...years, year] })}>{year}</button>)}
+    </div>}
+    <Card className="energy-tone">
+      <small>{range.label}{selection.kind === 'years' && years.length > 1 ? ' ' : ''}{costLabel}花費</small>
+      <strong className="big">{money(stats.cost)}</strong>
+      <small>{dateRange}・{periodLogs.length} 次{energyLabel}</small>
       {vehicle.powertrain === 'phev' && <p>每公里綜合能源花費　<strong>{num(stats.perKm, 2)} 元/km</strong></p>}
       <div className="pair">
         {vehicle.powertrain !== 'ev' && <Efficiency actual={stats.kmPerLiter} dash={stats.dashKmPerLiter}
@@ -546,25 +705,23 @@ function History() {
         {vehicle.powertrain !== 'phev' && <div><small>每公里花費</small><strong>{num(stats.perKm, 2)} 元</strong></div>}
       </div>
       {vehicle.powertrain !== 'ev' && <div className="pair">
-        <div>今年加油共省 <strong>{money(savings.total)}</strong></div>
+        <div>加了 <strong>{num(liters, 2)} L</strong></div>
+        <div>自助共省 <strong>{money(savings.total)}</strong></div>
         <div>平均每公升省 <strong>{savings.perLiter?.toFixed(2) ?? '—'} 元</strong></div>
       </div>}
     </Card>
-    <Segments options={{ energy: '能源', service: '保養', all: '全部' }} current={filter} change={setFilter} />
+    <Segments options={{ energy: energyLabel, service: '保養', all: '全部' }} current={filter} change={setFilter} />
     {!rows.length && <Card>尚無紀錄</Card>}
-    {rows.map(row => {
-      const content = <>
-        <div className="between"><strong>{showAt(row.at)}</strong><strong>{money(row.amount)}</strong></div>
-        <span>{'kind' in row ? row.kind === 'fuel' ? [row.place, fuels[row.fuel as keyof typeof fuels], row.full ? '加滿' : '未加滿'].filter(Boolean).join('・') : chargeModes[row.chargeMode ?? 'ac'] : row.title}</span>
-        <small>{num(row.odometer, 0)} km{'liters' in row && row.liters ? '・' + num(row.liters, 2) + ' L' : ''}{'kwh' in row && row.kwh ? '・' + num(row.kwh, 2) + ' kWh' : ''}</small>
-        {row.note && <p>{row.note}</p>}
-        {'kind' in row && (row.photoPaths ?? (row.photoPath ? [row.photoPath] : [])).map(path =>
-          <StoredImage key={path} blob={data.photos.find(photo => photo.path === path)?.blob} alt="補給照片" />)}
-      </>;
-      return 'kind' in row
-        ? <Link key={row.id} className="card"
-          to={root + '/energy?edit=' + encodeURIComponent(row.id)}>{content}<small>編輯紀錄 ›</small></Link>
-        : <Card key={row.id}>{content}</Card>;
-    })}
+    {[...months].map(([month, group]) => <section key={month} className="history-month">
+      <h2>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
+      {group.map(row => 'kind' in row
+        ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
+        : <Card key={row.id}>
+          <div className="between"><strong>{showAt(taipeiAt(row.at))}</strong><strong>{money(row.amount)}</strong></div>
+          <span>{row.title}</span>
+          <small>{num(row.odometer, 0)} km</small>
+          {row.note && <p>{row.note}</p>}
+        </Card>)}
+    </section>)}
   </Page>;
 }

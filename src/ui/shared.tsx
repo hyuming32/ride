@@ -99,10 +99,13 @@ export function PhotoPick({ onPick, blob, compact = false }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const preview = useObjectUrl(blob);
-  async function pick(load: () => Promise<Blob>) {
+  async function pick(load: () => Promise<{ blob: Blob; takenAt?: string }>, camera: boolean) {
     setBusy(true);
     setError('');
-    try { onPick(await compressPhoto(await load())); }
+    try {
+      const { blob, takenAt } = await load();
+      onPick(await compressPhoto(blob, camera, takenAt));
+    }
     catch { setError('照片未載入，可重試或繼續手動輸入。'); }
     finally { setBusy(false); }
   }
@@ -111,10 +114,10 @@ export function PhotoPick({ onPick, blob, compact = false }: {
     <div className="pair">
       {(['camera', 'gallery'] as const).map(source => {
         const label = source === 'camera' ? (blob ? '重拍照片' : '拍照') : '從相簿選擇';
-        return isNative ? <button type="button" key={source} disabled={busy} onClick={() => void pick(() => nativePhoto(source))}>{label}</button>
+        return isNative ? <button type="button" key={source} disabled={busy} onClick={() => void pick(() => nativePhoto(source), source === 'camera')}>{label}</button>
           : <label key={source} className="upload button">{label}<input type="file" accept="image/*"
             capture={source === 'camera' ? 'environment' : undefined} disabled={busy}
-            onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void pick(async () => file); }} /></label>;
+            onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void pick(async () => ({ blob: file }), source === 'camera'); }} /></label>;
       })}
     </div>
     {!compact && <small>照片會在裝置上縮小並移除 EXIF。</small>}

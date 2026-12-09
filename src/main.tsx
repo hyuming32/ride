@@ -46,7 +46,7 @@ function RoutesApp() {
       repo.list('vehicles'), repo.list('photos'), repo.list('energy_logs'), repo.list('services'), repo.list('adv_checks'), repo.list('notes'),
     ]);
     const cards = vehicles.map(vehicle => {
-      const rows = [...energy.filter(row => !automaticSwap(row)), ...services, ...checks, ...notes].filter(row => row.vehicleId === vehicle.id && (!vehicle.meterResetAt || row.at >= vehicle.meterResetAt));
+      const rows = [...energy.filter(row => !row.odometerMissing && !automaticSwap(row)), ...services, ...checks, ...notes].filter(row => row.vehicleId === vehicle.id && (!vehicle.meterResetAt || row.at >= vehicle.meterResetAt));
       const recent = rows.sort((a, b) => recordTime(b.at) - recordTime(a.at))[0];
       return { ...vehicle, odometer: recent?.odometer ?? vehicle.meterResetKm ?? vehicle.odometer };
     });

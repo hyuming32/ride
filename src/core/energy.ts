@@ -1,13 +1,14 @@
 import type { EnergyLog, VehicleType } from '../data/model';
+import { inPeriod, type PeriodRange } from './period';
 import { fuelDiscount } from './discount';
 import { DAY, recordTime, taipei } from './time';
 
 export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
 
-export type Mileage = { at: string; odometer: number };
+export type Mileage = { at: string; odometer: number; odometerMissing?: boolean };
 
 export function mileageWarning(current: Mileage, previous: Mileage | undefined, type: VehicleType): string | undefined {
-  if (!previous) return;
+  if (!previous || current.odometerMissing || previous.odometerMissing) return;
   const delta = current.odometer - previous.odometer;
   if (delta < 0) return '里程低於上一筆，請確認總里程或儀表更換基準。';
   if (delta > (type === 'car' ? 2000 : 1000) && Math.abs(recordTime(current.at) - recordTime(previous.at)) < 3 * DAY) {
@@ -39,15 +40,16 @@ export function lastUnitPrice(logs: readonly EnergyLog[], grade: string) {
 
 export function previousMileage(rows: readonly (Mileage & { id?: string })[], at: string, excludeId?: string) {
   return chronological(rows.filter(row =>
-    (excludeId === undefined || row.id !== excludeId) && recordTime(row.at) <= recordTime(at))).at(-1);
+    !row.odometerMissing && (excludeId === undefined || row.id !== excludeId) && recordTime(row.at) <= recordTime(at))).at(-1);
 }
 
-export function fuelSavings(logs: readonly EnergyLog[], year: string) {
+export function fuelSavings(logs: readonly EnergyLog[], range: string | PeriodRange) {
   let total = 0;
   let measuredSavings = 0;
   let liters = 0;
   for (const row of logs) {
-    if (row.deletedAt || row.kind !== 'fuel' || !row.at.startsWith(year)) continue;
+    if (row.deletedAt || row.amountMissing || row.kind !== 'fuel') continue;
+    if (typeof range === 'string' ? !row.at.startsWith(range) : !inPeriod(row.at, range)) continue;
     const { discount, warning } = fuelDiscount(row);
     if (discount === undefined || warning) continue;
     total += discount;
@@ -60,14 +62,40 @@ export function fuelSavings(logs: readonly EnergyLog[], year: string) {
 }
 
 export function distance(rows: readonly Mileage[]): number {
-  const ordered = chronological(rows);
+  const ordered = chronological(rows.filter(row => !row.odometerMissing));
   return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
 }
 
 export function energyStats(logs: readonly EnergyLog[]) {
+  return summarizeEnergy(logs);
+}
+
+export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange) {
+  const rows = chronological(logs.filter(row => !row.deletedAt));
+  const selected = rows.filter(row => inPeriod(row.at, range));
+  const anchors = new Map<EnergyLog, EnergyLog | undefined>();
+  const starts = range.years?.filter(year => !range.years?.includes(year - 1))
+    .map(year => year + '-01-01') ?? (range.start ? [range.start] : []);
+  for (const [index, start] of starts.entries()) {
+    const timestamp = recordTime(start);
+    const next = starts[index + 1];
+    const first = selected.find(row => recordTime(row.at) >= timestamp && (!next || recordTime(row.at) < recordTime(next)));
+    if (!first) continue;
+    const before = rows.filter(row => !row.odometerMissing && !automaticSwap(row) && recordTime(row.at) < timestamp);
+    const anchor = [...before].reverse().find(row => row.kind === 'fuel' && row.full);
+    const anchorIndex = anchor ? before.indexOf(anchor) : -1;
+    const reset = anchor && before.slice(anchorIndex + 1).some((row, index) =>
+      row.odometer < before[anchorIndex + index].odometer);
+    anchors.set(first, reset ? undefined : anchor);
+  }
+  return summarizeEnergy(selected, anchors);
+}
+
+function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, EnergyLog | undefined>()) {
   const rows = chronological(logs.filter(row => !row.deletedAt));
   let anchor: EnergyLog | undefined;
   let liters = 0;
+  let missingLiters = false;
   let fuelDistance = 0;
   let fuelLiters = 0;
   let chargeDistance = 0;
@@ -76,11 +104,19 @@ export function energyStats(logs: readonly EnergyLog[]) {
   let lastRow: EnergyLog | undefined;
   const fullIntervals: number[] = [];
   for (const record of rows) {
-    if (automaticSwap(record)) continue;
+    if (anchors.has(record)) {
+      anchor = anchors.get(record);
+      lastRow = anchor;
+      lastCharge = undefined;
+      liters = 0;
+      missingLiters = false;
+    }
+    if (automaticSwap(record) || record.odometerMissing) continue;
     if (lastRow && record.odometer < lastRow.odometer) {
       anchor = undefined;
       lastCharge = undefined;
       liters = 0;
+      missingLiters = false;
     }
     lastRow = record;
     if (record.kind === 'charge') {
@@ -93,24 +129,37 @@ export function energyStats(logs: readonly EnergyLog[]) {
       continue;
     }
     liters += record.liters ?? 0;
+    if (!record.liters) missingLiters = true;
     if (!record.full) continue;
-    if (anchor && record.odometer > anchor.odometer && liters > 0) {
+    if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0) {
       fuelDistance += record.odometer - anchor.odometer;
       fuelLiters += liters;
       fullIntervals.push((recordTime(record.at) - recordTime(anchor.at)) / DAY);
     }
     anchor = record;
     liters = 0;
+    missingLiters = false;
   }
-  const km = distance(rows.filter(row => !automaticSwap(row)));
+  let km = 0;
   const cost = rows.reduce((sum, row) => sum + row.amount, 0);
-  const baseline = rows.find(row => !automaticSwap(row));
-  const end = [...rows].reverse().find(row => !automaticSwap(row));
-  const intervalCost = baseline && end ? rows.filter(row => row !== baseline &&
-    recordTime(row.at) >= recordTime(baseline.at) && recordTime(row.at) <= recordTime(end.at))
-    .reduce((sum, row) => sum + row.amount, 0) : 0;
+  let baseline: EnergyLog | undefined;
+  let pendingCost = 0;
+  let intervalCost = 0;
+  for (const row of rows) {
+    if (anchors.has(row)) {
+      baseline = anchors.get(row);
+      pendingCost = 0;
+    }
+    if (baseline) pendingCost += row.amount;
+    if (!automaticSwap(row) && !row.odometerMissing) {
+      if (baseline) km += Math.max(0, row.odometer - baseline.odometer);
+      baseline = row;
+      intervalCost += pendingCost;
+      pendingCost = 0;
+    }
+  }
   const dashAverage = (kind: EnergyLog['kind']) => {
-    const values = rows.flatMap(row => row.kind === kind && row.dashEfficiency !== undefined ? [row.dashEfficiency] : []);
+    const values = rows.flatMap(row => !row.odometerMissing && row.kind === kind && row.dashEfficiency !== undefined ? [row.dashEfficiency] : []);
     return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
   };
   const kmPerLiter = fuelLiters ? fuelDistance / fuelLiters : undefined;
@@ -131,7 +180,7 @@ export function energyStats(logs: readonly EnergyLog[]) {
 }
 
 export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date()) {
-  const rows = chronological(logs.filter(row => !row.deletedAt && !automaticSwap(row) && recordTime(row.at) <= now.getTime()));
+  const rows = chronological(logs.filter(row => !row.deletedAt && !row.odometerMissing && !automaticSwap(row) && recordTime(row.at) <= now.getTime()));
   const lastReset = rows.reduce((last, row, i) => i > 0 && row.odometer < rows[i - 1].odometer ? i : last, 0);
   const segment = rows.slice(Math.max(0, lastReset));
   const stats = energyStats(segment);

@@ -43,14 +43,14 @@ describe('每車備份與 Sheets', () => {
       note_entries: [expect.objectContaining(records.note_entries![0])],
     }));
   });
-  it('匯入缺少兩個新增欄位的舊版能源備份', async () => {
+  it.each([2, 4])('匯入少 %i 個欄位的舊版能源備份', async removed => {
     const mock = mockRepo();
     const repo = mock as unknown as Repository;
     const contents = unzipSync(await exportZip(repo, 'v'));
     const path = 'ride-v/energy.csv';
     const csv = readCsv(strFromU8(contents[path]));
-    expect(csv[0].slice(-2)).toEqual(['加油機金額', '車上顯示油耗']);
-    contents[path] = strToU8(writeCsv(csv.map(cells => cells.slice(0, -2))));
+    expect(csv[0].slice(-4)).toEqual(['加油機金額', '車上顯示油耗', '缺里程', '缺金額']);
+    contents[path] = strToU8(writeCsv(csv.map(cells => cells.slice(0, -removed))));
     const legacyZip = zipSync(contents);
     expect(await importZip(repo, new Blob([Uint8Array.from(legacyZip).buffer]))).toBe(1);
     const { pumpAmount, dashEfficiency, ...legacyRow } = records.energy_logs![0];
@@ -58,8 +58,25 @@ describe('每車備份與 Sheets', () => {
       energy_logs: [expect.objectContaining(legacyRow)],
     }));
     const imported = mock.merge.mock.calls[0][0].energy_logs?.[0];
-    expect(imported).not.toHaveProperty('pumpAmount');
-    expect(imported).not.toHaveProperty('dashEfficiency');
+    expect(imported).not.toHaveProperty('odometerMissing');
+    expect(imported).not.toHaveProperty('amountMissing');
+    if (removed === 4) {
+      expect(imported).not.toHaveProperty('pumpAmount');
+      expect(imported).not.toHaveProperty('dashEfficiency');
+    } else {
+      expect(imported).toMatchObject({ pumpAmount, dashEfficiency });
+    }
+  });
+  it('ZIP 與 Sheets 保留缺里程與缺金額旗標', async () => {
+    const missing = { ...records.energy_logs![0], odometerMissing: true, amount: 0, amountMissing: true };
+    const bundle = { ...records, energy_logs: [missing] };
+    const mock = mockRepo();
+    mock.list.mockImplementation(name => Promise.resolve(bundle[name] ?? []));
+    const repo = mock as unknown as Repository;
+    const zip = await exportZip(repo, 'v');
+    await importZip(repo, new Blob([Uint8Array.from(zip).buffer]));
+    expect(mock.merge.mock.calls[0][0].energy_logs?.[0]).toMatchObject(missing);
+    expect(fromSheets(toSheets('v', '車輛', bundle)).energy_logs?.[0]).toMatchObject(missing);
   });
   it('建立每車工作表並回傳同資料列的修改衝突', () => {
     const sheets = toSheets('v', '車輛', records);
