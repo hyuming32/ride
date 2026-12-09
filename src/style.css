@@ -185,3 +185,8 @@ input.ocr-filled:not([type="checkbox"]) { background: #fef9c3; }
 .drive-note a { color: inherit; text-decoration: underline; }
 .spinner { width: 16px; height: 16px; border-radius: 999px; border: 3px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.expense-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.expense-kinds button { min-height: 52px; font-size: 1.05rem; font-weight: 800; }
+.expense-row { width: 100%; text-align: left; display: block; }
+.section-title { font-size: 1rem; margin: 18px 4px 6px; color: #4b5563; }

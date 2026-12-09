@@ -181,16 +181,18 @@ export function Cost() {
   const nowYear = Number(today().slice(0, 4));
   const [view, setView] = useState<'year' | 'all'>('year');
   const [year, setYear] = useState(nowYear);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ kind: Expense['kind']; row?: Expense }>();
   const [status, setStatus] = useState('');
   const cost = costs(data, settings.include, view === 'all' ? undefined : year);
   const rideDistance = distance(mileageRecords(data, vehicle).filter(row => view === 'all' || row.at.startsWith(String(year))));
   const groups = { energy: '能源補給', service: '保養維修', dues: '驗車稅金保險', extra: '其他支出' };
   async function save(form: FormData) {
-    const row: Expense = { ...newRow(vehicle.id), at: value(form, 'at'), amount: number(form, 'amount') ?? 0,
+    const base = adding?.row ? touch(adding.row) : newRow(vehicle.id);
+    const row: Expense = { ...base, vehicleId: vehicle.id, at: value(form, 'at'), amount: number(form, 'amount') ?? 0,
       kind: value(form, 'kind') as Expense['kind'], note: value(form, 'note') };
     await repo.save({ expenses: [row] });
-    setAdding(false);
+    setStatus('✓ 已記下 ' + expenseTypes[row.kind] + ' ' + money(row.amount));
+    setAdding(undefined);
   }
   return <Page title="養車成本" back={root}>
     <Segments options={{ year: '單年度', all: '累計' }} current={view} change={setView} />
@@ -202,6 +204,22 @@ export function Cost() {
       <p>每公里 {num(rideDistance ? cost.total / rideDistance : undefined, 2)} 元</p>
       <Link className="button" to={root + '/energy/history'}>看能源紀錄與油耗 ›</Link>
     </Card>
+    <Card className="expense-quick"><h2>記一筆停車・ETC・罰單</h2>
+      <div className="expense-kinds">{(Object.keys(expenseTypes) as Expense['kind'][]).map(kind =>
+        <button key={kind} type="button" className={adding?.kind === kind && !adding.row ? 'primary' : ''}
+          onClick={() => { setStatus(''); setAdding(adding?.kind === kind && !adding.row ? undefined : { kind }); }}>{expenseTypes[kind]}</button>)}</div>
+      {adding && <Form key={adding.row?.id ?? adding.kind} save={save}>
+        <Select label="類型" name="kind" options={expenseTypes} initial={adding.kind} />
+        <Text label="日期" name="at" type="date" initial={adding.row?.at ?? today()} required />
+        <Text label="金額（元）" name="amount" type="number" initial={adding.row?.amount} required />
+        <Text label="備註（例：信義區停車場、國道 3 號）" name="note" initial={adding.row?.note} />
+        {adding.row && <button type="button" onClick={() => {
+          if (window.confirm('刪除這筆支出？')) void repo.remove('expenses', adding.row!.id).then(() => { setAdding(undefined); setStatus('已刪除'); });
+        }}>刪除這筆</button>}
+        <button type="button" onClick={() => setAdding(undefined)}>取消</button>
+      </Form>}
+      {status && <p className="drive-note ok" role="status">{status}</p>}
+    </Card>
     <Card>{(Object.keys(groups) as (keyof typeof groups)[]).map(key =>
       <div className="between" key={key}><span>{groups[key]}</span><strong>{money(cost.groups[key])}</strong></div>)}</Card>
     <Card><h2>歷年度</h2>
@@ -209,22 +227,19 @@ export function Cost() {
       {Object.entries(cost.history).sort(([a], [b]) => b.localeCompare(a)).map(([key, amount]) =>
         <button key={key} onClick={() => { setYear(Number(key)); setView('year'); }}><span className="between"><span>{key}</span><strong>{money(amount)}</strong></span></button>)}
     </Card>
-    <Card><h2>計入其他支出</h2>
+    <Card><h2>計入養車成本</h2>
       {(Object.keys(expenseTypes) as Expense['kind'][]).map(kind =>
         <Toggle key={kind} label={expenseTypes[kind]} checked={settings.include[kind]} onChange={checked => {
           void saveSettings({ ...settings, include: { ...settings.include, [kind]: checked } }).catch(() => setStatus('更新失敗，請重試'));
         }} />)}
-      {status && <small role="alert">{status}</small>}
+      <small>關掉的類型仍會記錄，只是不算進上面的養車花費。</small>
     </Card>
-    <button className="primary" onClick={() => setAdding(!adding)}>{adding ? '收起表單' : '＋ 其他支出快記'}</button>
-    {adding && <Form save={save}><Card>
-      <Select label="類型" name="kind" options={expenseTypes} /><Text label="日期" name="at" type="date" initial={today()} required />
-      <Text label="金額（元）" name="amount" type="number" required /><Text label="備註" name="note" />
-    </Card></Form>}
-    {chronological(data.expenses).reverse().map(row => <Card key={row.id}>
-      <div className="between"><strong>{expenseTypes[row.kind]}</strong><strong>{money(row.amount)}</strong></div>
-      <small>{row.at}・{settings.include[row.kind] ? '已計入成本' : '未計入成本'}</small>{row.note && <p>{row.note}</p>}
-    </Card>)}
+    {data.expenses.some(row => !row.deletedAt) && <h2 className="section-title">其他支出紀錄（點一下可修改）</h2>}
+    {chronological(data.expenses.filter(row => !row.deletedAt)).reverse().map(row =>
+      <button key={row.id} type="button" className="card expense-row" onClick={() => { setStatus(''); setAdding({ kind: row.kind, row }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+        <span className="between"><strong>{expenseTypes[row.kind]}</strong><strong>{money(row.amount)}</strong></span>
+        <small>{row.at}・{settings.include[row.kind] ? '已計入成本' : '未計入成本'}{row.note ? '・' + row.note : ''}</small>
+      </button>)}
   </Page>;
 }
 
