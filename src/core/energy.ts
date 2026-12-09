@@ -1,0 +1,102 @@
+import type { EnergyLog, VehicleType } from '../data/model';
+import { DAY, recordTime, taipei } from './time';
+
+export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
+
+export type Mileage = { at: string; odometer: number };
+
+export function mileageWarning(current: Mileage, previous: Mileage | undefined, type: VehicleType): string | undefined {
+  if (!previous) return;
+  const delta = current.odometer - previous.odometer;
+  if (delta < 0) return '里程低於上一筆，請確認總里程或儀表更換基準。';
+  if (delta > (type === 'car' ? 2000 : 1000) && Math.abs(recordTime(current.at) - recordTime(previous.at)) < 3 * DAY) {
+    return '三天內的里程增幅較大，請確認總里程。';
+  }
+}
+
+export const chronological = <T extends { at: string }>(rows: readonly T[]) =>
+  [...rows].sort((a, b) => recordTime(a.at) - recordTime(b.at));
+
+export function distance(rows: readonly Mileage[]): number {
+  const ordered = chronological(rows);
+  return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
+}
+
+export function energyStats(logs: readonly EnergyLog[]) {
+  const rows = chronological(logs.filter(row => !row.deletedAt));
+  let anchor: EnergyLog | undefined;
+  let liters = 0;
+  let fuelDistance = 0;
+  let fuelLiters = 0;
+  let chargeDistance = 0;
+  let chargeKwh = 0;
+  let lastCharge: EnergyLog | undefined;
+  let lastRow: EnergyLog | undefined;
+  const fullIntervals: number[] = [];
+  for (const record of rows) {
+    if (automaticSwap(record)) continue;
+    if (lastRow && record.odometer < lastRow.odometer) {
+      anchor = undefined;
+      lastCharge = undefined;
+      liters = 0;
+    }
+    lastRow = record;
+    if (record.kind === 'charge') {
+      if (record.chargeMode === 'swap' || !record.kwh) continue;
+      if (lastCharge && record.odometer > lastCharge.odometer) {
+        chargeDistance += record.odometer - lastCharge.odometer;
+        chargeKwh += record.kwh;
+      }
+      lastCharge = record;
+      continue;
+    }
+    liters += record.liters ?? 0;
+    if (!record.full) continue;
+    if (anchor && record.odometer > anchor.odometer && liters > 0) {
+      fuelDistance += record.odometer - anchor.odometer;
+      fuelLiters += liters;
+      fullIntervals.push((recordTime(record.at) - recordTime(anchor.at)) / DAY);
+    }
+    anchor = record;
+    liters = 0;
+  }
+  const km = distance(rows.filter(row => !automaticSwap(row)));
+  const cost = rows.reduce((sum, row) => sum + row.amount, 0);
+  const baseline = rows.find(row => !automaticSwap(row));
+  const end = [...rows].reverse().find(row => !automaticSwap(row));
+  const intervalCost = baseline && end ? rows.filter(row => row !== baseline &&
+    recordTime(row.at) >= recordTime(baseline.at) && recordTime(row.at) <= recordTime(end.at))
+    .reduce((sum, row) => sum + row.amount, 0) : 0;
+  return {
+    km, cost,
+    kmPerLiter: fuelLiters ? fuelDistance / fuelLiters : undefined,
+    kmPerKwh: chargeKwh ? chargeDistance / chargeKwh : undefined,
+    perKm: km ? intervalCost / km : undefined,
+    fullIntervals,
+  };
+}
+
+export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date()) {
+  const rows = chronological(logs.filter(row => !row.deletedAt && !automaticSwap(row) && recordTime(row.at) <= now.getTime()));
+  const lastReset = rows.reduce((last, row, i) => i > 0 && row.odometer < rows[i - 1].odometer ? i : last, 0);
+  const segment = rows.slice(Math.max(0, lastReset));
+  const stats = energyStats(segment);
+  const intervals = stats.fullIntervals;
+  const averageDays = intervals.length ? intervals.reduce((sum, days) => sum + days, 0) / intervals.length : undefined;
+  const full = [...segment].reverse().find(row => row.kind === 'fuel' && row.full);
+  if (!tankLiters || !full || !stats.kmPerLiter) return { averageDays };
+  const refills = segment.slice(segment.indexOf(full) + 1)
+    .reduce((sum, row) => sum + (row.kind === 'fuel' ? row.liters ?? 0 : 0), 0);
+  const remainingKm = Math.round(Math.min(tankLiters * stats.kmPerLiter,
+    Math.max(0, (tankLiters + refills) * stats.kmPerLiter - Math.max(0, odometer - full.odometer))));
+  const elapsed = (now.getTime() - recordTime(segment[0].at)) / DAY;
+  const perDay = elapsed > 0 ? Math.max(stats.km, odometer - segment[0].odometer) / elapsed : 0;
+  const suggestedOn = perDay ? taipei(new Date(now.getTime() + remainingKm / perDay * DAY)).slice(0, 10) : undefined;
+  return { averageDays, remainingKm, suggestedOn };
+}
+
+export function homeChargeKwh(kwh?: number, before?: number, after?: number, capacity?: number) {
+  if (kwh !== undefined) return kwh;
+  if (before === undefined || after === undefined || !capacity || after < before) return;
+  return (after - before) * capacity / 100;
+}

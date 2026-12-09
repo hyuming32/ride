@@ -1,0 +1,1379 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "car_engine",
+      "name": "引擎系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_engine_oil", "name": "機油與潤滑" },
+        { "id": "car_engine_ignition", "name": "點火系統" },
+        { "id": "car_engine_intake", "name": "進氣與節氣門" },
+        { "id": "car_engine_belts", "name": "引擎皮帶" }
+      ]
+    },
+    {
+      "id": "car_fuel",
+      "name": "燃油系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_fuel_filter", "name": "燃油濾清與管路" }
+      ]
+    },
+    {
+      "id": "car_cooling",
+      "name": "冷卻系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_cooling_fluid", "name": "冷卻液與散熱管路" }
+      ]
+    },
+    {
+      "id": "car_ac",
+      "name": "冷氣空調系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_ac_filter", "name": "空調濾網" },
+        { "id": "car_ac_system", "name": "冷媒與空調清潔" }
+      ]
+    },
+    {
+      "id": "car_drivetrain",
+      "name": "傳動系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_drivetrain_fluid", "name": "變速箱與差速器油" },
+        { "id": "car_drivetrain_boots", "name": "傳動軸與防塵套" }
+      ]
+    },
+    {
+      "id": "car_suspension",
+      "name": "底盤懸吊系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_suspension_parts", "name": "避震器與懸吊連桿" },
+        { "id": "car_suspension_alignment", "name": "四輪定位" }
+      ]
+    },
+    {
+      "id": "car_steering",
+      "name": "轉向系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_steering_fluid", "name": "動力方向機油" },
+        { "id": "car_steering_parts", "name": "轉向機構與防塵套" }
+      ]
+    },
+    {
+      "id": "car_brakes",
+      "name": "煞車系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_brakes_fluid", "name": "煞車油" },
+        { "id": "car_brakes_pads", "name": "來令片、碟盤與管路" },
+        { "id": "car_brakes_parking", "name": "手煞車" }
+      ]
+    },
+    {
+      "id": "car_tires",
+      "name": "輪胎輪圈系統",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_tires_check", "name": "胎壓與胎紋檢查" },
+        { "id": "car_tires_service", "name": "輪胎更換、換位與平衡" }
+      ]
+    },
+    {
+      "id": "car_electrical",
+      "name": "電系",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_electrical_battery", "name": "電瓶與充電系統" },
+        { "id": "car_electrical_lights", "name": "燈光與喇叭" }
+      ]
+    },
+    {
+      "id": "car_body",
+      "name": "車身與其他",
+      "vehicleTypes": ["car"],
+      "children": [
+        { "id": "car_body_wipers", "name": "雨刷系統" },
+        { "id": "car_body_lubrication", "name": "車門潤滑與天窗排水" }
+      ]
+    },
+    {
+      "id": "moto_engine",
+      "name": "引擎系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_engine_oil", "name": "機油與濾網" },
+        { "id": "moto_engine_ignition", "name": "點火系統" },
+        { "id": "moto_engine_intake", "name": "進氣與節流閥體" },
+        { "id": "moto_engine_valves", "name": "汽門機構" }
+      ]
+    },
+    {
+      "id": "moto_drivetrain",
+      "name": "驅動傳動系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_drivetrain_gear", "name": "齒輪油" },
+        { "id": "moto_drivetrain_cvt", "name": "CVT 傳動組" },
+        { "id": "moto_drivetrain_chain", "name": "鏈條傳動（檔車）" }
+      ]
+    },
+    {
+      "id": "moto_cooling",
+      "name": "冷卻系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_cooling_fluid", "name": "水冷液與散熱系統" }
+      ]
+    },
+    {
+      "id": "moto_fuel",
+      "name": "燃油系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_fuel_system", "name": "汽油濾網與油路" }
+      ]
+    },
+    {
+      "id": "moto_brakes",
+      "name": "煞車系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_brakes_fluid", "name": "煞車油" },
+        { "id": "moto_brakes_pads", "name": "來令片與碟盤／鼓煞" }
+      ]
+    },
+    {
+      "id": "moto_suspension",
+      "name": "懸吊系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_suspension_fork", "name": "前叉系統" },
+        { "id": "moto_suspension_rear", "name": "後避震器" }
+      ]
+    },
+    {
+      "id": "moto_tires",
+      "name": "輪胎系統",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_tires_check", "name": "胎壓與胎紋檢查" },
+        { "id": "moto_tires_replace", "name": "輪胎更換" }
+      ]
+    },
+    {
+      "id": "moto_electrical",
+      "name": "電系",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_electrical_battery", "name": "電瓶" },
+        { "id": "moto_electrical_lights", "name": "燈光與喇叭" }
+      ]
+    },
+    {
+      "id": "moto_frame",
+      "name": "車架與其他",
+      "vehicleTypes": ["motorcycle"],
+      "children": [
+        { "id": "moto_frame_parts", "name": "轉向軸承、側柱與螺絲" }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "engine_oil_car",
+      "name": "機油更換（汽車）",
+      "categoryId": "car_engine_oil",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "5,000–10,000 km 或 6–12 個月（Toyota／Honda 原廠定保基準為 10,000 km 或 6 個月）",
+      "note": "里程與時間以先到者為準；依使用者需求預設每 5,000 km 或 6 個月提醒。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "oil_filter_car",
+      "name": "機油芯更換（汽車）",
+      "categoryId": "car_engine_oil",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "5,000–10,000 km 或 6–12 個月",
+      "note": "Toyota T30／Honda 定保每次換機油或每 10,000 km 一併更換機油濾清器與放油塞墊片。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "spark_plug_inspect_car",
+      "name": "火星塞檢查（汽車）",
+      "categoryId": "car_engine_ignition",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 24,
+      "typicalRange": "20,000–40,000 km 或 24 個月",
+      "note": "檢查電極積碳、間隙與點火狀況；若有怠速抖動或加速無力應提前檢修。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "spark_plug_replace_car",
+      "name": "火星塞更換（汽車）",
+      "categoryId": "car_engine_ignition",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 80000,
+      "intervalMonths": 60,
+      "typicalRange": "鎳合金 20,000–30,000 km；銥合金／白金長效型 60,000–100,000 km",
+      "note": "現代日系車款多配置長效銥合金火星塞（約 10 萬公里更換），實際依車主手冊為準。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "air_filter_inspect_car",
+      "name": "空氣濾芯檢查（汽車）",
+      "categoryId": "car_engine_intake",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月檢查",
+      "note": "每次定期保養目視檢查髒污程度，行駛多塵路段可視情況提早更換。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "air_filter_replace_car",
+      "name": "空氣濾芯更換（汽車）",
+      "categoryId": "car_engine_intake",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "20,000–40,000 km 或 12–24 個月（Toyota T60 納入 4 萬公里更換）",
+      "note": "台灣市區或工地路段灰塵較多，常見於 15,000–20,000 km 視髒污提前更換。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "throttle_body_clean_car",
+      "name": "節氣門／進氣道清潔（汽車）",
+      "categoryId": "car_engine_intake",
+      "action": "C",
+      "vehicleTypes": ["car"],
+      "intervalKm": 30000,
+      "intervalMonths": 24,
+      "typicalRange": "20,000–40,000 km 或依怠速／積碳狀況",
+      "note": "屬建議清潔項目，若無怠速不穩、熄火或積碳徵兆，無須每次保養過度清洗。",
+      "source": "一般建議"
+    },
+    {
+      "id": "accessory_belt_inspect_car",
+      "name": "發電機／綜合皮帶檢查（汽車）",
+      "categoryId": "car_engine_belts",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "檢查皮帶張力、表面龜裂、毛邊及開冷氣時有無打滑異音。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "accessory_belt_replace_car",
+      "name": "發電機／綜合皮帶更換（汽車）",
+      "categoryId": "car_engine_belts",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 60000,
+      "intervalMonths": 48,
+      "typicalRange": "40,000–80,000 km 或 36–48 個月",
+      "note": "出現硬化龜裂或嚴重磨損時應立即更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "timing_belt_inspect_car",
+      "name": "正時皮帶檢查（汽車）",
+      "categoryId": "car_engine_belts",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 36,
+      "typicalRange": "40,000–60,000 km 或 36 個月",
+      "note": "僅正時皮帶式引擎適用；正時鏈條車款無此項目。",
+      "source": "一般建議"
+    },
+    {
+      "id": "timing_belt_replace_car",
+      "name": "正時皮帶更換（汽車）",
+      "categoryId": "car_engine_belts",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 100000,
+      "intervalMonths": 60,
+      "typicalRange": "80,000–100,000 km 或 48–60 個月",
+      "note": "僅正時皮帶式引擎適用，斷裂將導致引擎嚴重受損；正時鏈條車款免定期更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "fuel_filter_replace_car",
+      "name": "汽油濾芯更換（汽車）",
+      "categoryId": "car_fuel_filter",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 80000,
+      "intervalMonths": 48,
+      "typicalRange": "外置式 40,000–60,000 km；油箱內置式 80,000–100,000 km",
+      "note": "現代車款多整合於油箱內汽油泵浦總成，請依各車款原廠手冊規範辦理。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "fuel_lines_inspect_car",
+      "name": "燃油管路與接頭檢查（汽車）",
+      "categoryId": "car_fuel_filter",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "檢查油管有無老化龜裂、接頭滲漏油氣。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "coolant_inspect_car",
+      "name": "水箱冷卻液檢查（汽車）",
+      "categoryId": "car_cooling_fluid",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月檢查",
+      "note": "冷車狀態檢查副水箱液面高度、水箱精濃度及有無混濁油膜。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "coolant_replace_car",
+      "name": "水箱冷卻液更換（汽車）",
+      "categoryId": "car_cooling_fluid",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 80000,
+      "intervalMonths": 48,
+      "typicalRange": "傳統型 40,000 km / 24 個月；長效型 80,000–160,000 km / 36–60 個月",
+      "note": "Toyota T60 納入 4 萬／8 萬公里檢視更換；長效型初次更換後週期較長，依手冊為準。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "cooling_hoses_inspect_car",
+      "name": "冷卻水管與水箱檢查（汽車）",
+      "categoryId": "car_cooling_fluid",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "檢查上下水管有無膨脹硬化、管束滲水及散熱風扇作動。",
+      "source": "一般建議"
+    },
+    {
+      "id": "cabin_air_filter_inspect_car",
+      "name": "冷氣濾網檢查（汽車）",
+      "categoryId": "car_ac_filter",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "檢查有無灰塵堵塞、發霉異味。",
+      "source": "一般建議"
+    },
+    {
+      "id": "cabin_air_filter_replace_car",
+      "name": "冷氣濾網更換（汽車）",
+      "categoryId": "car_ac_filter",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "Toyota T50／Honda 定保均建議每年或每 20,000 km 更換粉塵／空調濾網。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "ac_refrigerant_inspect_car",
+      "name": "冷媒量與空調壓縮機檢查（汽車）",
+      "categoryId": "car_ac_system",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "20,000 km 或 12 個月（冷度不足時檢修）",
+      "note": "空調為密閉系統，正常無須補充冷媒；若冷度明顯下降應檢查管路有無漏冷媒。",
+      "source": "一般建議"
+    },
+    {
+      "id": "ac_evaporator_clean_car",
+      "name": "蒸發器／冷凝器清潔（汽車）",
+      "categoryId": "car_ac_system",
+      "action": "C",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "20,000–40,000 km 或 12–24 個月",
+      "note": "清除車頭冷凝器散熱片異物與蒸發器霉味，維持散熱與冷房效率。",
+      "source": "一般建議"
+    },
+    {
+      "id": "transmission_fluid_inspect_car",
+      "name": "變速箱油檢查（汽車）",
+      "categoryId": "car_drivetrain_fluid",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "檢查油位、油色與有無滲漏（部分密封式變速箱無油尺，須進廠檢查）。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "transmission_fluid_replace_car",
+      "name": "變速箱油更換（汽車）",
+      "categoryId": "car_drivetrain_fluid",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "40,000–80,000 km 或 24–48 個月（依 ATF／CVT／DCT 手冊）",
+      "note": "台灣走走停停路況嚴苛，常見建議每 40,000 km 更換原廠指定規格變速箱油。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "differential_oil_replace_car",
+      "name": "差速器油更換（汽車）",
+      "categoryId": "car_drivetrain_fluid",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "40,000–60,000 km 或 24–36 個月",
+      "note": "僅後輪驅動（FR）或四輪驅動（4WD／AWD）車型適用；一般前驅車（FF）無後差速器。",
+      "source": "一般建議"
+    },
+    {
+      "id": "drive_shaft_boots_inspect_car",
+      "name": "傳動軸／驅動軸防塵套檢查（汽車）",
+      "categoryId": "car_drivetrain_boots",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月檢查",
+      "note": "Honda 原廠定保必檢項目；檢查防塵套有無破損甩油，避免等速萬向接頭磨損異音。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "shock_absorbers_inspect_car",
+      "name": "避震器檢查（汽車）",
+      "categoryId": "car_suspension_parts",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月檢查",
+      "note": "檢查筒身有無漏油、防塵套破損或行駛彈跳異音；屬於依車況更換項目，無固定更換里程。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "suspension_joints_inspect_car",
+      "name": "球頭、橡皮／襯套與拉桿檢查（汽車）",
+      "categoryId": "car_suspension_parts",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月檢查",
+      "note": "檢查三腳架鐵套、和尚頭、李仔串與橫拉桿端頭有無間隙或橡皮龜裂。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "chassis_bolts_adjust_car",
+      "name": "底盤螺絲檢查與緊固（汽車）",
+      "categoryId": "car_suspension_parts",
+      "action": "A",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "檢查車身與底盤懸吊固定螺絲扭力，必要時依原廠扭力值緊固。",
+      "source": "一般建議"
+    },
+    {
+      "id": "wheel_alignment_adjust_car",
+      "name": "四輪定位調整（汽車）",
+      "categoryId": "car_suspension_alignment",
+      "action": "A",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "換新胎、底盤拆裝、吃胎或方向盤偏斜時執行（約每 20,000 km 檢視）",
+      "note": "非原廠強制定保項目；若無偏斜或異常磨耗可評估需求，換新胎或撞擊深坑後建議施作。",
+      "source": "一般建議"
+    },
+    {
+      "id": "power_steering_fluid_inspect_car",
+      "name": "動力方向機油檢查（汽車）",
+      "categoryId": "car_steering_fluid",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "僅傳統油壓式方向機適用；配備電子動力輔助方向盤（EPS）車款無此項目。",
+      "source": "一般建議"
+    },
+    {
+      "id": "power_steering_fluid_replace_car",
+      "name": "動力方向機油更換（汽車）",
+      "categoryId": "car_steering_fluid",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "40,000–60,000 km 或 24–36 個月",
+      "note": "僅傳統油壓式方向機適用；EPS 車款無須更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "steering_gear_inspect_car",
+      "name": "轉向機與方向機防塵套檢查（汽車）",
+      "categoryId": "car_steering_parts",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "Honda 原廠定保項目；檢查方向機主體滲油、防塵套破損及轉向間隙。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "brake_fluid_inspect_car",
+      "name": "煞車油檢查（汽車）",
+      "categoryId": "car_brakes_fluid",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "檢查油壺液面高度、含水量測試及油色清澈度。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "brake_fluid_replace_car",
+      "name": "煞車油更換（汽車）",
+      "categoryId": "car_brakes_fluid",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "20,000–40,000 km 或 24–36 個月（Toyota T60 為每 2 年／4 萬公里）",
+      "note": "煞車油易吸水氣導致沸點下降，台灣潮濕氣候建議每 2 年定期更換，時間優先於里程。",
+      "source": "https://www.toyota.com.tw/"
+    },
+    {
+      "id": "brake_pads_inspect_car",
+      "name": "煞車來令片檢查（汽車）",
+      "categoryId": "car_brakes_pads",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "檢查前後來令片剩餘厚度，低於 2–3 mm 或出現警示異音應立即更換。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "brake_pads_replace_car",
+      "name": "煞車來令片更換（汽車）",
+      "categoryId": "car_brakes_pads",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "30,000–60,000 km 或依磨耗厚度更換",
+      "note": "磨耗速度依駕駛習慣與市區／高速比例差異極大，以實際厚度低於 2–3 mm 為準。",
+      "source": "一般建議"
+    },
+    {
+      "id": "brake_disc_inspect_car",
+      "name": "煞車碟盤與油管檢查（汽車）",
+      "categoryId": "car_brakes_pads",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "檢查碟盤吃溝深度、變形抖動（煞車踏板震動）及煞車軟管有無龜裂滲漏。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "parking_brake_adjust_car",
+      "name": "手煞車行程與功能調整（汽車）",
+      "categoryId": "car_brakes_parking",
+      "action": "A",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或 12 個月",
+      "note": "機械式手煞車檢查拉桿齒數與制動力並調整；電子手煞車（EPB）僅須檢查作動。",
+      "source": "一般建議"
+    },
+    {
+      "id": "tire_pressure_inspect_car",
+      "name": "胎壓檢查（汽車）",
+      "categoryId": "car_tires_check",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 1000,
+      "intervalMonths": 1,
+      "typicalRange": "每月至少 1 次及長途行車前（Honda 原廠建議）",
+      "note": "冷胎狀態量測，依車門框標示胎壓調整（含備胎）。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "tire_tread_inspect_car",
+      "name": "胎紋深度與外觀檢查（汽車）",
+      "categoryId": "car_tires_check",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月（長途前亦應目視檢查）",
+      "note": "台灣法規最低胎紋深度為 1.6 mm（磨耗指示點），建議低於 2–3 mm 即可準備換胎。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=K0040013"
+    },
+    {
+      "id": "tires_replace_car",
+      "name": "輪胎更換（汽車）",
+      "categoryId": "car_tires_service",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 48,
+      "typicalRange": "40,000–60,000 km 或出廠 4–5 年（48–60 個月）",
+      "note": "胎紋低於 1.6 mm 法規標準須立即更換；即使胎紋足夠，出廠滿 5 年亦應評估橡膠老化更換。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=K0040013"
+    },
+    {
+      "id": "tire_rotation_adjust_car",
+      "name": "輪胎換位／調胎（汽車）",
+      "categoryId": "car_tires_service",
+      "action": "A",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "8,000–10,000 km 或 6–12 個月",
+      "note": "Honda 原廠定保每 10,000 km 執行輪胎對調，以平均前後輪磨耗（前後胎寬不同車款除外）。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "wheel_balance_adjust_car",
+      "name": "輪圈動平衡調整（汽車）",
+      "categoryId": "car_tires_service",
+      "action": "A",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "換胎、補胎或高速方向盤抖動時施作（參考 10,000–20,000 km）",
+      "note": "若高速行駛（約 90–110 km/h）方向盤出現規律抖動，應檢查配重鉛塊並重做動平衡。",
+      "source": "一般建議"
+    },
+    {
+      "id": "battery_inspect_car",
+      "name": "電瓶狀態與充電系統檢查（汽車）",
+      "categoryId": "car_electrical_battery",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月（測量電壓、CCA 與發電機充電量）",
+      "note": "檢查徵兆：發動轉速變慢延遲、怠速大燈變暗、未發動電壓低於 12.2V。",
+      "source": "一般建議"
+    },
+    {
+      "id": "battery_replace_car",
+      "name": "電瓶更換（汽車）",
+      "categoryId": "car_electrical_battery",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 40000,
+      "intervalMonths": 24,
+      "typicalRange": "24–48 個月（約 30,000–60,000 km）",
+      "note": "電瓶壽命主要受時間、高溫及短途啟停頻率影響，建議依健康度（CCA）檢測結果更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "lights_horn_inspect_car",
+      "name": "全車燈光與喇叭檢查（汽車）",
+      "categoryId": "car_electrical_lights",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月（長途前亦應自主檢查）",
+      "note": "Honda 定保基本安全檢查項目；含大燈、方向燈、煞車燈、倒車燈、霧燈與喇叭功能。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "wiper_blades_inspect_car",
+      "name": "雨刷膠條檢查（汽車）",
+      "categoryId": "car_body_wipers",
+      "action": "I",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "檢查膠條有無硬化裂痕、刷拭水痕或跳動異音，並確認噴水馬達作動。",
+      "source": "https://www.honda-taiwan.com.tw/"
+    },
+    {
+      "id": "wiper_blades_replace_car",
+      "name": "雨刷更換（汽車）",
+      "categoryId": "car_body_wipers",
+      "action": "R",
+      "vehicleTypes": ["car"],
+      "intervalKm": 15000,
+      "intervalMonths": 12,
+      "typicalRange": "6–12 個月或 10,000–20,000 km",
+      "note": "台灣日曬雨淋易使橡膠硬化，建議每年雨季前或刷拭不清時更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "door_hinges_lubricate_car",
+      "name": "門鉸鏈／六角鎖潤滑（汽車）",
+      "categoryId": "car_body_lubrication",
+      "action": "L",
+      "vehicleTypes": ["car"],
+      "intervalKm": 10000,
+      "intervalMonths": 6,
+      "typicalRange": "每 10,000 km 或 6 個月",
+      "note": "車門鉸鏈、限位器、引擎蓋鎖扣上油潤滑，防止生鏽或開關異音。",
+      "source": "一般建議"
+    },
+    {
+      "id": "sunroof_drain_clean_car",
+      "name": "天窗排水孔清潔（汽車）",
+      "categoryId": "car_body_lubrication",
+      "action": "C",
+      "vehicleTypes": ["car"],
+      "intervalKm": 20000,
+      "intervalMonths": 12,
+      "typicalRange": "12–24 個月（常停樹下建議每年清潔）",
+      "note": "有配備天窗之車款適用；防止落葉淤泥堵塞排水管導致車室漏水。",
+      "source": "一般建議"
+    },
+    {
+      "id": "engine_oil_motorcycle",
+      "name": "機油更換（機車）",
+      "categoryId": "moto_engine_oil",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 3000,
+      "intervalMonths": 6,
+      "typicalRange": "1,000–3,000 km 或 3–6 個月（KYMCO／SYM 多數車款為每 1,000 km；YAMAHA 多為 1,000–2,000 km）",
+      "note": "里程與時間以先到者為準；依使用者需求預設每 3,000 km 或 6 個月提醒（新車 300 km 建議首保）。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "oil_strainer_clean_motorcycle",
+      "name": "機油濾網清潔（機車）",
+      "categoryId": "moto_engine_oil",
+      "action": "C",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 12,
+      "typicalRange": "3,000–6,000 km 或 6–12 個月",
+      "note": "多數速克達配備可重複清洗式金屬濾網，換機油時可定期拆下清潔鐵屑雜質。",
+      "source": "一般建議"
+    },
+    {
+      "id": "oil_filter_replace_motorcycle",
+      "name": "濾紙式機油芯更換（機車）",
+      "categoryId": "moto_engine_oil",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 6000,
+      "intervalMonths": 12,
+      "typicalRange": "3,000–6,000 km 或 6–12 個月",
+      "note": "配備濾紙式機油芯之檔車、大型重機或特定速克達車型適用（約每換 2 次機油換 1 次）。",
+      "source": "一般建議"
+    },
+    {
+      "id": "spark_plug_inspect_motorcycle",
+      "name": "火星塞檢查（機車）",
+      "categoryId": "moto_engine_ignition",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "每 5,000 km 或 6 個月",
+      "note": "檢查電極積碳與間隙，必要時清潔或提前更換。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "spark_plug_replace_motorcycle",
+      "name": "火星塞更換（機車）",
+      "categoryId": "moto_engine_ignition",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "鎳合金 10,000 km / 12 個月；銥合金 15,000–20,000 km / 24 個月",
+      "note": "KYMCO／SYM／YAMAHA 多數機種建議每 10,000 km 檢查更換。",
+      "source": "https://www.sym-global.com/"
+    },
+    {
+      "id": "air_filter_inspect_motorcycle",
+      "name": "空氣濾清器檢查（機車）",
+      "categoryId": "moto_engine_intake",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 2000,
+      "intervalMonths": 3,
+      "typicalRange": "每 2,000–3,000 km 檢查",
+      "note": "台灣市區灰塵多，檢查濾紙是否嚴重黑髒或進油。",
+      "source": "一般建議"
+    },
+    {
+      "id": "air_filter_replace_motorcycle",
+      "name": "空氣濾清器更換（機車）",
+      "categoryId": "moto_engine_intake",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 12,
+      "typicalRange": "5,000–10,000 km 或 6–12 個月",
+      "note": "紙質濾芯髒污即更換，不可用高壓空氣反吹以免破壞纖維。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "throttle_body_clean_motorcycle",
+      "name": "節流閥體與噴油嘴清潔（機車）",
+      "categoryId": "moto_engine_intake",
+      "action": "C",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–15,000 km 或 12–24 個月",
+      "note": "噴射機車定期清除節流閥積碳可改善怠速熄火、冷車難發動與油耗增加問題。",
+      "source": "一般建議"
+    },
+    {
+      "id": "valve_clearance_adjust_motorcycle",
+      "name": "汽門間隙檢查與調整（機車）",
+      "categoryId": "moto_engine_valves",
+      "action": "A",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km（KYMCO／SYM／YAMAHA 原廠大保養規範）",
+      "note": "冷車狀態以厚薄規量測並調整，避免引擎異音（答答聲）或怠速熄火。",
+      "source": "https://www.yamaha-motor.com.tw/"
+    },
+    {
+      "id": "gear_oil_replace_motorcycle",
+      "name": "齒輪油更換（機車）",
+      "categoryId": "moto_drivetrain_gear",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 3000,
+      "intervalMonths": 6,
+      "typicalRange": "2,000–3,000 km 或 6 個月（KYMCO／SYM 規範為每 3,000 km）",
+      "note": "速克達 CVT 車種適用（新車 300 km 建議首換）；檔車無獨立齒輪油。",
+      "source": "https://www.sym-global.com/"
+    },
+    {
+      "id": "drive_belt_inspect_motorcycle",
+      "name": "驅動皮帶檢查（機車）",
+      "categoryId": "moto_drivetrain_cvt",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "5,000–10,000 km 或 12 個月",
+      "note": "速克達 CVT 適用；檢查皮帶寬度磨耗與內側齒溝有無龜裂。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "drive_belt_replace_motorcycle",
+      "name": "驅動皮帶更換（機車）",
+      "categoryId": "moto_drivetrain_cvt",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 15000,
+      "intervalMonths": 24,
+      "typicalRange": "15,000–20,000 km 或 24–36 個月",
+      "note": "屬高風險耗材，龜裂未換易於行駛中斷裂顧路，常跑山或高負載建議提前至 15,000 km 更換。",
+      "source": "https://www.sym-global.com/"
+    },
+    {
+      "id": "cvt_rollers_inspect_motorcycle",
+      "name": "普利珠／滑件檢查（機車）",
+      "categoryId": "moto_drivetrain_cvt",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000 km 或檢查傳動時一併檢視",
+      "note": "檢查普利珠是否磨損變平（失圓）、滑件是否鬆動，避免起步抖動或尾速下降。",
+      "source": "一般建議"
+    },
+    {
+      "id": "cvt_rollers_replace_motorcycle",
+      "name": "普利珠／滑件更換（機車）",
+      "categoryId": "moto_drivetrain_cvt",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 15000,
+      "intervalMonths": 24,
+      "typicalRange": "15,000–20,000 km 或隨驅動皮帶一併更換",
+      "note": "通常於更換驅動皮帶時一併檢視磨損並更換，省下重複拆裝工資。",
+      "source": "一般建議"
+    },
+    {
+      "id": "clutch_clean_motorcycle",
+      "name": "離合器蹄片與碗公清潔檢查（機車）",
+      "categoryId": "moto_drivetrain_cvt",
+      "action": "C",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–15,000 km 或 12 個月",
+      "note": "清除離合器粉塵並檢查蹄片厚度與碗公是否變形燒藍（起步抖動常見主因）。",
+      "source": "一般建議"
+    },
+    {
+      "id": "drive_chain_lubricate_motorcycle",
+      "name": "驅動鏈條清潔與潤滑（檔車）",
+      "categoryId": "moto_drivetrain_chain",
+      "action": "L",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 500,
+      "intervalMonths": 1,
+      "typicalRange": "500–1,000 km 或雨天騎乘後",
+      "note": "僅鏈條傳動檔車／重機適用；使用專用鏈條清潔劑與鏈條油保養，避免生鏽死目。",
+      "source": "一般建議"
+    },
+    {
+      "id": "drive_chain_adjust_motorcycle",
+      "name": "驅動鏈條鬆緊度調整（檔車）",
+      "categoryId": "moto_drivetrain_chain",
+      "action": "A",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 1000,
+      "intervalMonths": 3,
+      "typicalRange": "1,000–2,000 km 或每次換機油時檢查",
+      "note": "依原廠手冊規範調整鏈條垂度，並檢查前後齒盤磨耗。",
+      "source": "一般建議"
+    },
+    {
+      "id": "coolant_inspect_motorcycle",
+      "name": "水箱冷卻液檢查（水冷機車）",
+      "categoryId": "moto_cooling_fluid",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "每 5,000 km 或 6 個月檢查",
+      "note": "僅水冷式機車適用（氣冷車無水箱）；冷車檢查副水箱液面與水箱散熱片有無堵塞。",
+      "source": "一般建議"
+    },
+    {
+      "id": "coolant_replace_motorcycle",
+      "name": "水箱冷卻液更換（水冷機車）",
+      "categoryId": "moto_cooling_fluid",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 15000,
+      "intervalMonths": 24,
+      "typicalRange": "10,000–20,000 km 或 12–24 個月",
+      "note": "僅水冷式機車適用，依各車款原廠手冊更換合格水箱精。",
+      "source": "一般建議"
+    },
+    {
+      "id": "fuel_filter_replace_motorcycle",
+      "name": "汽油濾芯／泵浦濾網更換（機車）",
+      "categoryId": "moto_fuel_system",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 20000,
+      "intervalMonths": 24,
+      "typicalRange": "10,000–30,000 km 或 24–36 個月",
+      "note": "噴射機車多為汽油泵浦內建濾網，依原廠手冊檢查清潔或更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "fuel_lines_inspect_motorcycle",
+      "name": "燃油管路檢查（機車）",
+      "categoryId": "moto_fuel_system",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000 km 或 12 個月",
+      "note": "檢查油管有無龜裂硬化或滲漏。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "brake_fluid_inspect_motorcycle",
+      "name": "煞車油檢查（機車）",
+      "categoryId": "moto_brakes_fluid",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "每 5,000 km 或 6 個月",
+      "note": "碟煞車種適用；觀察總泵視窗液面高度與油色（混濁變暗須更換）。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "brake_fluid_replace_motorcycle",
+      "name": "煞車油更換（機車）",
+      "categoryId": "moto_brakes_fluid",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 15000,
+      "intervalMonths": 24,
+      "typicalRange": "10,000–20,000 km 或 12–24 個月",
+      "note": "碟煞車種適用；建議最遲每 2 年更換一次（鼓煞無液壓油管路則免）。",
+      "source": "一般建議"
+    },
+    {
+      "id": "brake_pads_inspect_motorcycle",
+      "name": "煞車來令片／蹄片檢查（機車）",
+      "categoryId": "moto_brakes_pads",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 3000,
+      "intervalMonths": 6,
+      "typicalRange": "每 3,000–5,000 km 或每次保養順便目視檢查",
+      "note": "碟煞看來令片磨耗指示溝槽，鼓煞看煞車搖臂磨耗指示刻度。",
+      "source": "https://www.sym-global.com/"
+    },
+    {
+      "id": "brake_pads_replace_motorcycle",
+      "name": "煞車來令片／蹄片更換（機車）",
+      "categoryId": "moto_brakes_pads",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–20,000 km 或依磨耗程度更換",
+      "note": "經常雙載、跑山或急煞者磨耗較快，磨近極限指示線即須更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "brake_disc_drum_inspect_motorcycle",
+      "name": "煞車碟盤與油管檢查（機車）",
+      "categoryId": "moto_brakes_pads",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000 km 或 12 個月",
+      "note": "檢查碟盤厚度與吃溝狀況、煞車油管有無龜裂膨脹，鼓煞則調整自由間隙。",
+      "source": "一般建議"
+    },
+    {
+      "id": "front_fork_inspect_motorcycle",
+      "name": "前叉油封與漏油檢查（機車）",
+      "categoryId": "moto_suspension_fork",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "每 5,000 km 或 6 個月",
+      "note": "檢查前叉內管有無油漬滲漏、防塵套龜裂或按壓觸底異音。",
+      "source": "一般建議"
+    },
+    {
+      "id": "front_fork_oil_replace_motorcycle",
+      "name": "前叉油更換（機車）",
+      "categoryId": "moto_suspension_fork",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 20000,
+      "intervalMonths": 24,
+      "typicalRange": "15,000–25,000 km 或 24–36 個月",
+      "note": "前叉油長期使用會乳化衰退導致阻尼不足，建議定期更換並一併檢查油封。",
+      "source": "一般建議"
+    },
+    {
+      "id": "rear_shock_inspect_motorcycle",
+      "name": "後避震器檢查（機車）",
+      "categoryId": "moto_suspension_rear",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000 km 或 12 個月",
+      "note": "檢查避震器阻尼有無漏油、過坑洞是否過度彈跳觸底，依車況評估更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "tire_pressure_inspect_motorcycle",
+      "name": "胎壓檢查（機車）",
+      "categoryId": "moto_tires_check",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 500,
+      "intervalMonths": 1,
+      "typicalRange": "每 2 週至 1 個月及長途騎乘前",
+      "note": "冷胎狀態量測並依車身貼紙或手冊建議胎壓調整。",
+      "source": "一般建議"
+    },
+    {
+      "id": "tire_tread_inspect_motorcycle",
+      "name": "胎紋深度與外觀檢查（機車）",
+      "categoryId": "moto_tires_check",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 3000,
+      "intervalMonths": 3,
+      "typicalRange": "每 3,000 km 或換機油時順便檢查",
+      "note": "台灣法規最低標準為 0.8 mm（磨耗指示平臺），建議低於 1–1.5 mm 即更換，並檢查有無中釘龜裂。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=K0040013"
+    },
+    {
+      "id": "tires_replace_motorcycle",
+      "name": "輪胎更換（機車）",
+      "categoryId": "moto_tires_replace",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 48,
+      "typicalRange": "後輪 8,000–15,000 km、前輪 15,000–25,000 km，或出廠 4–5 年（48–60 個月）",
+      "note": "機車無須調胎；磨至 0.8 mm 法規指示點或胎齡滿 5 年老化龜裂即須更換。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=K0040013"
+    },
+    {
+      "id": "battery_inspect_motorcycle",
+      "name": "電瓶電壓與狀態檢查（機車）",
+      "categoryId": "moto_electrical_battery",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "每 5,000 km 或 6 個月",
+      "note": "檢查徵兆：電發無力／轉速慢、啟動繼電器「噠噠」聲、儀表電壓低於 12V。",
+      "source": "一般建議"
+    },
+    {
+      "id": "battery_replace_motorcycle",
+      "name": "電瓶更換（機車）",
+      "categoryId": "moto_electrical_battery",
+      "action": "R",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 20000,
+      "intervalMonths": 24,
+      "typicalRange": "24–36 個月（約 15,000–30,000 km）",
+      "note": "常短途騎乘或配備怠速熄火／行車紀錄器者電瓶壽命較短，建議依檢測結果更換。",
+      "source": "一般建議"
+    },
+    {
+      "id": "lights_horn_inspect_motorcycle",
+      "name": "全車燈光與喇叭檢查（機車）",
+      "categoryId": "moto_electrical_lights",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 3000,
+      "intervalMonths": 6,
+      "typicalRange": "每 3,000 km 或 6 個月（日常騎乘前亦應留意）",
+      "note": "確認頭燈（遠近燈）、方向燈、煞車燈、尾燈、牌照燈與喇叭正常運作。",
+      "source": "https://www.kymco.com.tw/"
+    },
+    {
+      "id": "steering_bearing_inspect_motorcycle",
+      "name": "轉向軸承（珠碗）檢查（機車）",
+      "categoryId": "moto_frame_parts",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "10,000–15,000 km 或 12 個月",
+      "note": "架起中柱左右轉動龍頭，檢查有無卡頓、段差感或前輪前後晃動間隙。",
+      "source": "https://www.sym-global.com/"
+    },
+    {
+      "id": "stand_pivots_lubricate_motorcycle",
+      "name": "側柱／中柱樞軸潤滑（機車）",
+      "categoryId": "moto_frame_parts",
+      "action": "L",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 5000,
+      "intervalMonths": 6,
+      "typicalRange": "5,000–10,000 km 或 6–12 個月",
+      "note": "潤滑側柱、中柱轉軸與回位彈簧，避免生鏽卡住或自動回彈不良。",
+      "source": "一般建議"
+    },
+    {
+      "id": "frame_bolts_inspect_motorcycle",
+      "name": "車架重要螺絲與緊固檢查（機車）",
+      "categoryId": "moto_frame_parts",
+      "action": "I",
+      "vehicleTypes": ["motorcycle"],
+      "intervalKm": 10000,
+      "intervalMonths": 12,
+      "typicalRange": "5,000–10,000 km 或 12 個月",
+      "note": "檢查輪軸螺帽、排氣管吊架、卡鉗座及引擎吊架螺絲有無鬆動。",
+      "source": "https://www.kymco.com.tw/"
+    }
+  ],
+  "inspections": [
+    {
+      "id": "car_periodic_inspection",
+      "name": "汽車定期檢驗（自用小客車）",
+      "vehicleTypes": ["car"],
+      "rules": [
+        { "ageYearsFrom": 0, "ageYearsTo": 5, "timesPerYear": 0, "note": "未滿 5 年免驗" },
+        { "ageYearsFrom": 5, "ageYearsTo": 10, "timesPerYear": 1, "note": "5 年以上未滿 10 年每年 1 次" },
+        { "ageYearsFrom": 10, "ageYearsTo": null, "timesPerYear": 2, "note": "10 年（含）以上每年 2 次" }
+      ],
+      "window": "行車執照指定檢驗日期前後 1 個月內（共 2 個月區間）",
+      "penalty": "逾期未驗處新臺幣 900–1,800 元罰鍰；逾期 1 個月以上吊扣牌照；逾期 6 個月以上註銷牌照；檢驗不合格未於 1 個月內覆驗合格亦吊扣牌照。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=K0040013"
+    },
+    {
+      "id": "car_exhaust_inspection",
+      "name": "汽車排氣定期檢驗（汽油車與監理驗車合併）",
+      "vehicleTypes": ["car"],
+      "rules": [
+        { "ageYearsFrom": 0, "ageYearsTo": 8, "timesPerYear": 0, "note": "汽油車未滿 8 年免實施定期排氣檢驗" },
+        { "ageYearsFrom": 8, "ageYearsTo": null, "timesPerYear": 0.5, "note": "汽油車滿 8 年以上每 2 年 1 次，實務上於監理代檢廠驗車時由系統自動判定並合併辦理；柴油車須至認可柴油車排煙檢測站" }
+      ],
+      "window": "配合監理定期檢驗指定日期前後 1 個月內合併辦理（不另收排氣檢驗費）",
+      "penalty": "未依規定檢驗或不合格未改善者，依空氣污染防制法裁處並影響車輛驗車與異動。",
+      "source": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=O0020001"
+    },
+    {
+      "id": "motorcycle_exhaust_inspection",
+      "name": "機車排氣定期檢驗",
+      "vehicleTypes": ["motorcycle"],
+      "rules": [
+        { "ageYearsFrom": 0, "ageYearsTo": 5, "timesPerYear": 0, "note": "出廠未滿 5 年免驗（電動機車免驗）" },
+        { "ageYearsFrom": 5, "ageYearsTo": null, "timesPerYear": 1, "note": "出廠滿 5 年以上燃油機車每年 1 次" }
+      ],
+      "window": "行車執照原發照月份前後各 1 個月（共 3 個月區間）",
+      "penalty": "逾期未定檢處新臺幣 500 元罰鍰；不合格未於 1 個月內修復複驗合格處 1,500 元；逾 6 個月未改善經通知限期仍未完成處 3,000 元，再不改善可移請監理機關註銷牌照。",
+      "source": "https://mobile.moenv.gov.tw/motor/Index.aspx"
+    },
+    {
+      "id": "vehicle_license_tax",
+      "name": "使用牌照稅（自用汽車及 151cc 以上機車）",
+      "vehicleTypes": ["car", "motorcycle"],
+      "rules": [
+        { "ageYearsFrom": 0, "ageYearsTo": null, "timesPerYear": 1, "note": "自用汽車與 151cc 以上機車每年徵收 1 次；150cc（含）以下機車免徵" }
+      ],
+      "window": "每年 4 月 1 日至 4 月 30 日（營業車分 4 月、10 月兩期）",
+      "penalty": "每逾 2 日加徵 1% 滯納金（最高 15%）；逾 30 日移送強制執行；滯納期滿後仍使用公共道路（含停放）被查獲，除補稅外處應納稅額 1 倍以下罰鍰。",
+      "source": "https://www.etax.nat.gov.tw/"
+    },
+    {
+      "id": "fuel_usage_fee",
+      "name": "汽機車燃料使用費",
+      "vehicleTypes": ["car", "motorcycle"],
+      "rules": [
+        { "ageYearsFrom": 0, "ageYearsTo": null, "timesPerYear": 1, "note": "自用汽車與全排氣量燃油機車（含 150cc 以下）每年徵收 1 次" }
+      ],
+      "window": "每年 7 月 1 日至 7 月 31 日（營業車按季徵收）",
+      "penalty": "經催繳逾期未繳且欠費達 900 元以上者，依公路法第 75 條處新臺幣 300–3,000 元（汽車）或 300–600 元（機車）罰鍰，並停止辦理驗車、過戶等車輛異動。",
+      "source": "https://www.mvdis.gov.tw/"
+    }
+  ],
+  "preTripChecklist": [
+    {
+      "id": "engine_oil_level",
+      "group": "五油",
+      "name": "機油（引擎機油）",
+      "how": "停放平坦地面熄火靜置數分鐘後，拔出機油尺擦拭乾淨再插回讀取油面（機車部分為旋入式油尺或視窗）。",
+      "action": "油位低於下限（MIN/L）應補充同規格機油並檢查是否漏油；油色呈乳白色（進水）、嚴重焦黑或有金屬屑應立即檢修更換。"
+    },
+    {
+      "id": "transmission_fluid_level",
+      "group": "五油",
+      "name": "變速箱油（汽車）／齒輪油（機車）",
+      "how": "依車主手冊於熱車怠速或熄火狀態檢查變速箱油尺（密封式無油尺車款須進廠檢查）；機車檢查齒輪箱外殼有無滲油。",
+      "action": "油位過低、油色發黑有焦味或換檔頓挫明顯時，應進廠檢查更換。"
+    },
+    {
+      "id": "brake_fluid_level",
+      "group": "五油",
+      "name": "煞車油",
+      "how": "目視檢查煞車油壺（汽車引擎室／機車總泵視窗）液面是否在 MAX 與 MIN 之間，並觀察油色清澈度。",
+      "action": "液面低於 MIN 可能是來令片磨耗過薄或管路漏油；油色混濁深黑代表含水量高，應盡速進廠檢修更換。"
+    },
+    {
+      "id": "power_steering_fluid_level",
+      "group": "五油",
+      "name": "動力方向機油（油壓式汽車適用）",
+      "how": "檢查方向機油壺液面是否在冷／熱車標準刻度內（電子動力方向盤 EPS 車款無此油壺）。",
+      "action": "油量不足須補充並檢查轉向管路滲漏；轉動方向盤有異音或變重應立即檢修。"
+    },
+    {
+      "id": "fuel_level",
+      "group": "五油",
+      "name": "汽油（燃料存量）",
+      "how": "確認儀表油量表存量並估算行程距離（特別是山區或長途國道）。",
+      "action": "出發前油量過低應先加滿，避免開到油燈亮才找加油站，以免汽油泵浦過熱或拋錨。"
+    },
+    {
+      "id": "coolant_level",
+      "group": "三水",
+      "name": "引擎冷卻水（水箱水／副水箱）",
+      "how": "務必於冷車狀態觀察副水箱液面是否在 FULL（MAX）與 LOW（MIN）之間，切勿於高溫熱車時開啟主水箱蓋。",
+      "action": "液面低於 LOW 應補充合格水箱精並檢查水管有無漏水；水色混濁生鏽或有油膜浮現應立即檢修。"
+    },
+    {
+      "id": "wiper_fluid_level",
+      "group": "三水",
+      "name": "雨刷水（汽車）",
+      "how": "打開雨刷水壺蓋目視液面高度，並實測前擋風玻璃噴水與刮拭效果。",
+      "action": "液面過低應補滿雨刷精或純水（避免長期僅加自來水導致水垢堵塞噴頭）。"
+    },
+    {
+      "id": "battery_water_status",
+      "group": "三水",
+      "name": "電瓶水／電瓶狀態",
+      "how": "傳統加水式電瓶觀察側面 UPPER／LOWER 液面線；免保養電瓶改看上方檢視窗顏色（通常綠色正常）或量測未發動電壓（約 12.4–12.7V）。",
+      "action": "加水式低於 LOWER 須補充蒸餾水（電瓶純水）；樁頭有白綠色結晶氧化物應清潔，啟動無力應提前檢測更換。"
+    },
+    {
+      "id": "tire_pressure",
+      "group": "安全檢查",
+      "name": "胎壓（含汽車備胎）",
+      "how": "出發前於冷胎狀態使用胎壓計量測各輪胎壓，對照車門框或車主手冊建議值。",
+      "action": "胎壓過低或過高應充氣或洩氣至標準值；若單輪短期內反覆漏氣，應檢查是否中釘或氣嘴老化。"
+    },
+    {
+      "id": "tire_tread_and_condition",
+      "group": "安全檢查",
+      "name": "胎紋深度與輪胎外觀",
+      "how": "檢查胎溝內磨耗指示點（汽車 1.6 mm／機車 0.8 mm），並環視胎面與胎壁有無異物、龜裂或鼓包。",
+      "action": "磨耗接近指示點、胎壁龜裂鼓包或刺入異物，切勿上路長途行駛，應立即換胎或補胎。"
+    },
+    {
+      "id": "lights_check",
+      "group": "安全檢查",
+      "name": "車輛燈光",
+      "how": "依序開啟測試近光燈、遠光燈、左右方向燈、煞車燈、尾燈、倒車燈、霧燈與牌照燈。",
+      "action": "任一燈泡不亮、閃爍頻率異常或燈殼進水，出發前應先行更換修復。"
+    },
+    {
+      "id": "wiper_blades_check",
+      "group": "安全檢查",
+      "name": "雨刷刮拭狀況（汽車）",
+      "how": "開啟雨刷測試各段速運作是否順暢，檢查橡膠條有無硬化、缺角或刮拭留水痕。",
+      "action": "刷拭模糊、跳動或產生異音時應更換雨刷膠條或整支雨刷。"
+    }
+  ]
+}

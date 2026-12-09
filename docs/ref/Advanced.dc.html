@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>進階保養</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 6px; display: flex; align-items: center; gap: 12px">
+<a href="Maint.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<span style="display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 24px; font-weight: 900">進階保養</h1><span style="font-size: 13px; color: #4B5563">本次 154,294 km・點右邊方塊選做了什麼</span></span>
+</div>
+<div style="margin: 10px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 2px 16px 12px; flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<span style="display: block; padding: 12px 0 0; font-size: 13px; font-weight: 900; color: #1D4ED8">{{g.name}}</span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; border-bottom: 1px solid #E5E7EB">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 700">{{it.name}}</span><span style="font-size: 12px; color: #4B5563">{{it.hint}}</span></span>
+<button onClick="{{it.toggle}}" aria-label="選擇保養動作" style="{{it.boxStyle}}">{{it.label}}</button>
+</div>
+<sc-if value="{{it.hasAct}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{it.hasFields}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 6px">
+<sc-for list="{{it.fields}}" as="f" hint-placeholder-count="2">
+<label style="display: flex; align-items: center; gap: 4px; background: #F9FAFB; border: 1px solid #D1D5DB; border-radius: 10px; padding: 4px 8px; font-size: 13px; color: #4B5563"><span style="flex-shrink: 0">{{f.label}}</span><input value="{{f.value}}" onChange="{{f.onChange}}" style="flex: 1; min-width: 0; border: 0; background: transparent; font-size: 15px; font-weight: 700; color: #111827; text-align: right; padding: 4px 0"><span style="flex-shrink: 0">{{f.unit}}</span></label>
+</sc-for>
+</div>
+</sc-if>
+<input aria-label="{{it.noteLabel}}" placeholder="備註，例：觀察沒有龜裂" value="{{it.note}}" onChange="{{it.onNote}}" style="margin: 0 0 10px; font-size: 14px; border: 1px solid #D1D5DB; border-radius: 10px; padding: 8px 10px; background: #F9FAFB">
+</sc-if>
+<sc-if value="{{it.open}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 0 10px">
+<sc-for list="{{it.opts}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{g.adding}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0">
+<input aria-label="新項目名稱" placeholder="項目名稱，例：電瓶健康度" value="{{draftName}}" onChange="{{onDraftName}}" style="font-size: 14px; border: 1px solid #2563EB; border-radius: 10px; padding: 9px 10px">
+<input aria-label="量測欄位" placeholder="要記的數值與單位（可空白），例：CCA" value="{{draftField}}" onChange="{{onDraftField}}" style="font-size: 14px; border: 1px solid #D1D5DB; border-radius: 10px; padding: 9px 10px">
+<button onClick="{{g.confirmAdd}}" style="background: #2563EB; color: #FFFFFF; border: 0; border-radius: 10px; padding: 10px; font-size: 15px; font-weight: 700">加入</button>
+</div>
+</sc-if>
+<button onClick="{{g.startAdd}}" style="margin-top: 8px; width: 100%; background: transparent; border: 1px dashed #9CA3AF; border-radius: 10px; padding: 9px; font-size: 14px; color: #374151">＋ 在「{{g.name}}」新增自訂項目</button>
+</sc-for>
+<button onClick="{{addGroup}}" style="margin-top: 14px; width: 100%; background: #111827; color: #FFFFFF; border: 0; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 700">＋ 新增自訂系統</button>
+</div>
+<div style="padding: 10px 20px 26px; display: flex; gap: 10px; align-items: center">
+<a href="Report.dc.html" style="background: #FFFFFF; border-radius: 18px; padding: 16px 14px; font-size: 15px; font-weight: 700; flex-shrink: 0">報告（{{doneCount}}）</a>
+<a href="Maint.dc.html" style="flex: 1; background: #2563EB; color: #FFFFFF; border-radius: 18px; padding: 16px; text-align: center; font-size: 18px; font-weight: 900">儲存這次保養</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      groups: [
+        { id: 'eng', name: '引擎系統', items: [
+          { id: 'air', name: '空氣濾芯', hint: '原廠：每 10,000 km 檢查、40,000 km 更換' },
+          { id: 'belt', name: '發電機皮帶', hint: '原廠：每 20,000 km 檢查' }] },
+        { id: 'elec', name: '電系', items: [
+          { id: 'bat', name: '電瓶', hint: '原廠：每 10,000 km 檢查', fields: [{ label: '電壓', unit: 'V' }, { label: 'CCA', unit: 'A' }, { label: '健康度', unit: '%' }] }] },
+        { id: 'tire', name: '輪胎', items: [
+          { id: 'tread', name: '胎紋深度', hint: '法規最低 1.6 mm', fields: [{ label: '左前', unit: 'mm' }, { label: '右前', unit: 'mm' }, { label: '左後', unit: 'mm' }, { label: '右後', unit: 'mm' }] },
+          { id: 'press', name: '胎壓', hint: '依車門邊建議值', fields: [{ label: '左前', unit: 'psi' }, { label: '右前', unit: 'psi' }, { label: '左後', unit: 'psi' }, { label: '右後', unit: 'psi' }] }] },
+        { id: 'brake', name: '煞車系統', items: [
+          { id: 'brakepad', name: '來令片', hint: '原廠：每 10,000 km 檢查' }] },
+      ],
+      pick: { air: '更換', belt: '檢查', bat: '檢查' },
+      notes: { belt: '觀察沒有龜裂', bat: '冷車發動稍慢' },
+      vals: { bat: { '電壓': '12.4', 'CCA': '[ ]', '健康度': '[ ]' } },
+      open: null, adding: null, draftName: '', draftField: '', n: 0,
+    };
+  }
+  renderVals() {
+    const COLORS = { '無': ['#F3F4F6', '#6B7280'], '檢查': ['#DBEAFE', '#1E3A8A'], '更換': ['#2563EB', '#FFFFFF'], '調整': ['#FEF3C7', '#78350F'], '清潔': ['#DCFCE7', '#14532D'], '潤滑': ['#EDE9FE', '#4C1D95'] };
+    const ACTS = ['無', '檢查', '更換', '調整', '清潔', '潤滑'];
+    const S = this.state;
+    const box = (a, big, sel) => {
+      const c = COLORS[a] || COLORS['無'];
+      const st = { width: big ? '64px' : 'auto', height: '44px', flexShrink: 0, borderRadius: '12px', border: a === '無' ? '2px dashed #9CA3AF' : '0', background: c[0], color: c[1], fontSize: '15px', fontWeight: 900, padding: 0 };
+      if (sel) { st.outline = '3px solid #111827'; st.outlineOffset = '1px'; }
+      return st;
+    };
+    let done = 0;
+    const groups = S.groups.map((g) => ({
+      name: g.name,
+      adding: S.adding === g.id,
+      startAdd: () => this.setState({ adding: S.adding === g.id ? null : g.id, draftName: '', draftField: '' }),
+      confirmAdd: () => {
+        const name = (this.state.draftName || '').trim();
+        if (!name) return;
+        const id = 'c' + (this.state.n + 1);
+        const fl = (this.state.draftField || '').trim();
+        const item = { id, name, hint: '自訂項目', fields: fl ? fl.split(/[,，、]/).map((x) => ({ label: x.trim(), unit: '' })) : undefined };
+        this.setState({ n: this.state.n + 1, adding: null, groups: this.state.groups.map((x) => x.id === g.id ? { ...x, items: [...x.items, item] } : x), pick: { ...this.state.pick, [id]: '檢查' } });
+      },
+      items: g.items.map((it) => {
+        const id = it.id;
+        const a = S.pick[id] || '無';
+        if (a !== '無') done++;
+        const v = S.vals[id] || {};
+        const fields = (it.fields || []).map((f) => ({ label: f.label, unit: f.unit, value: v[f.label] || '', onChange: (e) => this.setState({ vals: { ...this.state.vals, [id]: { ...(this.state.vals[id] || {}), [f.label]: e.target.value } } }) }));
+        return {
+          name: it.name, hint: it.hint, hasAct: a !== '無', hasFields: fields.length > 0, fields,
+          note: S.notes[id] || '', noteLabel: it.name + ' 備註',
+          onNote: (e) => this.setState({ notes: { ...this.state.notes, [id]: e.target.value } }),
+          label: a === '無' ? '—' : a, open: S.open === id, boxStyle: box(a, true),
+          toggle: () => this.setState({ open: this.state.open === id ? null : id }),
+          opts: ACTS.map((o) => ({ label: o, style: box(o, false, o === a), pick: () => this.setState({ pick: { ...this.state.pick, [id]: o }, open: null }) })),
+        };
+      }),
+    }));
+    return {
+      groups, doneCount: done,
+      draftName: S.draftName, draftField: S.draftField,
+      onDraftName: (e) => this.setState({ draftName: e.target.value }),
+      onDraftField: (e) => this.setState({ draftField: e.target.value }),
+      addGroup: () => { const id = 'g' + (S.n + 1); this.setState({ n: S.n + 1, groups: [...S.groups, { id, name: '自訂系統 ' + (S.n + 1), items: [] }], adding: id, draftName: '', draftField: '' }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

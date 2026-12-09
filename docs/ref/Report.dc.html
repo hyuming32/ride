@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>保養報告</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Advanced.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">保養報告</h1>
+</div>
+<div style="padding: 4px 20px 0; display: flex; gap: 8px">
+<a href="#" style="background: #111827; color: #FFFFFF; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700">這次</a>
+<a href="#" style="background: #FFFFFF; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700">今年</a>
+<a href="#" style="background: #FFFFFF; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700">單一項目歷史</a>
+</div>
+<div style="margin: 12px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 14px 16px 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 18px; font-weight: 900">我的汽車</span><span style="font-size: 13px; color: #4B5563">2026/12/09・154,294 km</span></div>
+<span style="display: block; font-size: 13px; color: #4B5563; padding-top: 2px">[店家]・NT$ [金額]・共 3 項</span>
+<span style="display: block; padding: 12px 0 0; font-size: 13px; font-weight: 900; color: #1D4ED8">引擎系統</span>
+<div style="display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #E5E7EB"><span style="font-size: 12px; font-weight: 900; color: #FFFFFF; background: #2563EB; padding: 4px 8px; border-radius: 8px; height: fit-content; flex-shrink: 0">更換</span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">空氣濾芯</span><span style="font-size: 13px; color: #4B5563">下次：194,294 km 或 2028/12</span></span></div>
+<div style="display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #E5E7EB"><span style="font-size: 12px; font-weight: 900; color: #1E3A8A; background: #DBEAFE; padding: 4px 8px; border-radius: 8px; height: fit-content; flex-shrink: 0">檢查</span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">發電機皮帶</span><span style="font-size: 13px; color: #4B5563">備註：觀察沒有龜裂</span></span></div>
+<span style="display: block; padding: 12px 0 0; font-size: 13px; font-weight: 900; color: #1D4ED8">煞車系統</span>
+<div style="display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #E5E7EB"><span style="font-size: 12px; font-weight: 900; color: #1E3A8A; background: #DBEAFE; padding: 4px 8px; border-radius: 8px; height: fit-content; flex-shrink: 0">檢查</span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">來令片</span><span style="font-size: 13px; color: #4B5563">備註：前輪剩約一半</span></span></div>
+</div>
+<div style="margin: 12px 20px 0; background: #FEF3C7; border-radius: 16px; padding: 12px 14px; font-size: 14px; color: #78350F">追蹤中：來令片下次保養再確認（從備註自動列出）</div>
+<div style="margin-top: auto; padding: 12px 20px 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="#" style="background: #FFFFFF; border-radius: 16px; padding: 14px; text-align: center; font-size: 16px; font-weight: 700">匯出 CSV</a>
+<a href="#" style="background: #2563EB; color: #FFFFFF; border-radius: 16px; padding: 14px; text-align: center; font-size: 16px; font-weight: 700">分享 PDF</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

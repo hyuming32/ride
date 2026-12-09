@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>確認能源補給資料</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Fuel.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">確認資料</h1>
+</div>
+<div style="flex: 1; overflow-y: auto; padding-bottom: 8px">
+<div style="margin: 4px 20px 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6B7280">示意切換這台車的動力（實際由車輛資料決定）</div>
+<div style="margin: 6px 20px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #E5E7EB; padding: 4px; border-radius: 14px">
+<button onclick="{setGas}" style="{segGas}">油車</button><button onclick="{setEv}" style="{segEv}">電動車</button><button onclick="{setPhev}" style="{segPhev}">插電油電</button>
+</div>
+<sc-if value="{isPhev}">
+<div style="margin: 8px 20px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<button onclick="{modeFuel}" style="{btnFuel}">這次是加油</button><button onclick="{modeCharge}" style="{btnCharge}">這次是充電</button>
+</div>
+</sc-if>
+<span style="display: block; margin: 12px 24px 4px; font-size: 13px; font-weight: 700; color: #6B7280">共用欄位</span>
+<div style="margin: 0 20px; background: #FFFFFF; border-radius: 20px; padding: 4px 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB;"><span style="font-size: 15px; color: #4B5563">日期時間</span><span style="font-size: 17px; font-weight: 700">2026/12/09 10:24</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB;"><span style="font-size: 15px; color: #4B5563">總里程</span><span style="font-size: 17px; font-weight: 700">154,294 km</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB"><span style="font-size: 15px; color: #4B5563">總金額</span><span style="font-size: 17px; font-weight: 700">{amount}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB"><span style="font-size: 15px; color: #4B5563">地點</span><span style="font-size: 17px; font-weight: 700; display: flex; gap: 10px; align-items: center">{place}<a href="#" style="font-size: 13px; color: #B45309; font-weight: 500">換一個</a></span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;"><span style="font-size: 15px; color: #4B5563">備註</span><span style="font-size: 17px; font-weight: 700">[點這裡輸入]</span></div>
+</div>
+<span style="display: block; margin: 12px 24px 4px; font-size: 13px; font-weight: 700; color: #6B7280">{specTitle}</span>
+<sc-if value="{showFuel}">
+<div style="margin: 0 20px; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; color: #4B5563">油品種類</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<span style="background: #F3F4F6; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">92</span>
+<span style="background: #111827; color: #FFFFFF; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">95</span>
+<span style="background: #F3F4F6; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">98</span>
+<span style="background: #F3F4F6; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">柴油</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB;"><span style="font-size: 15px; color: #4B5563">公升數</span><span style="font-size: 17px; font-weight: 700">42.38 L</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 16px; font-weight: 700">這次有加滿</span>
+<span style="width: 52px; height: 30px; border-radius: 999px; background: #16A34A; display: flex; justify-content: flex-end; padding: 3px; box-sizing: border-box"><span style="width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF"></span></span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{showCharge}">
+<div style="margin: 0 20px; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; color: #4B5563">充電方式</span>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<span style="background: #111827; color: #FFFFFF; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">快充 DC</span>
+<span style="background: #F3F4F6; border-radius: 12px; padding: 10px 0; text-align: center; font-size: 16px; font-weight: 700">慢充 AC</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #E5E7EB;"><span style="font-size: 15px; color: #4B5563">度數</span><span style="font-size: 17px; font-weight: 700">38.6 kWh</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 15px; color: #4B5563">電量</span><span style="font-size: 17px; font-weight: 700">18% → 80%</span></div>
+<div style="position: relative; height: 12px; border-radius: 999px; background: #E5E7EB; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 18%; background: #9CA3AF"></span><span style="position: absolute; left: 18%; top: 0; bottom: 0; width: 62%; background: #16A34A"></span></div>
+</div>
+</div>
+</sc-if>
+<p style="margin: 10px 24px 0; font-size: 13px; color: #6B7280">點數字可修改。你改過的欄位會連同照片存成辨識學習資料，之後用來訓練專用模型。</p>
+</div>
+<div style="padding: 8px 20px 26px">
+<a href="History.dc.html" style="display: block; background: #F97316; color: #FFFFFF; border-radius: 18px; padding: 18px; text-align: center; font-size: 20px; font-weight: 900">儲存</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { power: "gas", mode: "fuel" };
+renderVals() {
+const seg = (on) => ({ border: 0, borderRadius: "10px", padding: "9px 0", font: "inherit", fontSize: "15px", fontWeight: 700, cursor: "pointer", background: on ? "#FFFFFF" : "transparent", color: on ? "#111827" : "#4B5563", boxShadow: on ? "0 1px 3px rgba(17,24,39,0.15)" : "none" });
+const big = (on) => ({ border: on ? "2px solid #111827" : "2px solid #D1D5DB", borderRadius: "14px", padding: "11px 0", font: "inherit", fontSize: "16px", fontWeight: 700, cursor: "pointer", background: on ? "#111827" : "#FFFFFF", color: on ? "#FFFFFF" : "#374151" });
+const p = this.state.power;
+const charge = p === "ev" || (p === "phev" && this.state.mode === "charge");
+return {
+setGas: () => this.setState({ power: "gas" }), setEv: () => this.setState({ power: "ev" }), setPhev: () => this.setState({ power: "phev" }),
+segGas: seg(p === "gas"), segEv: seg(p === "ev"), segPhev: seg(p === "phev"),
+isPhev: p === "phev",
+modeFuel: () => this.setState({ mode: "fuel" }), modeCharge: () => this.setState({ mode: "charge" }),
+btnFuel: big(this.state.mode === "fuel"), btnCharge: big(this.state.mode === "charge"),
+showFuel: !charge, showCharge: charge,
+specTitle: charge ? "充電專屬欄位" : "加油專屬欄位",
+amount: charge ? "386 元" : "1,437 元",
+place: charge ? "[充電站名稱]" : "木柵加油站"
+};
+}
+}
+</script>
+</body>
+</html>

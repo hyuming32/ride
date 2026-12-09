@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { download, exportZip, importZip, sampleJsonl } from '../data/exchange';
+import { defaultColors, expenseTypes, type Settings } from '../data/model';
+import { repo } from '../data/repo';
+import { googleClientId } from '../sync/sheets';
+import { useRide } from './context';
+import { Card, Field, Form, Page, Text, Toggle, number, value } from './shared';
+
+const colorLabels = { energy: '加油／充電', maintenance: '保養', dues: '驗車稅金保險', cost: '養車成本', calendar: '月曆' } as const;
+
+export function SettingsPage() {
+  const { vehicle, root, data, settings, saveSettings } = useRide();
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function task(operation: () => Promise<string>) {
+    setBusy(true);
+    setStatus('');
+    try { setStatus(await operation()); }
+    catch (error) { setStatus(error instanceof Error ? error.message : '處理失敗，請重試'); }
+    finally { setBusy(false); }
+  }
+
+  async function save(form: FormData) {
+    const reminderDays = [...new Set(value(form, 'days').split(/[,，\s]+/).filter(Boolean).map(Number))].sort((a, b) => b - a);
+    if (!reminderDays.length || reminderDays.some(day => !Number.isInteger(day) || day < 0 || day > 365)) {
+      throw new Error('提醒天數請填 0 到 365 的整數，以逗號分隔');
+    }
+    const day = number(form, 'swapDay');
+    if (day !== undefined && (!Number.isInteger(day) || day < 1 || day > 31 || number(form, 'swapFee') === undefined)) {
+      throw new Error('自動入帳請填月租金額，並設定每月 1 到 31 日');
+    }
+    const colors = Object.fromEntries(Object.keys(colorLabels).map(key => [key, value(form, key).toUpperCase()])) as Settings['colors'];
+    const include = Object.fromEntries(Object.keys(expenseTypes).map(key => [key, form.has(key)])) as Settings['include'];
+    await saveSettings({
+      ...settings, advanced: form.has('advanced'), reminders: form.has('reminders'),
+      learning: form.has('learning'), colors, include, reminderDays,
+      palette: [...new Set([...settings.palette, ...Object.values(colors).filter(color => !Object.values(defaultColors).includes(color))])],
+      oilKm: number(form, 'oilKm') || undefined, homeRate: number(form, 'homeRate'),
+      monthlySwapAmount: number(form, 'swapFee'), monthlySwapDay: day,
+    });
+    setStatus('已儲存設定');
+  }
+  return <Page title="設定" back={root}>
+    <Link className="button" to={root + '/settings/vehicle'}>車輛資料與規格 ›</Link>
+    <Form key={settings.updatedAt} save={save} label="儲存設定">
+      <Card><h2>保養與提醒</h2>
+        <Toggle name="advanced" label="進階保養模式" checked={settings.advanced} />
+        <Toggle name="reminders" label="主選單顯示重要提醒" checked={settings.reminders} />
+        {vehicle.powertrain !== 'ev' && <Text label="機油提醒里程（km，可留空）" name="oilKm" type="number" initial={settings.oilKm} />}
+        <Text label="到期前提醒天數（逗號分隔）" name="days" initial={settings.reminderDays.join(', ')} required />
+      </Card>
+      <Card><h2>選項方塊顏色</h2>
+        {(Object.keys(colorLabels) as (keyof typeof colorLabels)[]).map(key =>
+          <Field key={key} label={colorLabels[key]}><input aria-label={colorLabels[key]} name={key} type="color" list="ride-palette" defaultValue={settings.colors[key]} /></Field>)}
+        <datalist id="ride-palette">{[...new Set([...Object.values(defaultColors), ...settings.palette])].map(color => <option key={color} value={color} />)}</datalist>
+        <button type="button" disabled={busy} onClick={() => {
+          const next = { ...settings, colors: { ...defaultColors } };
+          void task(async () => { await saveSettings(next); return '已恢復預設顏色'; });
+        }}>恢復預設顏色</button>
+      </Card>
+      {vehicle.powertrain !== 'gas' && <Card><h2>充電與換電</h2>
+        <Text label="家用電價（元／度）" name="homeRate" type="number" initial={settings.homeRate} />
+        <Text label="換電月租預設金額（元）" name="swapFee" type="number" initial={settings.monthlySwapAmount} />
+        <Text label="換電月租每月自動入帳日（選填）" name="swapDay" type="number" initial={settings.monthlySwapDay} max={31} />
+        <small>到設定日期後開啟這台車時入帳；當月已有換電月租紀錄時略過。</small>
+      </Card>}
+      <Card><h2>計入養車成本</h2>
+        {(Object.keys(expenseTypes) as (keyof typeof expenseTypes)[]).map(key =>
+          <Toggle key={key} name={key} label={expenseTypes[key]} checked={settings.include[key]} />)}
+      </Card>
+      <Card><h2>辨識學習資料</h2>
+        <Toggle label="同意在這台裝置保存辨識樣本" name="learning" checked={settings.learning} />
+        <small>樣本含照片、辨識座標及修正數字，最多保留 300 筆。照片會移除 EXIF，影像內可見文字仍會留存。</small>
+      </Card>
+    </Form>
+    <Card><h2>匯出與匯入</h2>
+      <button disabled={busy} onClick={() => void task(async () => {
+        const zip = await exportZip(repo, vehicle.id);
+        download('ride-' + vehicle.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
+        return '已匯出車輛備份';
+      })}>匯出車輛備份 ZIP</button>
+      <label className="upload button">匯入車輛備份 ZIP<input type="file" accept=".zip,application/zip" disabled={busy}
+        onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void task(async () => '已匯入 ' + await importZip(repo, file) + ' 台車');
+        }} /></label>
+    </Card>
+    <Card><h2>Google 試算表同步</h2><p>{googleClientId ? '已設定 OAuth 用戶端 ID・資料轉換可用' : '尚未設定'}</p>
+      <small>一台車對應一份試算表，各類紀錄使用各自的工作表。此版提供轉換和同步介面。</small>
+    </Card>
+    <Card><h2>辨識樣本管理</h2><small>已保存 {data.ocr_samples.length} 筆</small>
+      <button disabled={busy} onClick={() => download('ocr_samples.jsonl', sampleJsonl(data.ocr_samples), 'application/x-ndjson')}>匯出辨識樣本 JSONL</button>
+      <button disabled={busy || !data.ocr_samples.length} onClick={() => {
+        if (window.confirm('清除這台車的所有辨識學習樣本與學習照片？')) {
+          void task(async () => { await repo.clearLearning(vehicle.id); return '已清除學習資料'; });
+        }
+      }}>刪除所有學習樣本</button>
+    </Card>
+    {status && <p className="card" role="status">{status}</p>}
+  </Page>;
+}

@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { costs } from './cost';
+import { readCsv, writeCsv } from './csv';
+import { dueRules, inspectionWindow, insuranceWarning } from './dues';
+import { energyStats, homeChargeKwh, mileageWarning, nextFuel } from './energy';
+import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
+import { mergeRows } from './merge';
+import { addMonths, taipei, uuid7 } from './time';
+import type { EnergyLog, Row, Service, Vehicle } from '../data/model';
+import { checkFuelTotal, parseReading } from '../ocr/parse';
+
+const row: Row = {
+  id: 'row', vehicleId: 'car', createdAt: '2026-01-01T00:00:00+08:00',
+  updatedAt: '2026-01-01T00:00:00+08:00', deletedAt: null,
+};
+const vehicle: Vehicle = { ...row, id: 'car', type: 'car', powertrain: 'gas', name: '測試車', plate: '', odometer: 0, specs: [] };
+const fuel = (day: number, km: number, liters: number, full = true, amount = liters * 30): EnergyLog => ({
+  ...row, id: 'fuel-' + day, at: '2026-01-' + String(day).padStart(2, '0') + 'T00:00:00+08:00',
+  odometer: km, kind: 'fuel', place: '', note: '', amount, liters, full,
+});
+const charge = (day: number, km: number, kwh: number, amount: number): EnergyLog => ({
+  ...fuel(day, km, 0), kind: 'charge', chargeMode: 'home', kwh, amount,
+});
+const service: Service = {
+  ...row, at: '2026-01-31', odometer: 100, title: '機油', amount: 500, shop: '', note: '',
+};
+
+describe('1・里程防呆', () => {
+  const previous = { at: '2026-01-01T12:00:00+08:00', odometer: 4000 };
+  it('回報倒退與三天內超過車種門檻', () => {
+    expect(mileageWarning({ ...previous, odometer: 3999 }, previous, 'car')).toMatch('低於');
+    expect(mileageWarning({ ...previous, odometer: 6001 }, previous, 'car')).toBeDefined();
+    expect(mileageWarning({ ...previous, odometer: 5001 }, previous, 'moto')).toBeDefined();
+  });
+  it('允許相同里程、等於門檻及三天整', () => {
+    expect(mileageWarning(previous, previous, 'car')).toBeUndefined();
+    expect(mileageWarning({ ...previous, odometer: 6000 }, previous, 'car')).toBeUndefined();
+    expect(mileageWarning({ at: '2026-01-04T12:00:00+08:00', odometer: 6001 }, previous, 'car')).toBeUndefined();
+  });
+});
+
+describe('2・能源統計', () => {
+  it('加滿到加滿含中途補油並略過尾端未加滿', () => {
+    const result = energyStats([fuel(4, 1300, 10, false), fuel(1, 1000, 22), fuel(3, 1250, 15), fuel(2, 1100, 10, false)]);
+    expect(result.kmPerLiter).toBe(10);
+  });
+  it('電耗與插電油電區間能源成本分開計算', () => {
+    const result = energyStats([fuel(1, 1000, 20), charge(2, 1100, 10, 50), fuel(3, 1150, 5), charge(4, 1200, 20, 100)]);
+    expect(result.kmPerKwh).toBe(5);
+    expect(result.perKm).toBe(1.5);
+    expect(result.cost).toBe(900);
+    expect(homeChargeKwh(undefined, 20, 50, 60)).toBe(18);
+  });
+  it('不跨越里程歸零、略過軟刪除', () => {
+    const result = energyStats([fuel(1, 1000, 20), fuel(2, 50, 10), fuel(3, 250, 10), { ...fuel(4, 500, 20), deletedAt: row.updatedAt }]);
+    expect(result.kmPerLiter).toBe(20);
+    expect(result.km).toBe(200);
+  });
+});
+
+describe('3・下次加油', () => {
+  const logs = [fuel(1, 1000, 20), fuel(11, 1200, 20)];
+  const now = new Date('2026-01-16T00:00:00+08:00');
+  it('有油箱容量時以平均日里程推算剩餘與日期', () => {
+    expect(nextFuel(logs, 1300, 30, now)).toEqual({ averageDays: 10, remainingKm: 200, suggestedOn: '2026-01-26' });
+  });
+  it('油箱容量空白時只回傳平均間隔', () => {
+    expect(nextFuel(logs, 1300, undefined, now)).toEqual({ averageDays: 10 });
+  });
+});
+
+describe('4・保養分流', () => {
+  it('汽機車機油週期與上次保養加六個月', () => {
+    expect(maintenanceRules(vehicle).find(rule => rule.id === 'engine_oil_car')?.intervalKm).toBe(5000);
+    expect(maintenanceRules({ ...vehicle, type: 'moto' }).find(rule => rule.id === 'engine_oil_motorcycle')?.intervalKm).toBe(3000);
+    const result = maintenanceReminders(vehicle, [service], [], '2026-04-01T00:00:00+08:00', 800);
+    expect(result.nextService).toBe('2026-07-31');
+    expect(result.reminders.join(' ')).toMatch('5,100 km');
+  });
+  it('純電車排除燃油專用項目並加列純電週期', () => {
+    const ev = { ...vehicle, powertrain: 'ev' as const };
+    const rules = maintenanceRules(ev);
+    expect(rules.some(rule => rule.name.includes('機油'))).toBe(false);
+    expect(rules.find(rule => rule.id === 'tire_rotation_adjust_car')?.intervalKm).toBe(10000);
+    expect(rules.find(rule => rule.id === 'ev_caliper')?.intervalMonths).toBe(24);
+    expect(rules.some(rule => rule.name.includes('12V'))).toBe(true);
+    expect(preTripItems(ev).some(item => item.name.includes('機油'))).toBe(false);
+  });
+  it('插電油電保留機油時間與超過 90 天久放提醒', () => {
+    const phev = { ...vehicle, powertrain: 'phev' as const };
+    expect(maintenanceReminders(phev, [service], [fuel(1, 100, 5)], '2026-04-01T00:00:00+08:00', 900).reminders.join(' ')).not.toMatch('久放');
+    expect(maintenanceReminders(phev, [service], [fuel(1, 100, 5)], '2026-04-02T00:00:00+08:00', 900).reminders.join(' ')).toMatch('汽油久放');
+  });
+});
+
+describe('5・稅費與驗車', () => {
+  it('純電免稅到 2030 年底並持續免排氣檢驗', () => {
+    const ev = { ...vehicle, manufactureMonth: '2018-04', powertrain: 'ev' as const };
+    expect(dueRules(ev, '2030-12-31').map(rule => rule.kind)).toEqual(['insurance', 'inspection', 'other']);
+    expect(dueRules(ev, '2031-01-01').map(rule => rule.kind)).toContain('license');
+    expect(dueRules(ev, '2031-01-01').map(rule => rule.kind)).not.toContain('emission');
+  });
+  it('150cc 以下免牌照稅，251cc 與 PHEV 依車種規則', () => {
+    const moto = { ...vehicle, type: 'moto' as const, manufactureMonth: '2018-01' };
+    expect(dueRules({ ...moto, displacementCc: 150 }, '2026-12-09').map(rule => rule.kind)).toEqual(['road', 'insurance', 'emission', 'other']);
+    expect(dueRules({ ...moto, displacementCc: 251 }, '2026-12-09').map(rule => rule.kind)).toContain('inspection');
+    expect(dueRules({ ...vehicle, powertrain: 'phev' }, '2026-01-01').slice(0, 2).map(rule => rule.dueOn)).toEqual(['2026-04-30', '2026-07-31']);
+    expect(dueRules({ ...vehicle, manufactureMonth: '2025-01' }, '2026-12-09').some(rule => rule.kind === 'inspection')).toBe(false);
+  });
+  it('前後一個月採月底截斷，檢查強制險 30 日', () => {
+    expect(inspectionWindow('2026-01-31')).toEqual({ from: '2025-12-31', to: '2026-02-28' });
+    expect(insuranceWarning('2026-01-01', '2026-01-30')).toBeDefined();
+    expect(insuranceWarning('2026-01-01', '2026-01-31')).toBeUndefined();
+  });
+});
+
+describe('6・養車成本', () => {
+  const include = { parking: false, etc: false, fine: false, other: false };
+  const data = {
+    energy_logs: [fuel(1, 100, 20)],
+    services: [{ ...service, at: '2025-01-01' }],
+    dues: [{ ...row, kind: 'insurance' as const, amount: 1000, dueOn: '2027-01-01', paidOn: '2026-12-01' },
+      { ...row, kind: 'road' as const, amount: 10000, dueOn: '2026-07-31' }],
+    expenses: [{ ...row, at: '2026-03-01', kind: 'parking' as const, note: '', amount: 120 }],
+  };
+  it('單年、累計、歷年度及其他支出開關', () => {
+    expect(costs(data, include, 2026).total).toBe(1600);
+    expect(costs(data, include).total).toBe(2100);
+    const extended = costs(data, { ...include, parking: true }, 2026);
+    expect(extended.history).toEqual({ 2025: 500, 2026: 1720 });
+    expect(extended.total).toBe(1720);
+  });
+});
+
+describe('7・CSV 與合併', () => {
+  it('BOM、引號、逗號、多行及空欄可來回', () => {
+    const matrix = [['名稱', '備註'], ['測試,車', '他說「"好"」\r\n第二行'], ['', '']];
+    const csv = writeCsv(matrix);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(readCsv(csv)).toEqual(matrix);
+    expect(() => readCsv('"未關閉')).toThrow();
+  });
+  it('比較實際時刻，較新的軟刪除勝且舊資料無法復活', () => {
+    const deletion = { ...row, updatedAt: '2025-12-31T17:00:00Z', deletedAt: '2025-12-31T17:00:00Z' };
+    expect(mergeRows([row], [deletion])).toEqual([deletion]);
+    expect(mergeRows([deletion], [row])).toEqual([deletion]);
+    expect(mergeRows([row], [{ ...row, deletedAt: row.updatedAt }])[0].deletedAt).toBe(row.updatedAt);
+  });
+});
+
+describe('OCR 與時區', () => {
+  it('辨識民國日期、千分位、里程與交叉驗證', () => {
+    const reading = parseReading('115/12/09 10:24\n總里程 154,294 km\n單價：34.7\n42.38 公升\n總金額 NT$ 1,471');
+    expect(reading).toMatchObject({ at: '2026-12-09T10:24:00+08:00', odometer: 154294, liters: 42.38, unitPrice: 34.7, amount: 1471, warnings: [] });
+    expect(parseReading('1471\n42.38\n34.7')).toMatchObject({ amount: 1471, liters: 42.38, unitPrice: 34.7 });
+    expect(parseReading('總計 500\n20 L\n單價 30').warnings).toHaveLength(1);
+    expect(parseReading('2026-02-31 10:24').at).toBeUndefined();
+    expect(checkFuelTotal(10, 30, 297.02)).toBe(false);
+    expect(checkFuelTotal(1, 30, 29)).toBe(true);
+  });
+  it('維持台北時區與 UUID v7 格式', () => {
+    expect(taipei(new Date('2026-12-09T16:00:00Z'))).toBe('2026-12-10T00:00:00.000+08:00');
+    expect(addMonths('2026-08-31', 6)).toBe('2027-02-28');
+    expect(uuid7(0)).toMatch(/^00000000-0000-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);
+  });
+});

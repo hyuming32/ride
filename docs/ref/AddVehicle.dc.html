@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>新增車輛</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 52px 24px 12px; display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" style="font-size: 16px; color: #374151">‹ 返回</a>
+</div>
+<div style="padding: 0 24px; display: flex; flex-direction: column; gap: 14px; flex: 1; overflow-y: auto">
+<h1 style="margin: 0; font-size: 28px; font-weight: 900">新增車輛</h1>
+<sc-if value="{shot}">
+<div style="position: relative; height: 200px; border-radius: 24px; overflow: hidden; background: linear-gradient(135deg, #475569, #1E293B); display: flex; align-items: center; justify-content: center">
+<svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><path d="M5 12h14"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+<span style="position: absolute; top: 14px; left: 14px; background: rgba(17,24,39,0.55); color: #FFFFFF; font-size: 12px; padding: 4px 10px; border-radius: 999px">已拍好的照片（示意）</span>
+<button onclick="{retake}" style="position: absolute; right: 12px; bottom: 12px; border: 0; background: #FFFFFF; color: #111827; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer">重拍</button>
+</div>
+</sc-if>
+<sc-if value="{noShot}">
+<div style="height: 200px; border-radius: 24px; border: 2px dashed #9CA3AF; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+<button onclick="{take}" style="display: flex; align-items: center; gap: 10px; border: 0; background: #111827; color: #FFFFFF; font: inherit; font-size: 18px; font-weight: 700; padding: 14px 24px; border-radius: 16px; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍車輛照片</button>
+<button onclick="{take}" style="border: 0; background: none; color: #374151; font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer">從相簿選一張</button>
+</div>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: #6B7280">這張照片之後就是選車畫面上的大卡片，拍車頭或整台車最好認。</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button onclick="{setCar}" style="{carStyle}">汽車</button>
+<button onclick="{setMoto}" style="{motoStyle}">機車</button>
+</div>
+<span style="font-size: 14px; color: #374151">動力</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button onclick="{pGas}" style="{pGasS}">油車</button>
+<button onclick="{pEv}" style="{pEvS}">電動車</button>
+<button onclick="{pPhev}" style="{pPhevS}">插電油電</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #374151">名稱<input placeholder="例：我的汽車" style="font: inherit; font-size: 17px; padding: 12px 14px; border: 1px solid #D1D5DB; border-radius: 12px; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #374151">車牌<input placeholder="[車牌號碼]" style="font: inherit; font-size: 17px; padding: 12px 14px; border: 1px solid #D1D5DB; border-radius: 12px; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #374151">目前里程（km）<input placeholder="例：154294" style="font: inherit; font-size: 17px; padding: 12px 14px; border: 1px solid #D1D5DB; border-radius: 12px; background: #FFFFFF"></label>
+</div>
+<div style="padding: 12px 24px 28px">
+<a href="Main.dc.html" style="display: block; text-align: center; background: #111827; color: #FFFFFF; font-size: 18px; font-weight: 700; padding: 16px; border-radius: 16px">儲存車輛</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { shot: false, type: "car", power: "gas" };
+renderVals() {
+const on = { border: "2px solid #111827", background: "#111827", color: "#FFFFFF", font: "inherit", fontSize: "17px", fontWeight: 700, padding: "12px", borderRadius: "14px", cursor: "pointer" };
+const off = { border: "2px solid #D1D5DB", background: "#FFFFFF", color: "#374151", font: "inherit", fontSize: "17px", fontWeight: 700, padding: "12px", borderRadius: "14px", cursor: "pointer" };
+return {
+shot: this.state.shot, noShot: !this.state.shot,
+take: () => this.setState({ shot: true }),
+retake: () => this.setState({ shot: false }),
+setCar: () => this.setState({ type: "car" }),
+setMoto: () => this.setState({ type: "moto" }),
+carStyle: this.state.type === "car" ? on : off,
+motoStyle: this.state.type === "moto" ? on : off,
+pGas: () => this.setState({ power: "gas" }), pEv: () => this.setState({ power: "ev" }), pPhev: () => this.setState({ power: "phev" }),
+pGasS: this.state.power === "gas" ? on : off, pEvS: this.state.power === "ev" ? on : off, pPhevS: this.state.power === "phev" ? on : off
+};
+}
+}
+</script>
+</body>
+</html>

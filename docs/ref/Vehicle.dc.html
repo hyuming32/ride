@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>車輛資料</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Settings.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">車輛資料</h1>
+</div>
+<div style="margin: 4px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 4px 16px">
+<span style="display: block; padding: 10px 0 2px; font-size: 13px; font-weight: 700; color: #6B7280">基本資料</span>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">車輛照片</span><a href="AddVehicle.dc.html" style="display: flex; align-items: center; gap: 10px"><span style="width: 64px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, #475569, #1E293B)"></span><span style="font-size: 15px; font-weight: 700; color: #1D4ED8">換照片</span></a></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">名稱</span><span style="font-size: 16px; font-weight: 700; text-align: right">我的汽車</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">車牌</span><span style="font-size: 16px; font-weight: 700; text-align: right">[車牌號碼]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">出廠年月</span><span style="font-size: 16px; font-weight: 700; text-align: right">[年/月]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">動力</span><span style="font-size: 16px; font-weight: 700">油車（可改電動／插電油電）</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0"><span style="font-size: 15px; color: #4B5563">油種</span><span style="font-size: 16px; font-weight: 700">95</span></div>
+</div>
+<div style="margin: 12px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 4px 16px 12px">
+<span style="display: block; padding: 10px 0 2px; font-size: 13px; font-weight: 700; color: #6B7280">我的規格（自己新增）</span>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">大燈燈泡</span><span style="font-size: 16px; font-weight: 700; text-align: right">[型號，例：H4]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">煞車燈燈泡</span><span style="font-size: 16px; font-weight: 700; text-align: right">[型號]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">輪胎尺寸</span><span style="font-size: 16px; font-weight: 700; text-align: right">[例：205/55R16]</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #E5E7EB; gap: 12px"><span style="font-size: 15px; color: #4B5563">特殊備註</span><span style="font-size: 16px; font-weight: 700; text-align: right">[例：備胎在後車廂底下]</span></div>
+<a href="#" style="display: block; margin-top: 12px; background: #111827; color: #FFFFFF; border-radius: 14px; padding: 12px; text-align: center; font-size: 16px; font-weight: 700">＋ 新增欄位</a>
+</div>
+<p style="margin: 12px 24px 6px; font-size: 13px; color: #4B5563">常用欄位，點一下就加入：</p>
+<div style="padding: 0 20px; display: flex; flex-wrap: wrap; gap: 8px">
+<a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 機油規格</a> <a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 雨刷尺寸</a> <a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 電瓶型號</a> <a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 方向燈燈泡</a> <a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 冷氣冷媒</a> <a href="#" style="background: #FFFFFF; border: 1px dashed #9CA3AF; border-radius: 999px; padding: 8px 12px; font-size: 14px">＋ 胎壓建議值</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

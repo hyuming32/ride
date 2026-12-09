@@ -1,0 +1,218 @@
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { readCsv, writeCsv } from '../core/csv';
+import { mergeRows } from '../core/merge';
+import type { Bundle, Photo, Row, TableName } from './model';
+import type { Repository } from './repo';
+
+type CellType = 'text' | 'number' | 'bool' | 'json' | 'nullable';
+type Column = readonly [key: string, heading: string, type?: CellType];
+const common: Column[] = [
+  ['id', '識別碼'], ['vehicleId', '車輛識別碼'], ['createdAt', '建立時間'], ['updatedAt', '更新時間'],
+  ['deletedAt', '刪除時間', 'nullable'], ['recordedBy', '紀錄人'], ['deviceId', '裝置識別碼'],
+  ['syncState', '同步狀態'], ['lastSyncedAt', '上次同步時間'],
+];
+const service: Column[] = [
+  ['at', '保養日期'], ['odometer', '里程', 'number'], ['title', '項目'], ['amount', '金額', 'number'],
+  ['shop', '店家'], ['note', '備註'], ['photoPath', '單據照片'], ['preTrip', '行前檢查', 'bool'],
+];
+const entries: Column[] = [['noteId', '主題識別碼'], ['kind', '筆記類型'], ['content', '內容'],
+  ['at', '時間'], ['photoPath', '照片路徑'], ['serviceId', '保養紀錄識別碼']];
+const items: Column[] = [['checkId', '保養主檔識別碼'], ['ruleId', '規則識別碼'], ['system', '系統'], ['item', '項目'],
+  ['action', '動作'], ['note', '備註'], ['metrics', '量測值', 'json']];
+export const columns = {
+  vehicles: [
+    ...common, ['name', '名稱'], ['plate', '車牌'], ['type', '車種'], ['powertrain', '動力'],
+    ['odometer', '建檔里程', 'number'], ['displacementCc', '排氣量', 'number'],
+    ['manufactureMonth', '出廠年月'], ['firstRegisteredOn', '初領牌日'], ['purchasedOn', '購車日'],
+    ['defaultFuel', '預設油品'], ['photoPath', '照片路徑'], ['specs', '自訂規格', 'json'],
+    ['tankLiters', '油箱容量', 'number'], ['batteryKwh', '電池容量', 'number'],
+    ['horsepower', '最大馬力', 'number'], ['weightKg', '車重', 'number'],
+    ['warrantyEndsOn', '整車保固到期日'], ['warrantyEndsKm', '整車保固到期里程', 'number'],
+    ['batteryWarrantyEndsOn', '電池保固到期日'], ['batteryWarrantyEndsKm', '電池保固到期里程', 'number'],
+    ['recallNote', '召回備註'], ['meterResetAt', '儀表基準時間'], ['meterResetKm', '儀表基準里程', 'number'],
+  ],
+  energy_logs: [
+    ...common, ['at', '補給時間'], ['odometer', '總里程', 'number'], ['amount', '總金額', 'number'],
+    ['place', '地點'], ['gps', '定位', 'json'], ['note', '備註'], ['kind', '補給類型'],
+    ['photoPath', '主照片'], ['photoPaths', '照片清單', 'json'], ['fuel', '油品'],
+    ['liters', '公升', 'number'], ['unitPrice', '單價', 'number'], ['full', '加滿', 'bool'],
+    ['chargeMode', '充電方式'], ['kwh', '度數', 'number'], ['socBefore', '充電前百分比', 'number'],
+    ['socAfter', '充電後百分比', 'number'],
+  ],
+  services: [...common, ...service],
+  adv_checks: [...common, ...service],
+  adv_items: [...common, ...items],
+  notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool']],
+  note_entries: [...common, ...entries],
+  dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日']],
+  expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註']],
+  settings: [
+    ...common, ['advanced', '進階保養', 'bool'], ['colors', '方塊顏色', 'json'], ['palette', '色票', 'json'],
+    ['include', '成本選項', 'json'], ['learning', '辨識學習', 'bool'], ['reminders', '提醒開關', 'bool'],
+    ['reminderDays', '提前天數', 'json'], ['oilKm', '機油提醒里程', 'number'],
+    ['homeRate', '家用電價', 'number'], ['monthlySwapAmount', '換電月租金額', 'number'],
+    ['monthlySwapDay', '換電入帳日', 'number'], ['customChecks', '自訂保養項目', 'json'],
+  ],
+  ocr_samples: [
+    ...common, ['photoPath', '照片路徑'], ['source', '來源'], ['engine', '辨識引擎'],
+    ['width', '圖片寬度', 'number'], ['height', '圖片高度', 'number'], ['blocks', 'OCR 文字框', 'json'],
+    ['parsed', '解析結果', 'json'], ['corrected', '修正值', 'json'],
+  ],
+  photos: [...common, ['path', '相對路徑']],
+} satisfies Record<TableName, readonly Column[]>;
+
+const files = {
+  vehicles: 'vehicle.csv', energy_logs: 'energy.csv', services: 'services.csv',
+  adv_checks: 'adv_checks.csv', notes: 'notes.csv', dues: 'dues.csv',
+  expenses: 'expenses.csv', settings: 'settings.csv', photos: 'photos.csv',
+} as const;
+
+export function encodeRow(row: Row | undefined, fields: readonly Column[]): string[] {
+  const values = row as unknown as Record<string, unknown> | undefined;
+  return fields.map(([key, , type]) => {
+    const value = values?.[key];
+    return value == null ? '' : type === 'json' ? JSON.stringify(value) : String(value);
+  });
+}
+
+export function decodeRow(cells: string[], fields: readonly Column[]): Row | undefined {
+  const values: Record<string, unknown> = {};
+  fields.forEach(([key, , type], index) => {
+    const value = cells[index] ?? '';
+    if (type === 'nullable') values[key] = value || null;
+    else if (type === 'number' && value !== '') {
+      if (!Number.isFinite(Number(value))) throw new Error('CSV 數值格式錯誤');
+      values[key] = Number(value);
+    } else if (type === 'bool' && value !== '') {
+      if (value !== 'true' && value !== 'false') throw new Error('CSV 開關格式錯誤');
+      values[key] = value === 'true';
+    } else if (type === 'json' && value !== '') values[key] = JSON.parse(value);
+    else if (type === undefined || type === 'text') values[key] = value;
+  });
+  if (!values.id) return;
+  if (!validRow(values)) throw new Error('紀錄識別碼、時間或車輛識別碼無效');
+  return values as unknown as Row;
+}
+
+function validRow(value: Record<string, unknown>) {
+  return typeof value.id === 'string' && !!value.id &&
+    typeof value.vehicleId === 'string' && !!value.vehicleId &&
+    typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)) &&
+    typeof value.updatedAt === 'string' && Number.isFinite(Date.parse(value.updatedAt)) &&
+    (value.deletedAt === null || (typeof value.deletedAt === 'string' && Number.isFinite(Date.parse(value.deletedAt))));
+}
+
+function configure(name: keyof typeof files): { parent: readonly Column[]; child?: 'adv_items' | 'note_entries' } {
+  return { parent: columns[name], child: name === 'adv_checks' ? 'adv_items' : name === 'notes' ? 'note_entries' : undefined };
+}
+
+export function archiveCsv(name: keyof typeof files, data: Bundle): string {
+  const { parent, child } = configure(name);
+  const heading = [...parent.map(column => column[1]), ...(child ? columns[child].map(column => '明細－' + column[1]) : [])];
+  const details = child ? data[child] ?? [] : [];
+  const foreignKey = (row: typeof details[number]) => 'checkId' in row ? row.checkId : row.noteId;
+  const parents = data[name] ?? [];
+  const rows = parents.flatMap(row => {
+    const matches = details.filter(item => foreignKey(item) === row.id);
+    return (matches.length ? matches : [undefined]).map(item => [
+      ...encodeRow(row, parent), ...(child ? encodeRow(item, columns[child]) : []),
+    ]);
+  });
+  if (child) for (const item of details) {
+    if (!parents.some(row => row.id === foreignKey(item))) rows.push([...encodeRow(undefined, parent), ...encodeRow(item, columns[child])]);
+  }
+  return writeCsv([heading, ...rows]);
+}
+
+export const sampleJsonl = (rows: Bundle['ocr_samples']) => (rows ?? []).map(row => JSON.stringify(row)).join('\n') + ((rows?.length ?? 0) ? '\n' : '');
+
+export async function vehicleBundle(repo: Repository, vehicleId: string): Promise<Bundle> {
+  const keys = [...Object.keys(columns)] as TableName[];
+  return Object.fromEntries(await Promise.all(keys.map(async key =>
+    [key, await repo.list(key, vehicleId, true)])));
+}
+
+function safePhoto(path: string) {
+  return /^(?:photos|learning)\/\d{4}-\d{2}\/[\w-]+\.jpg$/.test(path);
+}
+
+export async function exportZip(repo: Repository, vehicleId: string) {
+  const data = await vehicleBundle(repo, vehicleId);
+  const folder = 'ride-' + vehicleId;
+  const archived: Record<string, Uint8Array> = {};
+  for (const name of Object.keys(files) as (keyof typeof files)[]) {
+    archived[folder + '/' + files[name]] = strToU8(archiveCsv(name, data));
+  }
+  archived[folder + '/ocr_samples.jsonl'] = strToU8(sampleJsonl(data.ocr_samples));
+  for (const photo of data.photos ?? []) {
+    if (!photo.deletedAt && safePhoto(photo.path)) archived[folder + '/' + photo.path] = new Uint8Array(await photo.blob.arrayBuffer());
+  }
+  return zipSync(archived, { level: 3 });
+}
+
+function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
+  const result: Partial<Record<TableName, Row[]>> = {};
+  for (const name of Object.keys(files) as (keyof typeof files)[]) {
+    const file = contents[prefix + files[name]];
+    if (!file) continue;
+    const { parent, child } = configure(name);
+    const [heading, ...rows] = readCsv(strFromU8(file));
+    const expected = [...parent.map(field => field[1]), ...(child ? columns[child].map(field => '明細－' + field[1]) : [])];
+    if (JSON.stringify(heading) !== JSON.stringify(expected)) throw new Error(files[name] + ' 的欄位格式不符');
+    const parents: Row[] = [];
+    const children: Row[] = [];
+    for (const cells of rows) {
+      if (cells.every(cell => !cell)) continue;
+      if (cells.length !== expected.length) throw new Error(files[name] + ' 的欄位數量不符');
+      const row = decodeRow(cells, parent);
+      if (row) parents.push(row);
+      if (child) {
+        const item = decodeRow(cells.slice(parent.length), columns[child]);
+        if (item) children.push(item);
+      }
+    }
+    result[name] = mergeRows([], parents);
+    if (child) result[child] = mergeRows([], children);
+  }
+  const sampleFile = contents[prefix + 'ocr_samples.jsonl'];
+  if (sampleFile) {
+    result.ocr_samples = strFromU8(sampleFile).split(/\r?\n/).filter(line => line.trim()).map(line => {
+      const row = JSON.parse(line);
+      if (!row || !validRow(row) || !Array.isArray(row.blocks)) throw new Error('辨識樣本格式不符');
+      return row;
+    });
+  }
+  const data = result as Bundle;
+  const vehicles = data.vehicles ?? [];
+  const vehicleId = vehicles[0]?.id;
+  if (!vehicleId || vehicles.length !== 1 || Object.values(result).some(rows => rows.some(row => row.vehicleId !== vehicleId))) {
+    throw new Error('備份資料夾須包含同一台車的紀錄');
+  }
+  data.photos = (data.photos ?? []).flatMap(photo => {
+    if (!safePhoto(photo.path)) throw new Error('照片相對路徑無效');
+    const bytes = contents[prefix + photo.path];
+    if (!bytes && !photo.deletedAt) return [];
+    return [{ ...photo, blob: new Blob(bytes ? [Uint8Array.from(bytes).buffer] : [], { type: 'image/jpeg' }) } satisfies Photo];
+  });
+  return data;
+}
+
+export async function importZip(repo: Repository, file: Blob) {
+  const contents = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  const folders = Object.keys(contents).filter(path => /^(?:[^/]+\/)?vehicle\.csv$/.test(path)).map(path => path.slice(0, -11));
+  if (!folders.length) throw new Error('找不到車輛 CSV');
+  const all: Partial<Record<TableName, Row[]>> = {};
+  for (const folder of folders) {
+    const bundle = parseFolder(contents, folder);
+    for (const key of Object.keys(bundle) as TableName[]) (all[key] ??= []).push(...(bundle[key] ?? []));
+  }
+  await repo.merge(all as Bundle);
+  return folders.length;
+}
+
+export function download(name: string, data: BlobPart, type = 'application/octet-stream') {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

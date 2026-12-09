@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>驗車稅金保險</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Home.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">驗車・稅金・保險</h1>
+</div>
+<div style="margin: 12px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 16px; font-weight: 700">金額與繳費期限</span>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>牌照稅</span><span><b>NT$[金額]</b>・4/30 前</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>公路養護管理費</span><span><b>NT$[金額]</b>・7/31 前</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>強制險</span><span><b>NT$[金額]</b>・[到期日] 前</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>驗車</span><span>[日期] 前後 1 個月</span></div>
+<span style="font-size: 12px; color: #6B7280">稅費金額依車輛資料的排氣量自動帶出</span>
+</div>
+<div style="margin: 12px 20px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="#" style="background: #0F766E; color: #FFFFFF; border-radius: 16px; padding: 14px; text-align: center; font-size: 16px; font-weight: 700">記一筆保險</a>
+<a href="#" style="background: #374151; color: #FFFFFF; border-radius: 16px; padding: 14px; text-align: center; font-size: 16px; font-weight: 700">記一筆稅費</a>
+</div>
+<div style="margin: 12px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 16px; font-weight: 700">提醒時間</span>
+<span style="font-size: 14px; color: #4B5563">到期前 30 天、7 天、當天各提醒一次（可在設定改）</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

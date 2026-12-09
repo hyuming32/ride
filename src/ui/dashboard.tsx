@@ -1,0 +1,262 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { costs } from '../core/cost';
+import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
+import { chronological, distance, energyStats, nextFuel } from '../core/energy';
+import { maintenanceReminders } from '../core/maintenance';
+import { addMonths, DAY, taipei, today } from '../core/time';
+import { dueTypes, expenseTypes, type Due, type Expense } from '../data/model';
+import { newRow, repo, touch } from '../data/repo';
+import { mileageRecords, useRide, type RideContext } from './context';
+import { Card, Field, Form, Header, Icon, money, num, number, Page, Segments, Select, showAt, Text, Toggle, value } from './shared';
+
+function calendarEvents({ vehicle, data }: RideContext) {
+  return chronological([
+    ...((vehicle.purchasedOn || vehicle.createdAt) ? [{
+      id: vehicle.id, at: vehicle.purchasedOn || vehicle.createdAt, category: vehicle.purchasedOn ? '買車' : '車輛建檔', title: vehicle.name,
+    }] : []),
+    ...data.energy_logs.map(row => ({ id: row.id, at: row.at, category: row.kind === 'fuel' ? '加油' : '充電', title: row.place || money(row.amount) })),
+    ...[...data.services, ...data.adv_checks].map(row => ({ id: row.id, at: row.at, category: '保養維修', title: row.title })),
+    ...data.dues.map(row => ({ id: row.id, at: row.paidOn || row.dueOn, category: row.paidOn ? '已完成' : '到期', title: dueTypes[row.kind] })),
+    ...data.notes.map(row => ({ id: row.id, at: row.at, category: '車況筆記', title: row.title })),
+    ...data.note_entries.filter(row => data.notes.some(note => note.id === row.noteId)).map(row =>
+      ({ id: row.id, at: row.at, category: '筆記追蹤', title: row.content })),
+  ]).reverse();
+}
+
+function outstanding(ride: RideContext) {
+  const on = today();
+  const actual = ride.data.dues;
+  const rules = dueRules(ride.vehicle, on);
+  const pending = actual.filter(row => !row.paidOn || row.kind === 'insurance');
+  const placeholders = rules.flatMap(rule => {
+    if (!rule.dueOn) return [];
+    if (pending.some(row => row.kind === rule.kind && row.dueOn >= on)) return [];
+    const year = on.slice(0, 4);
+    const alreadyDone = actual.some(row => row.kind === rule.kind && row.paidOn && row.dueOn.startsWith(year));
+    const dueOn = rule.dueOn < on || alreadyDone ? rule.dueOn.replace(/^\d{4}/, String(Number(year) + 1)) : rule.dueOn;
+    if (!dueRules(ride.vehicle, dueOn).some(row => row.kind === rule.kind && row.dueOn)) return [];
+    if (actual.some(row => row.kind === rule.kind && row.dueOn.startsWith(dueOn.slice(0, 4)))) return [];
+    return [{ kind: rule.kind, dueOn, amount: undefined }];
+  });
+  return [...pending, ...placeholders].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+}
+
+export function Dashboard() {
+  const ride = useRide();
+  const { vehicle, odometer, data, root, settings } = ride;
+  const now = taipei();
+  const month = now.slice(0, 7);
+  const logs = data.energy_logs.filter(row => !vehicle.meterResetAt || row.at >= vehicle.meterResetAt);
+  const stats = energyStats(logs);
+  const fuel = nextFuel(logs, odometer, vehicle.tankLiters);
+  const lastFuel = chronological(data.energy_logs.filter(row => row.kind === 'fuel')).at(-1);
+  const lastCharge = chronological(data.energy_logs.filter(row => row.kind === 'charge')).at(-1);
+  const maintenance = maintenanceReminders(vehicle, data.services, logs, now, odometer, settings, data.adv_checks, data.adv_items);
+  const pending = outstanding(ride);
+  const next = pending.find(row => row.dueOn >= today()) ?? pending.at(-1);
+  const soon = pending.filter(row => Date.parse(row.dueOn) - Date.parse(today()) <= Math.max(0, ...settings.reminderDays) * DAY);
+  const events = calendarEvents(ride).filter(row => row.at.startsWith(month));
+  const cost = costs(data, settings.include, Number(now.slice(0, 4)));
+  const energyTitle = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'gas' ? '加油' : '加油／充電';
+  const recentChargeDates = chronological(data.energy_logs.filter(row => row.kind === 'charge' && row.chargeMode !== 'swap')).slice(-2);
+  const chargeDays = recentChargeDates.length === 2 ?
+    (Date.parse(recentChargeDates[1].at) - Date.parse(recentChargeDates[0].at)) / DAY : undefined;
+  const warranty = [
+    { title: '整車保固', date: vehicle.warrantyEndsOn, km: vehicle.warrantyEndsKm },
+    { title: '電池保固', date: vehicle.batteryWarrantyEndsOn, km: vehicle.batteryWarrantyEndsKm },
+  ].filter(row => (row.date && row.date >= today() && Date.parse(row.date) - Date.parse(today()) <= 30 * DAY) ||
+    (row.km !== undefined && row.km >= odometer && row.km - odometer <= 1000));
+  const reminders = [...maintenance.reminders, ...soon.map(row => dueTypes[row.kind] + '・' + row.dueOn),
+    ...warranty.map(row => row.title + '即將到期，安排過保前檢查')];
+  const tiles = [
+    { icon: 'maintenance', path: 'maintenance', title: '保養', label: '下次保養約', detail: maintenance.nextService ?? '待建立紀錄', ink: '#14532d' },
+    { icon: 'dues', path: 'dues', title: '驗車稅金保險', label: next ? dueTypes[next.kind] : '下一筆到期', detail: next ? next.dueOn + (next.amount !== undefined ? '・' + money(next.amount) : '') : '待新增期限', ink: '#5b3a1a' },
+    { icon: 'cost', path: 'cost', title: '養車成本', label: '今年合計', detail: money(cost.total), ink: '#1e3a8a' },
+    { icon: 'calendar', path: 'calendar', title: '月曆', label: '本月記事', detail: events.length + ' 件', ink: '#111827' },
+  ] as const;
+  return <>
+    <Header title={vehicle.name} sub={num(odometer, 0) + ' km'} back="/vehicles"
+      action={<Link to={root + '/settings'} className="settings-link">設定</Link>} />
+    <main>
+      <Link className="energy-main" style={tone(settings.colors.energy, '#78350f')} to={root + '/energy'}>
+        <div className="tile-heading"><Icon name={vehicle.powertrain === 'ev' ? 'charge' : 'energy'} /><h2>{energyTitle}</h2><span aria-hidden="true">›</span></div>
+        <div className="energy-estimate"><small>建議下次補給</small>
+          <strong>{vehicle.powertrain === 'ev'
+            ? chargeDays === undefined ? '等待更多充電紀錄' : '最近補給間隔 ' + num(chargeDays) + ' 天'
+            : fuel.remainingKm !== undefined
+              ? (fuel.suggestedOn ? '約 ' + fuel.suggestedOn + '・' : '') + '剩約 ' + num(fuel.remainingKm, 0) + ' km'
+              : fuel.averageDays === undefined ? '等待更多加滿紀錄' : '平均每 ' + num(fuel.averageDays) + ' 天加滿'}</strong>
+        </div>
+        {vehicle.powertrain !== 'ev' && <div className="between"><span>上次加油</span><strong>{lastFuel ? showAt(lastFuel.at).slice(5) + '・' + num(lastFuel.liters, 2) + ' L' : '尚無紀錄'}</strong></div>}
+        {vehicle.powertrain !== 'gas' && <div className="between"><span>上次充電</span><strong>{lastCharge ? showAt(lastCharge.at).slice(5) + (lastCharge.kwh ? '・' + num(lastCharge.kwh, 2) + ' kWh' : '') : '尚無紀錄'}</strong></div>}
+        {vehicle.powertrain === 'phev' && chargeDays !== undefined && <div className="between"><span>最近充電間隔</span><strong>{num(chargeDays)} 天</strong></div>}
+        <div className="between"><span>{vehicle.powertrain === 'phev' ? '綜合能源花費' : vehicle.powertrain === 'ev' ? '平均電耗' : '目前平均油耗'}</span>
+          <strong>{vehicle.powertrain === 'phev' ? num(stats.perKm, 2) + ' 元/km' : vehicle.powertrain === 'ev' ? num(stats.kmPerKwh, 2) + ' km/kWh' : num(stats.kmPerLiter, 2) + ' km/L'}</strong></div>
+      </Link>
+      <div className="tile-grid">{tiles.map(tile => <Link key={tile.path} className="tile" to={root + '/' + tile.path} style={tone(settings.colors[tile.icon], tile.ink)}>
+        <Icon name={tile.icon} /><div><h2>{tile.title}</h2><small>{tile.label}</small><strong>{tile.detail}</strong></div>
+      </Link>)}</div>
+      {settings.reminders && <Card className="reminders"><h2>重要提醒</h2>
+        {reminders.length ? <ul>{reminders.map(text => <li key={text}>{text}</li>)}</ul> : <p>目前沒有重要提醒</p>}
+      </Card>}
+    </main>
+  </>;
+}
+
+function luminance(hex: string) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, component, i) => sum + component * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function tone(background: string, ink: string) {
+  const lum = luminance(background);
+  const contrast = (Math.max(lum, luminance(ink)) + 0.05) / (Math.min(lum, luminance(ink)) + 0.05);
+  return { background, color: contrast >= 4.5 ? ink : lum > 0.179 ? '#000000' : '#FFFFFF' };
+}
+
+export function Dues() {
+  const { root, vehicle, data, settings } = useRide();
+  const [kind, setKind] = useState<Due['kind']>('insurance');
+  const [edit, setEdit] = useState<Due>();
+  const [adding, setAdding] = useState(false);
+  const [status, setStatus] = useState('');
+  const rules = dueRules(vehicle, today());
+  const types = Object.fromEntries(rules.map(rule => [rule.kind, dueTypes[rule.kind]])) as Partial<Record<Due['kind'], string>>;
+  if (edit) types[edit.kind] = dueTypes[edit.kind];
+  const rule = rules.find(item => item.kind === kind);
+  const rows = [...data.dues].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  function start(type: Due['kind'], row?: Due) { setKind(type); setEdit(row); setAdding(true); setStatus(''); }
+  async function save(form: FormData) {
+    const row: Due = {
+      ...(edit ? touch(edit) : newRow(vehicle.id)), kind, dueOn: value(form, 'dueOn'),
+      paidOn: value(form, 'paidOn') || undefined, amount: number(form, 'amount'),
+    };
+    await repo.save({ dues: [row] });
+    setAdding(false);
+    setEdit(undefined);
+    setStatus('已儲存');
+  }
+  return <Page title="驗車・稅金・保險" back={root}>
+    <Card className="dues-tone"><h2>金額與繳費期限</h2>
+      {rules.filter(rule => rule.kind !== 'other').map(rule => <div key={rule.kind} className="rule">
+        <button type="button" onClick={() => start(rule.kind)}>{dueTypes[rule.kind]}　＋</button>
+        <small>{rule.detail}</small>
+      </div>)}
+      {vehicle.powertrain === 'ev' && Number(today().slice(0, 4)) <= 2030 && <small>純電車免牌照稅與公路養管費至 2030/12/31，牌照稅依地方公告。</small>}
+      {vehicle.powertrain === 'ev' && <small>純電車免排氣檢驗。</small>}
+    </Card>
+    <button className="primary" onClick={() => adding ? setAdding(false) : start('insurance')}>{adding ? '收起表單' : '＋ 新增驗車、稅費或保險'}</button>
+    {adding && <Form key={edit?.id ?? 'new'} save={save}>
+      <Card>
+        <Select<Due['kind']> label="類型" name="kind" options={types as Record<Due['kind'], string>} current={kind} onChange={setKind} />
+        <Text key={kind} label={kind === 'inspection' ? '行照指定檢驗日' : '到期日'} name="dueOn" type="date"
+          initial={edit?.kind === kind ? edit.dueOn : rule?.dueOn} required />
+        <Text label="金額（元）" name="amount" type="number" initial={edit?.amount} />
+        <Text label={kind === 'inspection' || kind === 'emission' ? '已驗日' : '已繳日'} name="paidOn" type="date" initial={edit?.paidOn} />
+      </Card>
+    </Form>}
+    {status && <small role="status">{status}</small>}
+    {rows.map(row => {
+      const windowDates = row.kind === 'inspection' ? inspectionWindow(row.dueOn) : undefined;
+      const insurance = rows.filter(due => due.kind === 'insurance').map(due => due.dueOn).sort().at(-1);
+      const warning = windowDates && !row.paidOn ? insuranceWarning(row.dueOn, insurance) : undefined;
+      return <Card key={row.id}>
+        <div className="between"><strong>{dueTypes[row.kind]}</strong><strong>{row.amount === undefined ? '未填金額' : money(row.amount)}</strong></div>
+        <small>到期 {row.dueOn}{row.paidOn && '・完成 ' + row.paidOn}</small>
+        {windowDates && <small>可驗車 {windowDates.from} 至 {windowDates.to}</small>}
+        {warning && <p className="warning">{warning}</p>}
+        {windowDates && !row.paidOn && <small>驗車前請確認養管費與交通罰單已清繳。</small>}
+        <button onClick={() => start(row.kind, row)}>編輯紀錄</button>
+      </Card>;
+    })}
+    {settings.reminders && <Card><small>提醒時間　{settings.reminderDays.map(day => day ? '前 ' + day + ' 天' : '當天').join('、')}</small>
+      <Link className="button" to={root + '/settings'}>調整提醒設定</Link>
+    </Card>}
+  </Page>;
+}
+
+export function Cost() {
+  const { vehicle, root, data, settings, saveSettings } = useRide();
+  const nowYear = Number(today().slice(0, 4));
+  const [view, setView] = useState<'year' | 'all'>('year');
+  const [year, setYear] = useState(nowYear);
+  const [adding, setAdding] = useState(false);
+  const [status, setStatus] = useState('');
+  const cost = costs(data, settings.include, view === 'all' ? undefined : year);
+  const rideDistance = distance(mileageRecords(data, vehicle).filter(row => view === 'all' || row.at.startsWith(String(year))));
+  const groups = { energy: '能源補給', service: '保養維修', dues: '驗車稅金保險', extra: '其他支出' };
+  async function save(form: FormData) {
+    const row: Expense = { ...newRow(vehicle.id), at: value(form, 'at'), amount: number(form, 'amount') ?? 0,
+      kind: value(form, 'kind') as Expense['kind'], note: value(form, 'note') };
+    await repo.save({ expenses: [row] });
+    setAdding(false);
+  }
+  return <Page title="養車成本" back={root}>
+    <Segments options={{ year: '單年度', all: '累計' }} current={view} change={setView} />
+    {view === 'year' && <Field label="年度"><select value={year} onChange={event => setYear(Number(event.target.value))}>
+      {[...new Set([nowYear, ...Object.keys(cost.history).map(Number)])].sort((a, b) => b - a).map(value => <option key={value}>{value}</option>)}
+    </select></Field>}
+    <Card className="cost-tone"><small>{view === 'all' ? '累計養車花費' : year + ' 年養車花費'}</small>
+      <strong className="big">{money(cost.total)}</strong>
+      <p>每公里 {num(rideDistance ? cost.total / rideDistance : undefined, 2)} 元</p>
+      <Link className="button" to={root + '/energy/history'}>看能源紀錄與油耗 ›</Link>
+    </Card>
+    <Card>{(Object.keys(groups) as (keyof typeof groups)[]).map(key =>
+      <div className="between" key={key}><span>{groups[key]}</span><strong>{money(cost.groups[key])}</strong></div>)}</Card>
+    <Card><h2>歷年度</h2>
+      {!Object.keys(cost.history).length && <p>尚無歷年度花費</p>}
+      {Object.entries(cost.history).sort(([a], [b]) => b.localeCompare(a)).map(([key, amount]) =>
+        <button key={key} onClick={() => { setYear(Number(key)); setView('year'); }}><span className="between"><span>{key}</span><strong>{money(amount)}</strong></span></button>)}
+    </Card>
+    <Card><h2>計入其他支出</h2>
+      {(Object.keys(expenseTypes) as Expense['kind'][]).map(kind =>
+        <Toggle key={kind} label={expenseTypes[kind]} checked={settings.include[kind]} onChange={checked => {
+          void saveSettings({ ...settings, include: { ...settings.include, [kind]: checked } }).catch(() => setStatus('更新失敗，請重試'));
+        }} />)}
+      {status && <small role="alert">{status}</small>}
+    </Card>
+    <button className="primary" onClick={() => setAdding(!adding)}>{adding ? '收起表單' : '＋ 其他支出快記'}</button>
+    {adding && <Form save={save}><Card>
+      <Select label="類型" name="kind" options={expenseTypes} /><Text label="日期" name="at" type="date" initial={today()} required />
+      <Text label="金額（元）" name="amount" type="number" required /><Text label="備註" name="note" />
+    </Card></Form>}
+    {chronological(data.expenses).reverse().map(row => <Card key={row.id}>
+      <div className="between"><strong>{expenseTypes[row.kind]}</strong><strong>{money(row.amount)}</strong></div>
+      <small>{row.at}・{settings.include[row.kind] ? '已計入成本' : '未計入成本'}</small>{row.note && <p>{row.note}</p>}
+    </Card>)}
+  </Page>;
+}
+
+export function Calendar() {
+  const ride = useRide();
+  const initial = today().slice(0, 7);
+  const [month, setMonth] = useState(initial);
+  const [day, setDay] = useState('');
+  const [view, setView] = useState<'timeline' | 'calendar'>('timeline');
+  const first = month + '-01';
+  const offset = new Date(first + 'T00:00:00Z').getUTCDay();
+  const days = Math.round((Date.parse(addMonths(first, 1)) - Date.parse(first)) / DAY);
+  const events = calendarEvents(ride).filter(row => row.at.startsWith(month));
+  const shown = events.filter(row => !day || row.at.startsWith(day));
+  function shift(count: number) { setMonth(addMonths(first, count).slice(0, 7)); setDay(''); }
+  return <Page title="車輛月曆" back={ride.root}>
+    <Segments options={{ timeline: '大事紀', calendar: '月曆' }} current={view} change={next => { setView(next); setDay(''); }} />
+    <Card>
+      <div className="between"><button aria-label="上個月" onClick={() => shift(-1)}>‹</button>
+        <strong>{month.replace('-', ' 年 ')} 月</strong><button aria-label="下個月" onClick={() => shift(1)}>›</button></div>
+      {view === 'calendar' && <div className="month-grid">
+        {'日一二三四五六'.split('').map(label => <small key={label}>{label}</small>)}
+        {Array.from({ length: offset }, (_, i) => <span key={'blank-' + i} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const date = month + '-' + String(i + 1).padStart(2, '0');
+          const count = events.filter(row => row.at.startsWith(date)).length;
+          return <button key={date} className={day === date ? 'selected' : ''} aria-pressed={day === date}
+            aria-label={date + '，' + count + ' 件記事'} onClick={() => setDay(day === date ? '' : date)}>{i + 1}{count > 0 && <span aria-hidden="true">•</span>}</button>;
+        })}
+      </div>}
+    </Card>
+    {!shown.length && <Card>{day ? '這天沒有記事' : '這個月沒有記事'}</Card>}
+    {shown.map(event => <Card key={event.id}><small>{showAt(event.at)}・{event.category}</small><strong>{event.title}</strong></Card>)}
+  </Page>;
+}

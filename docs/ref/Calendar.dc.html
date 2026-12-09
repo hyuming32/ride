@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>車輛月曆</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Home.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">車輛月曆</h1>
+<span style="margin-left: auto; font-size: 12px; color: #4B5563; background: #E5E7EB; padding: 4px 10px; border-radius: 999px">示意資料</span>
+</div>
+<div style="margin: 4px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 12px 12px 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px">
+<button aria-label="上個月" style="width: 44px; height: 44px; border: 0; background: #F3F4F6; border-radius: 12px; font-size: 18px">‹</button>
+<span style="font-size: 18px; font-weight: 900">2026 年 12 月</span>
+<button aria-label="下個月" style="width: 44px; height: 44px; border: 0; background: #F3F4F6; border-radius: 12px; font-size: 18px">›</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; color: #6B7280; padding-bottom: 4px">
+<span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+<button onClick="{{c.pick}}" style="{{c.style}}" aria-label="{{c.aria}}">
+<span style="font-size: 14px">{{c.day}}</span>
+<span style="display: flex; gap: 2px; justify-content: center; height: 6px">
+<sc-for list="{{c.dots}}" as="d" hint-placeholder-count="0"><span style="{{d.style}}"></span></sc-for>
+</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="padding: 10px 22px 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #374151">
+<sc-for list="{{legend}}" as="l" hint-placeholder-count="6"><span style="display: flex; align-items: center; gap: 4px"><span style="{{l.style}}"></span>{{l.name}}</span></sc-for>
+</div>
+<div style="margin: 10px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 26px">
+<span style="font-size: 15px; font-weight: 900">{{selTitle}}</span>
+<sc-for list="{{selEvents}}" as="e" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #E5E7EB">
+<span style="{{e.tagStyle}}">{{e.type}}</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 15px; font-weight: 700">{{e.title}}</span><span style="font-size: 12px; color: #4B5563">{{e.sub}}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 14px; color: #6B7280">這天沒有記事</p></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 9 }; }
+  renderVals() {
+    const T = {
+      '購車': ['#7C3AED', '#EDE9FE', '#4C1D95'],
+      '加油': ['#F97316', '#FFEDD5', '#9A3412'],
+      '保養維修': ['#2563EB', '#DBEAFE', '#1E3A8A'],
+      '驗車': ['#DC2626', '#FEE2E2', '#991B1B'],
+      '稅費保險': ['#0F766E', '#CCFBF1', '#134E4A'],
+      '車況筆記': ['#B45309', '#FEF3C7', '#78350F'],
+    };
+    const EV = {
+      2: [['保養維修', '[保養項目]', '[店家]・NT$[金額]']],
+      9: [['加油', '木柵加油站', '42.38 L・NT$1,437・154,294 km'], ['車況筆記', '高速公路上輪胎發生答答聲', '處理中']],
+      18: [['稅費保險', '保險到期提醒', '[保險公司]']],
+      24: [['驗車', '驗車到期（提醒）', '可在前後 1 個月內驗']],
+      28: [['購車', '購車週年', '[購車日期]']],
+    };
+    const sel = this.state.sel;
+    const cells = [];
+    for (let i = 0; i < 2; i++) cells.push({ day: '', dots: [], style: { height: '48px', border: 0, background: 'transparent' }, pick: () => {}, aria: '' });
+    for (let d = 1; d <= 31; d++) {
+      const ev = EV[d] || [];
+      const isSel = d === sel;
+      cells.push({
+        day: String(d), aria: '12 月 ' + d + ' 日' + (ev.length ? '，' + ev.length + ' 件記事' : ''),
+        dots: ev.map((e) => ({ style: { width: '6px', height: '6px', borderRadius: '999px', background: T[e[0]][0] } })),
+        style: { height: '48px', border: 0, borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px', background: isSel ? '#111827' : (d === 9 ? '#F3F4F6' : 'transparent'), color: isSel ? '#FFFFFF' : '#111827', fontWeight: isSel ? 900 : 500, padding: 0 },
+        pick: () => this.setState({ sel: d }),
+      });
+    }
+    const evs = (EV[sel] || []).map((e) => ({ type: e[0], title: e[1], sub: e[2], tagStyle: { fontSize: '12px', fontWeight: 700, background: T[e[0]][1], color: T[e[0]][2], padding: '4px 8px', borderRadius: '8px', flexShrink: 0 } }));
+    const legend = Object.keys(T).map((k) => ({ name: k, style: { width: '8px', height: '8px', borderRadius: '999px', background: T[k][0], display: 'inline-block' } }));
+    return { cells, legend, selTitle: '12 月 ' + sel + ' 日', selEvents: evs, empty: evs.length === 0 };
+  }
+}
+</script>
+</body>
+</html>

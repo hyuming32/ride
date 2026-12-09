@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>養車成本</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F4F6; font-family: 'Noto Sans TC', sans-serif; color: #111827; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 48px 20px 8px; display: flex; align-items: center; gap: 12px">
+<a href="Home.dc.html" aria-label="返回" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 900">養車成本</h1>
+</div>
+<div style="margin: 4px 20px 0; background: #E5E7EB; border-radius: 14px; padding: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+<button onClick="{{pickYear}}" style="{{segA}}">單年度</button>
+<button onClick="{{pickCum}}" style="{{segB}}">累計</button>
+</div>
+<sc-if value="{{isYear}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 10px 20px 0; display: flex; gap: 8px">
+<sc-for list="{{years}}" as="y" hint-placeholder-count="3"><button onClick="{{y.pick}}" style="{{y.style}}">{{y.label}}</button></sc-for>
+</div>
+</sc-if>
+<div style="margin: 10px 20px 0; background: #111827; color: #FFFFFF; border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; color: #D1D5DB">{{headLabel}}</span>
+<span style="font-size: 30px; font-weight: 900">NT$ [金額]</span>
+<span style="font-size: 14px; color: #D1D5DB">每公里 [?] 元・{{kmLabel}}</span>
+<a href="History.dc.html" style="margin-top: 4px; font-size: 14px; color: #FDBA74; font-weight: 700">看加油紀錄與油耗 ›</a>
+</div>
+<div style="margin: 10px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 5px"><div style="display: flex; justify-content: space-between; font-size: 15px"><span>{{b.name}}</span><span style="font-weight: 700">{{b.val}}</span></div><div style="height: 10px; border-radius: 999px; background: #F3F4F6"><div style="{{b.style}}"></div></div></div>
+</sc-for>
+</div>
+<div style="margin: 10px 20px 0; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; display: flex; flex-direction: column">
+<span style="font-size: 16px; font-weight: 700; padding-bottom: 4px">歷年度</span>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<button onClick="{{r.pick}}" style="{{r.style}}"><span>{{r.year}}</span><span style="font-weight: 700">{{r.val}}</span></button>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { mode: 'year', year: 2026 }; }
+renderVals() {
+  const S = this.state, isYear = S.mode === 'year';
+  const seg = (on) => ({ border: 0, borderRadius: '10px', padding: '10px 0', fontSize: '16px', fontWeight: on ? 900 : 500, background: on ? '#FFFFFF' : 'transparent', color: '#111827' });
+  const YS = [2024, 2025, 2026];
+  const bars = [['加油', S.year === 2026 && isYear ? 'NT$1,437' : 'NT$[金額]', '60%', '#F97316'], ['保養維修', 'NT$[金額]', '40%', '#2563EB'], ['保險', 'NT$[金額]', '30%', '#0F766E'], ['稅金規費', 'NT$[金額]', '20%', '#6B7280']]
+    .map(([name, val, w, c]) => ({ name, val, style: { width: w, height: '10px', borderRadius: '999px', background: c } }));
+  return {
+    isYear,
+    segA: seg(isYear), segB: seg(!isYear),
+    pickYear: () => this.setState({ mode: 'year' }), pickCum: () => this.setState({ mode: 'cum' }),
+    years: YS.map((y) => ({ label: String(y), pick: () => this.setState({ year: y }), style: { border: 0, borderRadius: '999px', padding: '9px 16px', fontSize: '15px', fontWeight: 700, background: y === S.year ? '#111827' : '#FFFFFF', color: y === S.year ? '#FFFFFF' : '#111827' } })),
+    headLabel: isYear ? S.year + ' 年合計' : '購車至今累計（[購車日期] 起）',
+    kmLabel: isYear ? '這年開了 [?] km' : '總共開了 [?] km',
+    bars,
+    rows: YS.slice().reverse().map((y) => ({ year: y + ' 年', val: 'NT$[金額]', pick: () => this.setState({ mode: 'year', year: y }), style: { display: 'flex', justifyContent: 'space-between', border: 0, borderTop: '1px solid #E5E7EB', background: isYear && y === S.year ? '#F3F4F6' : 'transparent', padding: '11px 6px', fontSize: '15px', color: '#111827', textAlign: 'left' } })),
+  };
+}
+}
+</script>
+</body>
+</html>

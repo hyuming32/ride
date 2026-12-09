@@ -1,0 +1,53 @@
+import { describe, it, expect, vi } from 'vitest';
+import { unzipSync, strFromU8 } from 'fflate';
+import { exportZip, importZip } from './exchange';
+import type { Bundle, Row } from './model';
+import type { Repository } from './repo';
+import { fromSheets, sheetConflicts, toSheets } from '../sync/sheets';
+
+const row: Row = {
+  id: 'v', vehicleId: 'v', createdAt: '2026-12-01T00:00:00+08:00',
+  updatedAt: '2026-12-01T00:00:00+08:00', deletedAt: null, syncState: 'dirty',
+};
+const records: Bundle = {
+  vehicles: [{ ...row, name: '測試,車', plate: '', type: 'car', powertrain: 'gas', odometer: 0, specs: [] }],
+  energy_logs: [{ ...row, id: 'fuel', kind: 'fuel', amount: 600, liters: 20, full: false, odometer: 100, at: row.createdAt, place: '', note: '逗號,與"引號"\n換行' }],
+  adv_checks: [{ ...row, id: 'check', title: '保養', at: '2026-12-02', shop: '', odometer: 100, note: '', amount: 0 }],
+  adv_items: [
+    { ...row, id: 'item1', checkId: 'check', system: '煞車', item: '卡鉗', action: 'lube', note: '', metrics: [] },
+    { ...row, id: 'item2', checkId: 'check', system: '輪胎', item: '胎紋', action: 'inspect', note: '', metrics: [{ key: '前輪', value: '4 mm' }] },
+  ],
+  notes: [{ ...row, id: 'note', title: '異音', at: row.createdAt, odometer: 100, resolved: false }],
+  note_entries: [{ ...row, id: 'entry', noteId: 'note', kind: 'mechanic', at: row.createdAt, content: '檢查胎紋', deletedAt: row.updatedAt }],
+  photos: [{ ...row, id: 'picture', path: 'photos/2026-12/picture.jpg', blob: new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }) }],
+};
+function mockRepo() {
+  return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async () => {}) };
+}
+describe('每車備份與 Sheets', () => {
+  it('ZIP 保留 CSV BOM、明細、軟刪除及圖檔', async () => {
+    const mock = mockRepo();
+    const repo = mock as unknown as Repository;
+    const zip = await exportZip(repo, 'v');
+    const contents = unzipSync(zip);
+    expect(strFromU8(contents['ride-v/energy.csv'])).toContain('公升,單價');
+    expect(contents['ride-v/energy.csv'].slice(0, 3)).toEqual(Uint8Array.from([239, 187, 191]));
+    expect(contents['ride-v/photos/2026-12/picture.jpg']).toEqual(Uint8Array.from([255, 216, 255]));
+    expect(await importZip(repo, new Blob([Uint8Array.from(zip).buffer]))).toBe(1);
+    expect(mock.merge).toHaveBeenCalledWith(expect.objectContaining({
+      vehicles: [expect.objectContaining(records.vehicles![0])],
+      energy_logs: [expect.objectContaining(records.energy_logs![0])],
+      adv_checks: [expect.objectContaining(records.adv_checks![0])],
+      adv_items: records.adv_items!.map(item => expect.objectContaining(item)),
+      note_entries: [expect.objectContaining(records.note_entries![0])],
+    }));
+  });
+  it('建立每車工作表並回傳同資料列的修改衝突', () => {
+    const sheets = toSheets('v', '車輛', records);
+    expect(sheets.tabs.find(tab => tab.title === 'adv_items')?.values).toHaveLength(3);
+    expect(sheets.tabs.find(tab => tab.title === 'energy_logs')?.protectedColumns).toEqual([0, 3, 4]);
+    expect(fromSheets(sheets).energy_logs?.[0]).toMatchObject(records.energy_logs![0]);
+    const remote = { ...records, vehicles: records.vehicles?.map(vehicle => ({ ...vehicle, updatedAt: '2026-12-02T00:00:00+08:00' })) };
+    expect(sheetConflicts(records, remote).map(conflict => conflict.table)).toEqual(['vehicles']);
+  });
+});
