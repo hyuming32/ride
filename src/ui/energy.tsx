@@ -9,9 +9,16 @@ import { newRow, repo, touch } from '../data/repo';
 import { ocr, type OcrResult } from '../ocr/engine';
 import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
-import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, showAt, StoredImage, Text, Toggle, fuels, useObjectUrl, value } from './shared';
+import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
 import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
-import { WheelNumber } from './wheel';
+import { SignNumber } from './sign';
+
+const signFuels = [
+  { value: '92', label: '92 無鉛汽油' },
+  { value: '95', label: '95 無鉛汽油' },
+  { value: '98', label: '98 無鉛汽油' },
+  { value: 'diesel', label: '超級柴油' },
+];
 
 const sources = { pump: '加油機', receipt: '單據', odometer: '儀表' } as const;
 type Source = keyof typeof sources;
@@ -43,16 +50,16 @@ export function EnergyRoutes() {
   </Routes>;
 }
 
-function PhotoTile({ source, capture, expanded, disabled, open, remove }: {
-  source: PhotoSlot; capture?: Capture; expanded: boolean; disabled: boolean; open: () => void; remove: () => void;
+function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile }: {
+  source: PhotoSlot; capture?: Capture; expanded: boolean; fuelTile: boolean; disabled: boolean; open: () => void; remove: () => void;
 }) {
   const url = useObjectUrl(capture?.image?.blob);
   const label = photoLabel(source);
-  return <div className="energy-photo-tile">
+  return <div className="energy-photo-tile" data-stored={source.startsWith('stored:') || undefined}>
     <button type="button" className="energy-thumb" onClick={open} disabled={!capture && disabled}
       aria-label={capture ? label + '照片' : '加入' + label + '照片'} aria-pressed={capture ? expanded : undefined}>
       {url ? <img src={url} alt="" /> : <Icon name="camera" />}
-      <span>{label}</span>
+      <span>{fuelTile && !capture ? '拍' + label : label}</span>
     </button>
     {capture && <button type="button" className="energy-photo-remove" aria-label={'移除' + label + '照片'}
       disabled={disabled} onClick={remove}><span aria-hidden="true">×</span></button>}
@@ -106,13 +113,20 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const quick = !record && (mode === 'home' || mode === 'swap') ? mode : undefined;
   const [chargeMode, setChargeMode] = useState<keyof typeof chargeModes>(record ? record.chargeMode ?? 'ac' : quick ?? 'dc');
   const [kind, setKind] = useState<EnergyLog['kind']>(record?.kind ?? (quick || vehicle.powertrain === 'ev' ? 'charge' : 'fuel'));
-  const showPhotos = Boolean(record) || !quick && !search.has('manual') && (kind === 'fuel' || (chargeMode !== 'home' && chargeMode !== 'swap'));
+  const showPhotos = kind === 'fuel' || Boolean(record) || !quick && !search.has('manual') && chargeMode !== 'home' && chargeMode !== 'swap';
   const [place, setPlace] = useState(record?.place ?? '');
+  const [note, setNote] = useState(record?.note ?? '');
+  const [full, setFull] = useState(record ? Boolean(record.full) : true);
+  const [more, setMore] = useState(Boolean(record?.note || record?.dashEfficiency !== undefined));
+  const [menu, setMenu] = useState<'fuel' | 'place'>();
+  const [customPlace, setCustomPlace] = useState(false);
   const places = recentPlaces(data.energy_logs);
   const previousFuel = latestFuel(data.energy_logs);
   const [fuel, setFuel] = useState(() => record?.fuel ??
     lastFuelGrade(data.energy_logs, vehicle.defaultFuel || '95'));
-  const fuelOptions = Object.hasOwn(fuels, fuel) ? fuels : { ...fuels, [fuel]: fuel };
+  const fuelOptions = signFuels.some(option => option.value === fuel)
+    ? signFuels : [...signFuels, { value: fuel, label: fuel === 'other' ? fuels.other : fuel }];
+  const numericFuel = fuel === '92' || fuel === '95' || fuel === '98';
   const [defaultAt] = useState(localInput);
   const [inputs, setInputs] = useState<OcrForm>(() => {
     let form: OcrForm = { values: {}, edited: {}, filled: {} };
@@ -192,7 +206,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   }
 
   const atValue = inputs.values.at ?? defaultAt;
-  const kmValue = inputs.values.odometer ?? String(odometer);
+  const kmValue = inputs.values.odometer ?? (kind === 'fuel' ? '' : String(odometer));
   const amountValue = inputs.values.amount ??
     (kind === 'charge' && chargeMode === 'swap' ? String(settings.monthlySwapAmount ?? '') : '');
   const priorMileage = (at: string) =>
@@ -220,6 +234,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   function changeKind(next: EnergyLog['kind']) {
     if (next === kind || progress) return;
     setKind(next);
+    setMenu(undefined);
     const fields = next === 'fuel' ? fuelOcrFields : commonOcrFields;
     const reading = photoReadings(captures, next);
     setInputs(current => mergeOcr(current, reading, fields.filter(field => current.filled[field])));
@@ -229,9 +244,9 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     setFuel(next);
     setInputs(current => current.edited.unitPrice ? current : mergeOcr(current, {}, ['unitPrice']));
   }
-  const edit = (name: keyof OcrForm['values'], fieldValue: string, type = 'number', required = false) =>
+  const edit = (name: keyof OcrForm['values'], fieldValue: string, type = 'number', required = false, placeholder?: string) =>
     <>
-      <input name={name} type={type} required={required} min={type === 'number' ? 0 : undefined}
+      <input name={name} type={type} required={required} placeholder={placeholder} min={type === 'number' ? 0 : undefined}
         step={type === 'number' ? 'any' : undefined} value={fieldValue}
         className={inputs.filled[name] ? 'ocr-filled' : undefined}
         aria-describedby={inputs.filled[name] ? 'energy-ocr-' + name : undefined}
@@ -311,7 +326,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   async function removeRecord() {
-    if (!record || saving || deleting || !window.confirm('刪除這筆能源補給紀錄？')) return;
+    if (!record || saving || deleting || !window.confirm(kind === 'fuel' ? '刪除這筆加油紀錄？' : '刪除這筆充電紀錄？')) return;
     setDeleting(true);
     try {
       await repo.remove('energy_logs', record.id);
@@ -321,33 +336,36 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
       window.alert('刪除失敗，請重試');
     }
   }
-  return <Page title={record ? '編輯能源補給' : vehicle.powertrain === 'ev' ? '充電紀錄' : '能源補給'}
+  const photoPanel = <>
+    <div className="energy-photo-row">
+      {visibleSources.map(source => <PhotoTile key={source} source={source} capture={captures[source]} fuelTile={kind === 'fuel'}
+        expanded={expanded === source} disabled={Boolean(progress)}
+        open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source)}
+        remove={() => removePhoto(source)} />)}
+      <button type="button" className="energy-recognize" onClick={() => void recognize()}
+        disabled={Boolean(progress || picking) || !Object.values(captures).some(capture => capture?.image)}>辨識</button>
+    </div>
+    {expanded && displayedPhoto?.image && <>
+      <PhotoViewer key={expanded} source={expanded} blob={displayedPhoto.image.blob} close={() => setExpanded(undefined)} />
+      <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(expanded)}>替換照片</button>
+    </>}
+    {picking && <Card>
+      <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>取消</button></div>
+      <PhotoPick key={picking.source} compact onPick={image => pick(picking, image)} />
+    </Card>}
+    <div role="status" className="energy-ocr-status">{progress || ocrMessage}</div>
+  </>;
+
+  return <Page title={kind === 'fuel' ? record ? '編輯加油' : '加油' :
+    record ? '編輯能源補給' : vehicle.powertrain === 'ev' ? '充電紀錄' : '能源補給'}
     back={record ? entry + '/history' : root}
     action={<Link to={entry + '/history'}>紀錄與統計 ›</Link>}>
-    {showPhotos && <>
-      <div className="energy-photo-row">
-        {visibleSources.map(source => <PhotoTile key={source} source={source} capture={captures[source]}
-          expanded={expanded === source} disabled={Boolean(progress)}
-          open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source)}
-          remove={() => removePhoto(source)} />)}
-        <button type="button" className="energy-recognize" onClick={() => void recognize()}
-          disabled={Boolean(progress || picking) || !Object.values(captures).some(capture => capture?.image)}>辨識</button>
-      </div>
-      {expanded && displayedPhoto?.image && <>
-        <PhotoViewer key={expanded} source={expanded} blob={displayedPhoto.image.blob} close={() => setExpanded(undefined)} />
-        <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(expanded)}>替換照片</button>
-      </>}
-      {picking && <Card>
-        <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>取消</button></div>
-        <PhotoPick key={picking.source} compact onPick={image => pick(picking, image)} />
-      </Card>}
-      <div role="status" className="energy-ocr-status">{progress || ocrMessage}</div>
-    </>}
-    {!record && <nav className="segments" aria-label="補給輸入方式">
-      <Link className="button" to={showPhotos ? entry + '?manual=1' : entry} onClick={() => {
+    {kind === 'charge' && showPhotos && photoPanel}
+    {!record && (kind === 'charge' || vehicle.powertrain !== 'gas') && <nav className="segments" aria-label="補給輸入方式">
+      {kind === 'charge' && <Link className="button" to={showPhotos ? entry + '?manual=1' : entry} onClick={() => {
         selectPhoto();
-        if (!showPhotos && !quick && kind === 'charge' && (chargeMode === 'home' || chargeMode === 'swap')) setChargeMode('dc');
-      }}>{showPhotos ? '手動輸入' : '照片輸入'}</Link>
+        if (!showPhotos && !quick && (chargeMode === 'home' || chargeMode === 'swap')) setChargeMode('dc');
+      }}>{showPhotos ? '手動輸入' : '照片輸入'}</Link>}
       {vehicle.powertrain !== 'gas' && <>
         <Link className="button" to={entry + '?mode=home'} aria-current={quick === 'home' ? 'page' : undefined}>家用充電</Link>
         <Link className="button" to={entry + '?mode=swap'} aria-current={quick === 'swap' ? 'page' : undefined}>換電月租</Link>
@@ -355,55 +373,117 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     </nav>}
     {vehicle.powertrain === 'phev' && <Segments options={{ fuel: '這次是加油', charge: '這次是充電' }} current={kind} change={changeKind} />}
     <Form save={save} disabled={deleting || (showPhotos && Boolean(progress || picking))}>
-      <Card><h2>共用欄位</h2>
-        <Field label="日期時間">{edit('at', atValue, 'datetime-local', true)}</Field>
-        <Field label="總里程（km）">
-          {edit('odometer', kmValue, 'number', true)}
-          {previous && <small>上次 {num(previous.odometer, 0)} km（{previous.at.slice(0, 10)}）</small>}
-          {kmWarning && <small className="warning">{kmWarning}</small>}
-        </Field>
-        {kind === 'charge' && <Field label="實付金額（元）">{edit('amount', amountValue, 'number',
-          !(chargeMode === 'home' && settings.homeRate !== undefined))}</Field>}
-        {kind === 'fuel' && places.length > 0 && <div className="wrap recent-places" role="group" aria-label="最近使用的地點">
-          {places.map(name => <button key={name} type="button" onClick={() => setPlace(name)}>{name}</button>)}
-        </div>}
-        <Field label="地點"><input name="place" value={place} onChange={event => setPlace(event.target.value)} /></Field>
-        <Field label="備註"><textarea name="note" defaultValue={record?.note} /></Field>
-      </Card>
-      {kind === 'fuel' ? <Card><h2>加油資料</h2>
-        <div className="field" role="group" aria-label="油品種類"><span>油品種類</span>
-          <Segments options={fuelOptions} current={fuel} change={changeFuel} />
-          <input type="hidden" name="fuel" value={fuel} />
+      {kind === 'fuel' ? <div className="fuel-entry">
+        <div className="fuel-signs">
+          <div className="sign price" data-fuel={fuel}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenu(current => current === 'fuel' ? undefined : current);
+            }}>
+            <button type="button" className="sign-grade" aria-label={'換油品，目前 ' + (fuelOptions.find(option => option.value === fuel)?.label ?? fuel)}
+              aria-expanded={menu === 'fuel'} onClick={() => setMenu(menu === 'fuel' ? undefined : 'fuel')}
+              onKeyDown={event => { if (event.key === 'Escape') setMenu(undefined); }}>
+              <b className={numericFuel ? 'sign-segments' : undefined}>{fuel === 'diesel' ? fuels.diesel : fuel === 'other' ? fuels.other : fuel}</b>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <input type="hidden" name="fuel" value={fuel} />
+            <SignNumber label="牌價" name="unitPrice" value={priceValue} min={15} max={45.9} precision={1}
+              filled={inputs.filled.unitPrice} onChange={next => changeWheel('unitPrice', next)} />
+            <span className="sign-unit">元/公升</span>
+            {menu === 'fuel' && <div className="fuel-menu">
+              {fuelOptions.map(option => <button key={option.value} type="button" data-fuel={option.value}
+                onClick={() => { changeFuel(option.value); setMenu(undefined); }}>{option.label}</button>)}
+            </div>}
+          </div>
+          <div className="sign liter">
+            <span className="sign-stripe" aria-hidden="true" />
+            <SignNumber label="公升數" name="liters" value={litersValue} min={0} max={99.99} precision={2}
+              filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
+            <div className="sign-unit">
+              <button type="button" className="sign-full" aria-label="加滿" aria-pressed={full} onClick={() => setFull(!full)}>
+                <span aria-hidden="true" />
+              </button>
+              公升
+            </div>
+            {full && <input type="hidden" name="full" value="on" />}
+          </div>
         </div>
-        <WheelNumber label="牌價（元／L）" name="unitPrice" value={priceValue} min={15} max={45} precision={1}
-          filled={inputs.filled.unitPrice} onChange={next => changeWheel('unitPrice', next)} />
-        {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
-        <WheelNumber label="公升數（L）" name="liters" value={litersValue} min={0} max={99} precision={2}
-          filled={inputs.filled.liters} onChange={next => changeWheel('liters', next)} />
-        <Field label="實付金額（單據，元）">{edit('amount', amountValue, 'number', true)}</Field>
-        <div className="fuel-summary">
+        <p className="fuel-hint">數字上下滑動調整，點公升上方的燈切換加滿，快點兩下可以直接打字</p>
+        <div className="fuel-pair">
+          <Field label="里程 km">
+            {edit('odometer', kmValue, 'number', true, previous ? '上次 ' + num(previous.odometer, 0) : undefined)}
+            {kmWarning && <small className="warning">{kmWarning}</small>}
+          </Field>
+          <Field label="實付金額（單據）">{edit('amount', amountValue, 'number', true)}</Field>
+        </div>
+        <div className="fuel-pair">
+          {customPlace ? <Field label="地點（選填）">
+            <input name="place" autoFocus value={place} onChange={event => setPlace(event.target.value)} />
+          </Field> : <div className="field fuel-place"
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenu(current => current === 'place' ? undefined : current);
+            }}>
+            <span>地點（選填）</span>
+            <button type="button" className="fuel-place-toggle" aria-label={'地點（選填） ' + place}
+              aria-expanded={menu === 'place'} onClick={() => setMenu(menu === 'place' ? undefined : 'place')}
+              onKeyDown={event => { if (event.key === 'Escape') setMenu(undefined); }}>
+              <span>{place || '選擇地點'}</span><span aria-hidden="true">▾</span>
+            </button>
+            <input type="hidden" name="place" value={place} />
+            {menu === 'place' && <div className="fuel-menu">
+              {place && <button type="button" onClick={() => { setPlace(''); setMenu(undefined); }}>清除地點</button>}
+              {places.map(name => <button key={name} type="button"
+                onClick={() => { setPlace(name); setMenu(undefined); }}>{name}</button>)}
+              <button type="button" onClick={() => { setCustomPlace(true); setMenu(undefined); }}>＋ 輸入新地點</button>
+            </div>}
+          </div>}
+          <Field label="日期時間（自動）">{edit('at', atValue, 'datetime-local', true)}</Field>
+        </div>
+        <div className="fuel-result">
           {discount.effectiveUnitPrice === undefined || discount.discount === undefined ? <p>填入實付金額後會算出自助單價</p> :
-            <>
-              <strong>牌價 {priceValue.toFixed(1)} → 自助 {(Number(amountValue) / litersValue).toFixed(1)} 元/L</strong>
-              <small>每公升省 {(discount.discount / litersValue).toFixed(1)} 元・這次省 {num(discount.discount, 2)} 元</small>
-            </>}
+            <p>牌價 {priceValue.toFixed(1)} → 自助 {(Number(amountValue) / litersValue).toFixed(1)} 元/L
+              <span>・這次省 {num(discount.discount, 2)} 元</span></p>}
           {aboveListPrice && <small className="warning">{discountWarning}</small>}
+          {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
         </div>
-        <Toggle label="這次有加滿" name="full" checked={record?.full} />
-      </Card> : <Card><h2>充電資料</h2>
-        <Select label="充電方式" name="chargeMode" options={chargeModes} current={chargeMode} onChange={mode => {
-          setChargeMode(mode);
-          selectPhoto();
-        }} />
-        {chargeMode !== 'swap' && <>
-          <Text label="度數（kWh）" name="kwh" type="number" initial={record?.kwh} />
-          <div className="pair"><Text label="充電前（%）" name="before" type="number" initial={record?.socBefore} max={100} /><Text label="充電後（%）" name="after" type="number" initial={record?.socAfter} max={100} /></div>
-        </>}
-        {chargeMode === 'home' && settings.homeRate !== undefined && <small>金額留空時依 {settings.homeRate} 元／度計算；有電池容量時，也可用電量差估算度數。</small>}
-      </Card>}
-      <Card><Field label={kind === 'fuel' ? '車上顯示油耗（km/L）' : '車上顯示電耗（km/kWh）'}>
-        {edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}
-      </Field></Card>
+        <button className="fuel-more" type="button" aria-expanded={more} onClick={() => setMore(!more)}>
+          更多（車上油耗、備註）{more ? '▲' : '▼'}
+        </button>
+        <div className="fuel-pair fuel-extra" hidden={!more}>
+          <Field label="車上顯示油耗 km/L">{edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}</Field>
+          <Field label="備註"><textarea name="note" value={note} onChange={event => setNote(event.target.value)} /></Field>
+        </div>
+        <section className="fuel-photos">
+          <p>照片（選填，拍了可以按「辨識」自動填數字）</p>
+          {photoPanel}
+        </section>
+      </div> : <>
+        <Card><h2>共用欄位</h2>
+          <Field label="日期時間">{edit('at', atValue, 'datetime-local', true)}</Field>
+          <Field label="總里程（km）">
+            {edit('odometer', kmValue, 'number', true)}
+            {previous && <small>上次 {num(previous.odometer, 0)} km（{previous.at.slice(0, 10)}）</small>}
+            {kmWarning && <small className="warning">{kmWarning}</small>}
+          </Field>
+          <Field label="實付金額（元）">{edit('amount', amountValue, 'number',
+            !(chargeMode === 'home' && settings.homeRate !== undefined))}</Field>
+          <Field label="地點"><input name="place" value={place} onChange={event => setPlace(event.target.value)} /></Field>
+          <Field label="備註"><textarea name="note" value={note} onChange={event => setNote(event.target.value)} /></Field>
+        </Card>
+        <Card><h2>充電資料</h2>
+          <Select label="充電方式" name="chargeMode" options={chargeModes} current={chargeMode} onChange={mode => {
+            setChargeMode(mode);
+            selectPhoto();
+          }} />
+          {chargeMode !== 'swap' && <>
+            <Text label="度數（kWh）" name="kwh" type="number" initial={record?.kwh} />
+            <div className="pair"><Text label="充電前（%）" name="before" type="number" initial={record?.socBefore} max={100} /><Text label="充電後（%）" name="after" type="number" initial={record?.socAfter} max={100} /></div>
+          </>}
+          {chargeMode === 'home' && settings.homeRate !== undefined && <small>金額留空時依 {settings.homeRate} 元／度計算；有電池容量時，也可用電量差估算度數。</small>}
+        </Card>
+        <Card><Field label="車上顯示電耗（km/kWh）">
+          {edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}
+        </Field></Card>
+      </>}
     </Form>
     {record && <button type="button" disabled={saving || deleting || Boolean(progress || picking)}
       onClick={() => void removeRecord()}>刪除這筆紀錄</button>}
