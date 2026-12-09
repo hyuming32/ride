@@ -107,3 +107,12 @@ iOS 在 `ios/App/App/Info.plist` 提供 `NSCameraUsageDescription`、`NSPhotoLib
 ## 隱私權政策
 
 公開網址：https://ride.fun2young.com/privacy.html （原始檔 `public/privacy.html`），Google OAuth 同意畫面請填這個網址。
+
+## Google 雲端硬碟備份
+
+設定頁的「Google 雲端硬碟」可以把一台車備份到使用者自己的雲端硬碟：`RideWell/<車名 車牌 · 識別碼末六碼>/` 資料夾裡會有 `ridewell-backup.zip`（還原用）和每類紀錄一份 Google 試算表（閱讀用）。「從雲端硬碟還原」會讀取每台車的 ZIP，並依 `updatedAt` 合併。
+
+- 權限只用 `drive.file`，只能存取 App 自己建立的檔案。
+- 網頁版用 Google Identity Services 的 token client，Client ID 放在 `.env.production` 的 `VITE_GOOGLE_CLIENT_ID`。這是公開值，不是密鑰。
+- 在 Google Cloud Console 的 OAuth 用戶端中，「已授權的 JavaScript 來源」要包含 `https://ride.fun2young.com`；本機測試時另外加上 `http://localhost:5173`。
+- iOS/Android 原生版需要另外建立平台用戶端，並改用原生登入外掛（尚未實作）。

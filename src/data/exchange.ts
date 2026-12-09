@@ -61,7 +61,7 @@ export const columns = {
   photos: [...common, ['path', '相對路徑']],
 } satisfies Record<TableName, readonly Column[]>;
 
-const files = {
+export const files = {
   vehicles: 'vehicle.csv', energy_logs: 'energy.csv', services: 'services.csv',
   adv_checks: 'adv_checks.csv', notes: 'notes.csv', dues: 'dues.csv',
   expenses: 'expenses.csv', settings: 'settings.csv', photos: 'photos.csv',
