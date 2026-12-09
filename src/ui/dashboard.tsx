@@ -204,12 +204,14 @@ export function Cost() {
       <p>每公里 {num(rideDistance ? cost.total / rideDistance : undefined, 2)} 元</p>
       <Link className="button" to={root + '/energy/history'}>看能源紀錄與油耗 ›</Link>
     </Card>
-    <Card className="expense-quick"><h2>記一筆停車・ETC・罰單</h2>
-      <div className="expense-kinds">{(Object.keys(expenseTypes) as Expense['kind'][]).map(kind =>
+    <Card className="expense-quick"><h2>記一筆停車・ETC・其他</h2>
+      <div className="expense-kinds">{(['parking', 'etc', 'other'] as Expense['kind'][]).map(kind =>
         <button key={kind} type="button" className={adding?.kind === kind && !adding.row ? 'primary' : ''}
           onClick={() => { setStatus(''); setAdding(adding?.kind === kind && !adding.row ? undefined : { kind }); }}>{expenseTypes[kind]}</button>)}</div>
       {adding && <Form key={adding.row?.id ?? adding.kind} save={save}>
-        <Select label="類型" name="kind" options={expenseTypes} initial={adding.kind} />
+        {adding.kind === 'other' || adding.kind === 'fine'
+          ? <Select label="類型" name="kind" options={{ other: '其他', fine: '罰單' }} initial={adding.kind} />
+          : <input type="hidden" name="kind" value={adding.kind} />}
         <Text label="日期" name="at" type="date" initial={adding.row?.at ?? today()} required />
         <Text label="金額（元）" name="amount" type="number" initial={adding.row?.amount} required />
         <Text label="備註（例：信義區停車場、國道 3 號）" name="note" initial={adding.row?.note} />

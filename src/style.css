@@ -190,3 +190,4 @@ input.ocr-filled:not([type="checkbox"]) { background: #fef9c3; }
 .expense-kinds button { min-height: 52px; font-size: 1.05rem; font-weight: 800; }
 .expense-row { width: 100%; text-align: left; display: block; }
 .section-title { font-size: 1rem; margin: 18px 4px 6px; color: #4b5563; }
+.expense-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
