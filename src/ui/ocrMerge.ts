@@ -1,6 +1,7 @@
 import type { ParsedReading } from '../ocr/parse';
 
-type OcrField = 'at' | 'odometer' | 'amount' | 'liters' | 'unitPrice';
+type OcrField = 'at' | 'odometer' | 'amount' | 'liters' | 'unitPrice' | 'pumpAmount' | 'dashEfficiency';
+type OcrReading = Pick<ParsedReading, Exclude<OcrField, 'pumpAmount' | 'dashEfficiency'>> & { pumpAmount?: number };
 type FieldValues = Partial<Record<OcrField, string>>;
 export type OcrForm = {
   values: FieldValues;
@@ -8,7 +9,7 @@ export type OcrForm = {
   filled: Partial<Record<OcrField, boolean>>;
 };
 
-export function mergeOcr(form: OcrForm, reading: Pick<ParsedReading, OcrField>, fields: readonly OcrField[]): OcrForm {
+export function mergeOcr(form: OcrForm, reading: OcrReading, fields: readonly (keyof OcrReading)[]): OcrForm {
   const values = { ...form.values };
   const filled = { ...form.filled };
   for (const field of fields) {

@@ -38,6 +38,7 @@ export const columns = {
     ['liters', '公升', 'number'], ['unitPrice', '單價', 'number'], ['full', '加滿', 'bool'],
     ['chargeMode', '充電方式'], ['kwh', '度數', 'number'], ['socBefore', '充電前百分比', 'number'],
     ['socAfter', '充電後百分比', 'number'],
+    ['pumpAmount', '加油機金額', 'number'], ['dashEfficiency', '車上顯示油耗', 'number'],
   ],
   services: [...common, ...service],
   adv_checks: [...common, ...service],
@@ -158,12 +159,14 @@ function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bund
     const { parent, child } = configure(name);
     const [heading, ...rows] = readCsv(strFromU8(file));
     const expected = [...parent.map(field => field[1]), ...(child ? columns[child].map(field => '明細－' + field[1]) : [])];
-    if (JSON.stringify(heading) !== JSON.stringify(expected)) throw new Error(files[name] + ' 的欄位格式不符');
+    const compatibleLength = heading && (heading.length === expected.length ||
+      (name === 'energy_logs' && heading.length >= expected.length - 2 && heading.length < expected.length));
+    if (!compatibleLength || heading.some((field, index) => field !== expected[index])) throw new Error(files[name] + ' 的欄位格式不符');
     const parents: Row[] = [];
     const children: Row[] = [];
     for (const cells of rows) {
       if (cells.every(cell => !cell)) continue;
-      if (cells.length !== expected.length) throw new Error(files[name] + ' 的欄位數量不符');
+      if (cells.length !== heading.length) throw new Error(files[name] + ' 的欄位數量不符');
       const row = decodeRow(cells, parent);
       if (row) parents.push(row);
       if (child) {

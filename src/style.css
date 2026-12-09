@@ -107,6 +107,7 @@ summary { display: list-item; text-align: left; }
 
 .energy-photo-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
 }

@@ -51,7 +51,7 @@ npm run dev
 | --- | --- |
 | 共通欄位 | 識別碼（`id`）、車輛識別碼（`vehicleId`）、建立時間（`createdAt`）、更新時間（`updatedAt`）、刪除時間（`deletedAt`）、紀錄人（`recordedBy`）、裝置識別碼（`deviceId`）、同步狀態（`syncState`）、上次同步時間（`lastSyncedAt`） |
 | vehicle.csv / vehicles | 名稱（`name`）、車牌（`plate`）、車種（`type`）、動力（`powertrain`）、建檔里程（`odometer`）、排氣量（`displacementCc`）、出廠年月（`manufactureMonth`）、初領牌日（`firstRegisteredOn`）、購車日（`purchasedOn`）、預設油品（`defaultFuel`）、照片路徑（`photoPath`）、自訂規格（`specs`）、油箱容量（`tankLiters`）、電池容量（`batteryKwh`）、最大馬力（`horsepower`）、車重（`weightKg`）、整車保固到期日（`warrantyEndsOn`）、整車保固到期里程（`warrantyEndsKm`）、電池保固到期日（`batteryWarrantyEndsOn`）、電池保固到期里程（`batteryWarrantyEndsKm`）、召回備註（`recallNote`）、儀表基準時間（`meterResetAt`）、儀表基準里程（`meterResetKm`） |
-| energy.csv / energy_logs | 補給時間（`at`）、總里程（`odometer`）、總金額（`amount`）、地點（`place`）、定位（`gps`）、備註（`note`）、補給類型（`kind`）、主照片（`photoPath`）、照片清單（`photoPaths`）、油品（`fuel`）、公升（`liters`）、單價（`unitPrice`）、加滿（`full`）、充電方式（`chargeMode`）、度數（`kwh`）、充電前百分比（`socBefore`）、充電後百分比（`socAfter`） |
+| energy.csv / energy_logs | 補給時間（`at`）、總里程（`odometer`）、總金額（`amount`，實付金額）、地點（`place`）、定位（`gps`）、備註（`note`）、補給類型（`kind`）、主照片（`photoPath`）、照片清單（`photoPaths`）、油品（`fuel`）、公升（`liters`）、單價（`unitPrice`）、加滿（`full`）、充電方式（`chargeMode`）、度數（`kwh`）、充電前百分比（`socBefore`）、充電後百分比（`socAfter`）、加油機金額（`pumpAmount`）、車上顯示油耗／電耗（`dashEfficiency`） |
 | services.csv / services / adv_checks.csv / adv_checks 主檔 | 保養日期（`at`）、里程（`odometer`）、項目（`title`）、金額（`amount`）、店家（`shop`）、備註（`note`）、單據照片（`photoPath`）、行前檢查（`preTrip`） |
 | adv_checks.csv / adv_items 明細 | 保養主檔識別碼（`checkId`）、規則識別碼（`ruleId`）、系統（`system`）、項目（`item`）、動作（`action`）、備註（`note`）、量測值（`metrics`） |
 | notes.csv / notes 主檔 | 主題（`title`）、發生時間（`at`）、里程（`odometer`）、已解決（`resolved`） |

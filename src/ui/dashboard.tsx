@@ -92,7 +92,7 @@ export function Dashboard() {
         {vehicle.powertrain !== 'gas' && <div className="between"><span>上次充電</span><strong>{lastCharge ? showAt(lastCharge.at).slice(5) + (lastCharge.kwh ? '・' + num(lastCharge.kwh, 2) + ' kWh' : '') : '尚無紀錄'}</strong></div>}
         {vehicle.powertrain === 'phev' && chargeDays !== undefined && <div className="between"><span>最近充電間隔</span><strong>{num(chargeDays)} 天</strong></div>}
         <div className="between"><span>{vehicle.powertrain === 'phev' ? '綜合能源花費' : vehicle.powertrain === 'ev' ? '平均電耗' : '目前平均油耗'}</span>
-          <strong>{vehicle.powertrain === 'phev' ? num(stats.perKm, 2) + ' 元/km' : vehicle.powertrain === 'ev' ? num(stats.kmPerKwh, 2) + ' km/kWh' : num(stats.kmPerLiter, 2) + ' km/L'}</strong></div>
+          <strong>{vehicle.powertrain === 'phev' ? num(stats.perKm, 2) + ' 元/km' : vehicle.powertrain === 'ev' ? num(stats.kmPerKwh, 2) + ' km/kWh' : num(stats.kmPerLiter ?? stats.dashKmPerLiter, 2) + ' km/L' + (stats.kmPerLiter === undefined && stats.dashKmPerLiter !== undefined ? '（車上顯示）' : '')}</strong></div>
       </Link>
       <div className="tile-grid">{tiles.map(tile => <Link key={tile.path} className="tile" to={root + '/' + tile.path} style={tone(settings.colors[tile.icon], tile.ink)}>
         <Icon name={tile.icon} /><div><h2>{tile.title}</h2><small>{tile.label}</small><strong>{tile.detail}</strong></div>

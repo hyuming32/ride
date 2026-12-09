@@ -22,7 +22,7 @@ export function parseReading(text: string): ParsedReading {
   };
   let liters = value([/(?:公升數|加油量|數量|volume)\s*[:=]?\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*(?:公升|liters?\b|L\b)/i]);
   let unitPrice = value([/(?:單價|price\s*\/\s*l|unit\s*price)\s*[:=]?\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*(?:元\s*\/\s*(?:公升|L))/i]);
-  let amount = value([/(?:實付金額|實付|總金額|總計|合計|金額|total)\s*[:=]?\s*(?:NT\s*\$|\$)?\s*(\d+(?:\.\d+)?)/i, /(?:NT\s*\$|\$)\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*元(?!\s*\/)/]);
+  let amount = value([/(?:實付金額|實付)\s*[:=]?\s*(?:NT\s*\$|\$)?\s*(\d+(?:\.\d+)?)/i, /(?:總金額|總計|合計|金額|total)\s*[:=]?\s*(?:NT\s*\$|\$)?\s*(\d+(?:\.\d+)?)/i, /(?:NT\s*\$|\$)\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*元(?!\s*\/)/]);
   if (liters === undefined && unitPrice === undefined && amount === undefined) {
     const numbers = raw.split(/\r?\n/).map(line => line.trim()).filter(line => /^\d+(?:\.\d+)?$/.test(line));
     if (numbers.length === 3) {

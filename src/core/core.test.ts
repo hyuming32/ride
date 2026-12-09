@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { costs } from './cost';
 import { readCsv, writeCsv } from './csv';
 import { dueRules, inspectionWindow, insuranceWarning } from './dues';
-import { energyStats, homeChargeKwh, mileageWarning, nextFuel } from './energy';
+import { energyStats, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage } from './energy';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
 import { addMonths, taipei, uuid7 } from './time';
@@ -162,5 +162,46 @@ describe('OCR 與時區', () => {
     expect(taipei(new Date('2026-12-09T16:00:00Z'))).toBe('2026-12-10T00:00:00.000+08:00');
     expect(addMonths('2026-08-31', 6)).toBe('2027-02-28');
     expect(uuid7(0)).toMatch(/^00000000-0000-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);
+  });
+});
+
+describe('補給紀錄編輯與統計', () => {
+  it('單據同時列有總金額和實付時優先辨識實付', () => {
+    expect(parseReading('總金額 900\n實付金額 870').amount).toBe(870);
+  });
+
+  it('依編輯後的日期找上一筆里程並排除自己', () => {
+    const previous = fuel(1, 1000, 20);
+    const editing = fuel(2, 1150, 20);
+    const future = fuel(3, 1200, 20);
+    const prior = previousMileage([future, editing, previous], editing.at, editing.id);
+    expect(prior).toBe(previous);
+    expect(mileageWarning({ ...editing, odometer: 1100 }, prior, 'car')).toBeUndefined();
+  });
+
+  it('按補給類型平均已填的儀表值，並與實際油耗比較', () => {
+    const stats = energyStats([
+      { ...fuel(1, 0, 20), dashEfficiency: 10.6 },
+      { ...fuel(2, 200, 20), dashEfficiency: 10.8 },
+      { ...fuel(3, 400, 20) },
+      { ...fuel(4, 600, 20), dashEfficiency: 99, deletedAt: row.updatedAt },
+      { ...charge(5, 600, 10, 50), dashEfficiency: 5 },
+    ]);
+    expect(stats.kmPerLiter).toBe(10);
+    expect(stats.dashKmPerLiter).toBeCloseTo(10.7);
+    expect(stats.dashKmPerKwh).toBe(5);
+    expect(stats.dashDiffPercent).toBeCloseTo(7);
+  });
+
+  it('年度折扣以有折扣資料的公升數加權，成本使用實付', () => {
+    const rows = [
+      { ...fuel(1, 0, 10, true, 290), pumpAmount: 300 },
+      { ...fuel(2, 200, 30, true, 840), unitPrice: 30 },
+      fuel(3, 400, 20),
+      { ...fuel(4, 600, 20), pumpAmount: 700, deletedAt: row.updatedAt },
+    ];
+    expect(fuelSavings(rows, '2026')).toEqual({ total: 70, perLiter: 1.75 });
+    expect(energyStats(rows).perKm).toBe(1440 / 400);
+    expect(costs({ energy_logs: rows }, { parking: false, etc: false, fine: false, other: false }).total).toBe(1730);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
+import { readCsv, writeCsv } from '../core/csv';
 import { exportZip, importZip } from './exchange';
 import type { Bundle, Row } from './model';
 import type { Repository } from './repo';
@@ -11,7 +12,7 @@ const row: Row = {
 };
 const records: Bundle = {
   vehicles: [{ ...row, name: '測試,車', plate: '', type: 'car', powertrain: 'gas', odometer: 0, specs: [] }],
-  energy_logs: [{ ...row, id: 'fuel', kind: 'fuel', amount: 600, liters: 20, full: false, odometer: 100, at: row.createdAt, place: '', note: '逗號,與"引號"\n換行' }],
+  energy_logs: [{ ...row, id: 'fuel', kind: 'fuel', amount: 600, pumpAmount: 620, dashEfficiency: 10.8, liters: 20, full: false, odometer: 100, at: row.createdAt, place: '', note: '逗號,與"引號"\n換行' }],
   adv_checks: [{ ...row, id: 'check', title: '保養', at: '2026-12-02', shop: '', odometer: 100, note: '', amount: 0 }],
   adv_items: [
     { ...row, id: 'item1', checkId: 'check', system: '煞車', item: '卡鉗', action: 'lube', note: '', metrics: [] },
@@ -22,7 +23,7 @@ const records: Bundle = {
   photos: [{ ...row, id: 'picture', path: 'photos/2026-12/picture.jpg', blob: new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }) }],
 };
 function mockRepo() {
-  return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async () => {}) };
+  return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async (_bundle: Bundle) => {}) };
 }
 describe('每車備份與 Sheets', () => {
   it('ZIP 保留 CSV BOM、明細、軟刪除及圖檔', async () => {
@@ -41,6 +42,24 @@ describe('每車備份與 Sheets', () => {
       adv_items: records.adv_items!.map(item => expect.objectContaining(item)),
       note_entries: [expect.objectContaining(records.note_entries![0])],
     }));
+  });
+  it('匯入缺少兩個新增欄位的舊版能源備份', async () => {
+    const mock = mockRepo();
+    const repo = mock as unknown as Repository;
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    const path = 'ride-v/energy.csv';
+    const csv = readCsv(strFromU8(contents[path]));
+    expect(csv[0].slice(-2)).toEqual(['加油機金額', '車上顯示油耗']);
+    contents[path] = strToU8(writeCsv(csv.map(cells => cells.slice(0, -2))));
+    const legacyZip = zipSync(contents);
+    expect(await importZip(repo, new Blob([Uint8Array.from(legacyZip).buffer]))).toBe(1);
+    const { pumpAmount, dashEfficiency, ...legacyRow } = records.energy_logs![0];
+    expect(mock.merge).toHaveBeenCalledWith(expect.objectContaining({
+      energy_logs: [expect.objectContaining(legacyRow)],
+    }));
+    const imported = mock.merge.mock.calls[0][0].energy_logs?.[0];
+    expect(imported).not.toHaveProperty('pumpAmount');
+    expect(imported).not.toHaveProperty('dashEfficiency');
   });
   it('建立每車工作表並回傳同資料列的修改衝突', () => {
     const sheets = toSheets('v', '車輛', records);

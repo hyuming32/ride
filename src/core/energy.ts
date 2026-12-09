@@ -1,4 +1,5 @@
 import type { EnergyLog, VehicleType } from '../data/model';
+import { fuelDiscount } from './discount';
 import { DAY, recordTime, taipei } from './time';
 
 export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
@@ -16,6 +17,28 @@ export function mileageWarning(current: Mileage, previous: Mileage | undefined, 
 
 export const chronological = <T extends { at: string }>(rows: readonly T[]) =>
   [...rows].sort((a, b) => recordTime(a.at) - recordTime(b.at));
+
+export function previousMileage(rows: readonly (Mileage & { id?: string })[], at: string, excludeId?: string) {
+  return chronological(rows.filter(row =>
+    (excludeId === undefined || row.id !== excludeId) && recordTime(row.at) <= recordTime(at))).at(-1);
+}
+
+export function fuelSavings(logs: readonly EnergyLog[], year: string) {
+  let total = 0;
+  let measuredSavings = 0;
+  let liters = 0;
+  for (const row of logs) {
+    if (row.deletedAt || row.kind !== 'fuel' || !row.at.startsWith(year)) continue;
+    const { discount, warning } = fuelDiscount(row);
+    if (discount === undefined || warning) continue;
+    total += discount;
+    if (row.liters && row.liters > 0) {
+      liters += row.liters;
+      measuredSavings += discount;
+    }
+  }
+  return { total, perLiter: liters ? measuredSavings / liters : undefined };
+}
 
 export function distance(rows: readonly Mileage[]): number {
   const ordered = chronological(rows);
@@ -67,10 +90,22 @@ export function energyStats(logs: readonly EnergyLog[]) {
   const intervalCost = baseline && end ? rows.filter(row => row !== baseline &&
     recordTime(row.at) >= recordTime(baseline.at) && recordTime(row.at) <= recordTime(end.at))
     .reduce((sum, row) => sum + row.amount, 0) : 0;
+  const dashAverage = (kind: EnergyLog['kind']) => {
+    const values = rows.flatMap(row => row.kind === kind && row.dashEfficiency !== undefined ? [row.dashEfficiency] : []);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
+  };
+  const kmPerLiter = fuelLiters ? fuelDistance / fuelLiters : undefined;
+  const kmPerKwh = chargeKwh ? chargeDistance / chargeKwh : undefined;
+  const dashKmPerLiter = dashAverage('fuel');
+  const dashKmPerKwh = dashAverage('charge');
+  const dashDiff = (actual?: number, dash?: number) =>
+    actual && dash !== undefined ? (dash / actual - 1) * 100 : undefined;
+  const dashDiffPercent = dashDiff(kmPerLiter, dashKmPerLiter);
+  const dashChargeDiffPercent = dashDiff(kmPerKwh, dashKmPerKwh);
   return {
-    km, cost,
-    kmPerLiter: fuelLiters ? fuelDistance / fuelLiters : undefined,
-    kmPerKwh: chargeKwh ? chargeDistance / chargeKwh : undefined,
+    km, cost, kmPerLiter, kmPerKwh, dashKmPerLiter, dashKmPerKwh,
+    dashDiffPercent: dashDiffPercent ?? dashChargeDiffPercent,
+    dashFuelDiffPercent: dashDiffPercent, dashChargeDiffPercent,
     perKm: km ? intervalCost / km : undefined,
     fullIntervals,
   };

@@ -29,6 +29,12 @@ describe('能源補給辨識結果', () => {
     expect(result.filled).toEqual({ amount: false, liters: true });
   });
 
+  it('保留原有實付與儀表值，只帶入空白的加油機金額', () => {
+    const existing = editOcrField(editOcrField(empty, 'amount', '850'), 'dashEfficiency', '10.8');
+    const result = mergeOcr(existing, { amount: 880, pumpAmount: 900 }, ['amount', 'pumpAmount']);
+    expect(result.values).toEqual({ amount: '850', dashEfficiency: '10.8', pumpAmount: '900' });
+  });
+
   it('只合併適用欄位', () => {
     const result = mergeOcr(empty, { amount: 100, liters: 5 }, ['amount']);
     expect(result.values).toEqual({ amount: '100' });
