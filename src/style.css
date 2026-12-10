@@ -582,3 +582,15 @@ main:has(.fuel-entry) {
 .photo-advice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .photo-advice p { flex-basis: 100%; margin: 0; }
 .photo-advice button { width: auto; flex: 0 0 auto; padding: 6px 12px; font-size: .9rem; }
+.spec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.spec-list button {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; text-align: left;
+  gap: 0 8px; padding: 8px 12px; background: var(--paper); border-color: #e1e5ec;
+}
+.spec-list small { grid-column: 1; color: #6b7280; font-weight: 600; font-size: .8rem; }
+.spec-list span { grid-column: 1; font-weight: 700; overflow-wrap: anywhere; }
+.spec-list b { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #9ca3af; font-size: 1.3rem; }
+.spec-custom { border-style: dashed; border-color: #6b7280; }
+.spec-dialog { max-width: 480px; margin-inline: auto; }
+.spec-dialog strong { font-size: 1.05rem; }
+.spec-delete { color: #b91c1c; border-color: #fecaca; }

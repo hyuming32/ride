@@ -5,7 +5,8 @@ import type { Photo, Vehicle } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
 import { useRide } from './context';
-import { Card, Field, Form, Icon, Page, PhotoPick, Segments, Select, Text, fuels, num, number, pairs, powers, unpairs, useObjectUrl, value, vehicleTypes } from './shared';
+import { SpecList } from './specs';
+import { Card, Field, Form, Icon, Page, PhotoPick, Segments, Select, Text, fuels, num, number, powers, useObjectUrl, value, vehicleTypes } from './shared';
 
 function VehicleCard({ vehicle, photo }: { vehicle: Vehicle; photo?: Photo }) {
   const url = useObjectUrl(photo?.blob);
@@ -27,7 +28,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
   const [type, setType] = useState(existing?.type ?? 'car');
   const [powertrain, setPowertrain] = useState(existing?.powertrain ?? 'gas');
   const [image, setImage] = useState<ImageData>();
-  const [specs, setSpecs] = useState(unpairs(existing?.specs));
+  const [specs, setSpecs] = useState(existing?.specs ?? []);
   async function save(data: FormData) {
     const row = existing ? touch(existing) : newRow();
     const picture = image ? photoRow(row.vehicleId, image.blob) : undefined;
@@ -40,7 +41,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
       defaultFuel: powertrain !== 'ev' ? value(data, 'fuel') : undefined,
       tankLiters: powertrain !== 'ev' ? number(data, 'tank') : undefined,
       batteryKwh: powertrain !== 'gas' ? number(data, 'battery') : undefined,
-      photoPath: picture?.path ?? existing?.photoPath, specs: pairs(specs),
+      photoPath: picture?.path ?? existing?.photoPath, specs,
       horsepower: number(data, 'hp'), weightKg: number(data, 'weight'),
       warrantyEndsOn: value(data, 'warranty'), warrantyEndsKm: number(data, 'warrantyKm'),
       batteryWarrantyEndsOn: value(data, 'batteryWarranty'), batteryWarrantyEndsKm: number(data, 'batteryWarrantyKm'),
@@ -71,9 +72,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
         {powertrain !== 'gas' && <Text label="電池容量（kWh）" name="battery" type="number" initial={existing.batteryKwh} />}
         <div className="pair"><Text label="最大馬力" name="hp" type="number" initial={existing.horsepower} />
           <Text label="車重（kg）" name="weight" type="number" initial={existing.weightKg} /></div>
-        <Field label="自訂規格（每行一項，欄位=內容）"><textarea value={specs} onChange={event => setSpecs(event.target.value)} /></Field>
-        <div className="wrap">{['機油規格', '雨刷尺寸', '電瓶型號', '胎壓建議值'].map(key =>
-          <button key={key} type="button" onClick={() => setSpecs(current => [current, key + '='].filter(Boolean).join('\n'))}>＋ {key}</button>)}</div>
+        <SpecList specs={specs} onChange={setSpecs} />
       </Card>}
       {existing && <Card><h2>保固與儀表</h2>
         <Text label="整車保固到期日" name="warranty" type="date" initial={existing.warrantyEndsOn} />
