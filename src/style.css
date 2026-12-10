@@ -94,6 +94,24 @@ summary { display: list-item; text-align: left; }
 .month-grid { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; text-align: center; overflow: auto; }
 .month-grid button { padding: 2px; min-width: 0; position: relative; }
 .month-grid button span { position: absolute; bottom: 0; line-height: 1; }
+.month-grid button.today { font-weight: 800; box-shadow: inset 0 0 0 2px #2563eb; }
+.month-grid .dots { left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
+.dot-reminder, .dot-done, .dot-record { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #dc2626; }
+.dot-done { background: #16a34a; }
+.dot-record { background: #6b7280; }
+.calendar-legend { display: flex; align-items: center; gap: 4px; justify-content: center; margin-top: 8px; }
+.calendar-legend i { margin-left: 6px; }
+.calendar-reminder { display: grid; border-left: 5px solid #dc2626; text-decoration: none; color: inherit; }
+.calendar-reminder.done { border-left-color: #16a34a; opacity: .75; }
+.reminders a { color: inherit; }
+.reminders .pair { margin-top: 10px; }
+.reminder-item { display: grid; gap: 8px; }
+.reminder-item.active { border: 2px solid #fca5a5; }
+.reminder-item.active .reminder-when { color: #991b1b; font-weight: 800; }
+.reminder-open { display: grid; justify-content: stretch; justify-items: stretch; font-weight: 400; gap: 3px; text-align: left; border: 0; background: none; padding: 0; width: 100%; color: inherit; }
+details .reminder-open { padding: 6px 0; border-top: 1px solid #e5e7eb; }
+.reminder-note { color: #4b5563; white-space: pre-wrap; }
+.reminder-form { display: grid; gap: 8px; }
 @media (max-width: 370px) {
   main { padding-inline: 10px; }
   .month-grid { gap: 0; }

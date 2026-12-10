@@ -21,7 +21,8 @@ npm run dev
 - **能耗統計**採加滿到加滿法，過程中的未加滿公升數會計入下次加滿區間。電耗使用相鄰有度數的充電紀錄並以後一筆度數估算。PHEV 以油費與電費合計除以區間里程，區間費用從第二筆起算。里程歸零後可在車輛規格設定新的儀表基準。
 - **保養**包含簡易保養、車況主題及時間軸、行前檢查、動力分流提醒，以及可在設定開啟的進階項目與報告。報告支援這次、今年、單項歷史，並可下載 CSV 或透過列印介面儲存 PDF。
 - **驗車、稅金、保險**依車種、動力、排氣量及出廠年月篩選。金額自行輸入。指定驗車日前後各一個月，畫面會依登錄的強制險效期提示續保。實際徵免、金額與期限以地方稅務機關、監理與環保通知為準。提醒在 App 內顯示。
-- **養車成本**可看單年度、累計與歷年度。已繳／完成的稅費依完成日計入，停車、ETC、罰單和其他支出可分別計入。**月曆**預設顯示大事紀，並可切換月曆。
+- **養車成本**可看單年度、累計與歷年度。已繳／完成的稅費依完成日計入，停車、ETC、罰單和其他支出可分別計入。**月曆**預設顯示月曆，並可切換大事紀。
+- **自訂重要提醒**由所有車輛共用：可填標題、日期、提前幾天提醒、備註，並可設定每年重複。首頁「重要提醒」可新增與查看，月曆以紅點標示提醒、綠點標示已完成，點進去可編輯、刪除或標記完成（每年重複的提醒完成後自動換到下一年）。開啟通知後，App 開啟時會在提前日與當天各跳一次通知；App 完全關閉時不會跳通知，iPhone 需先加入主畫面。提醒會隨每台車的備份一起匯出為 `reminders.csv`，車輛識別碼固定為 `shared`。
 - **本機資料**使用 IndexedDB。相片經 Canvas 轉成長邊至多 1,280 px、品質 78% 的 JPEG，移除 EXIF，資料欄位只記相對路徑。原生拍照讀取暫存檔時可使用 Capacitor Filesystem。清除瀏覽器網站資料會清除本機紀錄，換裝置可用 ZIP 備份移轉。
 
 ## 資料夾結構
@@ -58,6 +59,7 @@ npm run dev
 | notes.csv / note_entries 明細 | 主題識別碼（`noteId`）、筆記類型（`kind`）、內容（`content`）、時間（`at`）、照片路徑（`photoPath`）、保養紀錄識別碼（`serviceId`） |
 | dues.csv / dues | 類型（`kind`）、金額（`amount`）、到期日（`dueOn`）、完成日（`paidOn`） |
 | expenses.csv / expenses | 類型（`kind`）、金額（`amount`）、支出日期（`at`）、備註（`note`） |
+| reminders.csv / reminders | 標題（`title`）、日期（`on`）、提前天數（`leadDays`）、備註（`note`）、每年重複（`yearly`）、完成至（`doneThrough`） |
 | settings.csv / settings | 進階保養（`advanced`）、方塊顏色（`colors`）、色票（`palette`）、成本選項（`include`）、辨識學習（`learning`）、提醒開關（`reminders`）、提前天數（`reminderDays`）、機油提醒里程（`oilKm`）、家用電價（`homeRate`）、換電月租金額（`monthlySwapAmount`）、換電入帳日（`monthlySwapDay`）、自訂保養項目（`customChecks`） |
 | photos.csv / photos | 相對路徑（`path`） |
 | ocr_samples.jsonl / ocr_samples | 照片路徑（`photoPath`）、來源（`source`）、辨識引擎（`engine`）、圖片寬度（`width`）、圖片高度（`height`）、OCR 文字框（`blocks`）、解析結果（`parsed`）、修正值（`corrected`） |
