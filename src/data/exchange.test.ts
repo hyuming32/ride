@@ -25,6 +25,28 @@ const records: Bundle = {
 function mockRepo() {
   return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async (_bundle: Bundle) => {}) };
 }
+describe('停車費攤提欄位', () => {
+  const expense = { ...row, id: 'park', kind: 'parking' as const, amount: 6000, at: '2026-12-01', note: '', title: '季繳車位', months: 3, startMonth: '2026-12' };
+  const bundle: Bundle = { ...records, expenses: [expense] };
+  it('備份與試算表保留攤提月數與起始月，舊版缺欄位也能匯入', async () => {
+    const merge = vi.fn(async (_bundle: Bundle) => {});
+    const repo = { list: vi.fn((name: keyof Bundle) => Promise.resolve(bundle[name] ?? [])), merge } as unknown as Repository;
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(merge.mock.calls[0][0].expenses?.[0]).toMatchObject(expense);
+    const path = 'ride-v/expenses.csv';
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -3))));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(merge.mock.calls[1][0].expenses?.[0]).toMatchObject({ id: 'park', amount: 6000 });
+    expect(merge.mock.calls[1][0].expenses?.[0]).not.toHaveProperty('months');
+    const sheet = toSheets('v', '車輛', bundle);
+    expect(fromSheets(sheet).expenses?.[0]).toMatchObject(expense);
+    const tab = sheet.tabs.find(item => item.title === 'expenses')!;
+    tab.values = tab.values.map(cells => cells.slice(0, -3));
+    expect(fromSheets(sheet).expenses?.[0]).toMatchObject({ id: 'park', amount: 6000 });
+  });
+});
+
 describe('每車備份與 Sheets', () => {
   it('ZIP 保留 CSV BOM、明細、軟刪除及圖檔', async () => {
     const mock = mockRepo();

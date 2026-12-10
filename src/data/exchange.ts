@@ -48,7 +48,8 @@ export const columns = {
   notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool']],
   note_entries: [...common, ...entries],
   dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日']],
-  expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註']],
+  expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註'],
+    ['title', '項目名稱'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月']],
   settings: [
     ...common, ['advanced', '進階保養', 'bool'], ['colors', '方塊顏色', 'json'], ['palette', '色票', 'json'],
     ['include', '成本選項', 'json'], ['learning', '辨識學習', 'bool'], ['reminders', '提醒開關', 'bool'],
@@ -153,6 +154,9 @@ export async function exportZip(repo: Repository, vehicleId: string) {
   return zipSync(archived, { level: 3 });
 }
 
+// Columns added after the first release; older backups may lack them at the end.
+const laterColumns: Partial<Record<keyof typeof files, number>> = { energy_logs: 5, expenses: 3 };
+
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};
   for (const name of Object.keys(files) as (keyof typeof files)[]) {
@@ -161,8 +165,8 @@ function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bund
     const { parent, child } = configure(name);
     const [heading, ...rows] = readCsv(strFromU8(file));
     const expected = [...parent.map(field => field[1]), ...(child ? columns[child].map(field => '明細－' + field[1]) : [])];
-    const compatibleLength = heading && (heading.length === expected.length ||
-      (name === 'energy_logs' && heading.length >= expected.length - 5 && heading.length < expected.length));
+    const missing = expected.length - (heading?.length ?? 0);
+    const compatibleLength = heading && (missing === 0 || (missing > 0 && missing <= (laterColumns[name] ?? 0)));
     if (!compatibleLength || heading.some((field, index) => field !== expected[index] &&
       !(name === 'energy_logs' && expected[index] === '單據單價' && field === '單價'))) throw new Error(files[name] + ' 的欄位格式不符');
     const parents: Row[] = [];

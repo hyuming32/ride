@@ -109,12 +109,18 @@ export interface Due extends Row {
   dueOn: string;
   paidOn?: string;
 }
-export const expenseTypes = { parking: '停車', etc: 'ETC', fine: '罰單', other: '其他' } as const;
+export const expenseTypes = { parking: '停車', etc: 'ETC', fine: '罰單', other: '自訂項目' } as const;
 export interface Expense extends Row {
   kind: keyof typeof expenseTypes;
   amount: number;
   at: string;
   note: string;
+  /** Name of a custom item, e.g. 全景系統. */
+  title?: string;
+  /** Payment period in months (1–120); the amount is spread evenly over it. */
+  months?: number;
+  /** First month (YYYY-MM) the amount is spread to; defaults to the month of `at`. */
+  startMonth?: string;
 }
 export interface OcrBlock {
   text: string;

@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { costs, expenseShares } from './cost';
+import type { Bundle, Expense } from '../data/model';
+
+const base = { id: 'p', vehicleId: 'v', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', kind: 'parking', note: '' } as Expense;
+const include = { parking: true, etc: true, fine: true, other: true };
+
+describe('expenseShares', () => {
+  it('keeps a one-off expense in its own month', () => {
+    expect(expenseShares({ amount: 500, at: '2026-12-05' })).toEqual([{ month: '2026-12', value: 500 }]);
+  });
+  it('spreads a quarterly fee from the chosen start month across the new year', () => {
+    expect(expenseShares({ amount: 6000, at: '2026-11-28', months: 3, startMonth: '2026-12' })).toEqual([
+      { month: '2026-12', value: 2000 }, { month: '2027-01', value: 2000 }, { month: '2027-02', value: 2000 },
+    ]);
+  });
+  it('rounds to whole yuan and keeps the total', () => {
+    const shares = expenseShares({ amount: 1000, at: '2026-01-31', months: 3 });
+    expect(shares.map(share => share.value)).toEqual([334, 333, 333]);
+    const twelve = expenseShares({ amount: 9999, at: '2026-03-01', months: 12 });
+    expect(twelve.reduce((sum, share) => sum + share.value, 0)).toBe(9999);
+    expect(twelve.at(-1)?.month).toBe('2027-02');
+  });
+  it('clamps the period to 1–120 months', () => {
+    expect(expenseShares({ amount: 100, at: '2026-01-01', months: 200 })).toHaveLength(120);
+    expect(expenseShares({ amount: 100, at: '2026-01-01', months: 0 })).toHaveLength(1);
+  });
+  it('spreads a 24-month custom item over three calendar years', () => {
+    const shares = expenseShares({ amount: 36000, at: '2026-12-10', months: 24 });
+    expect(shares[0]).toEqual({ month: '2026-12', value: 1500 });
+    expect(shares.at(-1)).toEqual({ month: '2028-11', value: 1500 });
+  });
+});
+
+describe('costs with spread expenses', () => {
+  it('counts each part in its own month and year', () => {
+    const data = { expenses: [{ ...base, amount: 6000, at: '2026-12-01', months: 3, startMonth: '2026-12' }] } as Bundle;
+    expect(costs(data, include, 2026).total).toBe(2000);
+    expect(costs(data, include, 2027).total).toBe(4000);
+    expect(costs(data, include).total).toBe(6000);
+    expect(costs(data, include).monthly).toEqual({ '2026-12': 2000, '2027-01': 2000, '2027-02': 2000 });
+  });
+});
