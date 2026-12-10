@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { fromInput, localInput } from '../core/time';
+import { download, exportZip, importZip } from '../data/exchange';
 import type { Photo, Vehicle } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
+import { driveAvailable, restoreAll, signIn } from '../sync/drive';
 import { useRide } from './context';
 import { SpecList } from './specs';
 import { Card, Field, Form, Icon, Page, PhotoPick, Segments, Select, Text, fuels, num, number, powers, useObjectUrl, value, vehicleTypes } from './shared';
@@ -17,9 +19,35 @@ function VehicleCard({ vehicle, photo }: { vehicle: Vehicle; photo?: Photo }) {
 }
 
 export function Vehicles({ vehicles, photos }: { vehicles: Vehicle[]; photos: Photo[] }) {
+  const [restoring, setRestoring] = useState(false);
+  const [error, setError] = useState('');
+  async function restore(operation: () => Promise<number>) {
+    setRestoring(true);
+    setError('');
+    try {
+      if (!await operation()) setError('找不到可還原的車輛備份');
+    }
+    catch (error) { setError(error instanceof Error ? error.message : '還原失敗，請重試'); }
+    finally { setRestoring(false); }
+  }
   return <Page title="選擇車輛" sub="點選車輛查看維護紀錄">
     {vehicles.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} photo={photos.find(photo => photo.path === vehicle.photoPath)} />)}
     <Link className="button primary" to="/vehicles/new">＋ 拍照新增車輛</Link>
+    {!vehicles.length && <Card><h2>還原車輛</h2>
+      <label className="upload button">匯入車輛備份 ZIP<input type="file" accept=".zip,application/zip" disabled={restoring}
+        onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void restore(() => importZip(repo, file));
+        }} /></label>
+      {driveAvailable() && <button type="button" disabled={restoring} onClick={() => {
+        if (window.confirm('從雲端硬碟還原所有車輛？相同紀錄會以較新的版本為準。')) {
+          void restore(async () => { await signIn(); return restoreAll(repo); });
+        }
+      }}>從雲端硬碟還原</button>}
+      {restoring && <p role="status">還原中…</p>}
+      {error && <p className="warning" role="alert">{error}</p>}
+    </Card>}
   </Page>;
 }
 
@@ -29,6 +57,16 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
   const [powertrain, setPowertrain] = useState(existing?.powertrain ?? 'gas');
   const [image, setImage] = useState<ImageData>();
   const [specs, setSpecs] = useState(existing?.specs ?? []);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [task, setTask] = useState<'export' | 'delete'>();
+  const [error, setError] = useState('');
+  async function runTask(kind: 'export' | 'delete', operation: () => Promise<void>) {
+    setTask(kind);
+    setError('');
+    try { await operation(); }
+    catch (error) { setError(error instanceof Error ? error.message : '處理失敗，請重試'); }
+    finally { setTask(undefined); }
+  }
   async function save(data: FormData) {
     const row = existing ? touch(existing) : newRow();
     const picture = image ? photoRow(row.vehicleId, image.blob) : undefined;
@@ -54,7 +92,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
     navigate('/v/' + vehicle.id);
   }
   return <Page title={existing ? '車輛資料與規格' : '新增車輛'} back={back}>
-    <Form save={save} label="儲存車輛">
+    <Form save={save} label="儲存車輛" disabled={!!task}>
       <Card><PhotoPick onPick={setImage} blob={image?.blob ?? photo?.blob} /></Card>
       <Card><Segments options={vehicleTypes} current={type} change={setType} />
         <Field label="動力"><span /></Field><Segments options={powers} current={powertrain} change={setPowertrain} />
@@ -88,6 +126,22 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
         }}>以現在時間記錄儀表更換</button>
       </Card>}
     </Form>
+    {existing && <Card><h2>刪除車輛</h2>
+      <p>刪除後，這台車的加油、充電、保養、筆記、費用、照片等所有紀錄都會一起刪除。建議先匯出備份，之後可用『匯入車輛備份 ZIP』或雲端還原找回。</p>
+      <button type="button" disabled={!!task} onClick={() => void runTask('export', async () => {
+        const zip = await exportZip(repo, existing.id);
+        download('ridewell-' + existing.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
+      })}>{task === 'export' ? '匯出中…' : '先匯出備份 ZIP'}</button>
+      <Field label="請輸入「確認刪除」以啟用刪除">
+        <input type="text" placeholder="確認刪除" autoComplete="off" value={deleteConfirmation}
+          onChange={event => setDeleteConfirmation(event.target.value)} />
+      </Field>
+      <button type="button" className="danger" disabled={!!task || deleteConfirmation.trim() !== '確認刪除'} onClick={() => void runTask('delete', async () => {
+        await repo.removeVehicle(existing.id);
+        navigate('/vehicles', { replace: true });
+      })}>{task === 'delete' ? '刪除中…' : '刪除這台車'}</button>
+      {error && <p className="warning" role="alert">{error}</p>}
+    </Card>}
   </Page>;
 }
 

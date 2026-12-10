@@ -36,6 +36,7 @@ button, .button, summary {
 button:hover:not(:disabled), .button:hover { box-shadow: inset 0 0 0 1px currentColor; }
 button:disabled { opacity: .55; cursor: default; }
 .primary { background: var(--ink); color: #fff; border-color: var(--ink); min-height: 50px; }
+button.danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 :focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
 .field { gap: 5px; font-weight: 650; min-width: 0; }
 input:not([type="checkbox"]), select, textarea {
