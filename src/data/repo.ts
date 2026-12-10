@@ -166,7 +166,7 @@ export function touch<T extends Row>(row: T): T {
 export function defaultSettings(vehicleId: string): Settings {
   return {
     ...newRow(vehicleId), advanced: false, colors: { ...defaultColors }, palette: [],
-    include: { parking: false, etc: false, fine: false, other: false },
+    include: { parking: true, etc: true, fine: true, other: true },
     learning: false, reminders: true, reminderDays: [30, 7, 0],
   };
 }

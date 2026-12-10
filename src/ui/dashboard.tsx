@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { costs } from '../core/cost';
+import { costs, expenseShares, maxSpreadMonths, spreadMonths } from '../core/cost';
 import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
 import { chronological, distance, energyStats, nextFuel } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
 import { addMonths, DAY, taipei, today } from '../core/time';
 import { describeDays, occurrences, upcoming } from '../core/reminders';
-import { dueTypes, expenseTypes, type Due, type Expense, type Reminder } from '../data/model';
+import { carValue, depreciation, monthsLabel } from '../core/vehicleValue';
+import { dueTypes, expenseTypes, valuationSources, type Due, type Expense, type Reminder, type Valuation, type Vehicle } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide, type RideContext } from './context';
 import { shortDate } from './reminders';
@@ -206,8 +207,13 @@ export function Cost() {
     const base = adding?.row ? touch(adding.row) : newRow(vehicle.id);
     const row: Expense = { ...base, vehicleId: vehicle.id, at: value(form, 'at'), amount: number(form, 'amount') ?? 0,
       kind: value(form, 'kind') as Expense['kind'], note: value(form, 'note') };
+    const title = form.has('title') ? value(form, 'title').trim() : '';
+    if (title) row.title = title; else delete row.title;
+    const months = spreadMonths({ months: number(form, 'months') });
+    if (months > 1) { row.months = months; row.startMonth = value(form, 'startMonth') || row.at.slice(0, 7); }
+    else { delete row.months; delete row.startMonth; }
     await repo.save({ expenses: [row] });
-    setStatus('✓ 已記下 ' + expenseTypes[row.kind] + ' ' + money(row.amount));
+    setStatus('✓ 已記下 ' + expenseName(row) + ' ' + money(row.amount) + (months > 1 ? '，分 ' + months + ' 個月攤提' : ''));
     setAdding(undefined);
   }
   return <Page title="養車成本" back={root}>
@@ -220,16 +226,19 @@ export function Cost() {
       <p>每公里 {num(rideDistance ? cost.total / rideDistance : undefined, 2)} 元</p>
       <Link className="button" to={root + '/energy/history'}>看能源紀錄與油耗 ›</Link>
     </Card>
-    <Card className="expense-quick"><h2>記一筆停車・ETC・其他</h2>
+    <Card className="expense-quick"><h2>記一筆停車・ETC・自訂項目</h2>
       <div className="expense-kinds">{(['parking', 'etc', 'other'] as Expense['kind'][]).map(kind =>
         <button key={kind} type="button" className={adding?.kind === kind && !adding.row ? 'primary' : ''}
           onClick={() => { setStatus(''); setAdding(adding?.kind === kind && !adding.row ? undefined : { kind }); }}>{expenseTypes[kind]}</button>)}</div>
       {adding && <Form key={adding.row?.id ?? adding.kind} save={save}>
         {adding.kind === 'other' || adding.kind === 'fine'
-          ? <Select label="類型" name="kind" options={{ other: '其他', fine: '罰單' }} initial={adding.kind} />
+          ? <Select label="類型" name="kind" options={{ other: '自訂項目', fine: '罰單' }} initial={adding.kind} />
           : <input type="hidden" name="kind" value={adding.kind} />}
         <Text label="日期" name="at" type="date" initial={adding.row?.at ?? today()} required />
         <Text label="金額（元）" name="amount" type="number" initial={adding.row?.amount} required />
+        {(adding.kind === 'other' || adding.kind === 'fine') &&
+          <Text label="項目名稱（例：全景系統、行車記錄器）" name="title" initial={adding.row?.title} />}
+        <SpreadFields row={adding.row} />
         <Text label="備註（例：信義區停車場、國道 3 號）" name="note" initial={adding.row?.note} />
         {adding.row && <button type="button" onClick={() => {
           if (window.confirm('刪除這筆支出？')) void repo.remove('expenses', adding.row!.id).then(() => { setAdding(undefined); setStatus('已刪除'); });
@@ -240,6 +249,13 @@ export function Cost() {
     </Card>
     <Card>{(Object.keys(groups) as (keyof typeof groups)[]).map(key =>
       <div className="between" key={key}><span>{groups[key]}</span><strong>{money(cost.groups[key])}</strong></div>)}</Card>
+    {view === 'year' && <Card><h2>每月花費</h2>
+      {Array.from({ length: 12 }, (_, i) => year + '-' + String(i + 1).padStart(2, '0')).filter(key => cost.monthly[key]).map(key =>
+        <div className="between" key={key}><span>{Number(key.slice(5))} 月</span><strong>{money(cost.monthly[key])}</strong></div>)}
+      {!Array.from({ length: 12 }).some((_, i) => cost.monthly[year + '-' + String(i + 1).padStart(2, '0')]) && <p>這一年尚無花費</p>}
+      {data.expenses.some(row => !row.deletedAt && spreadMonths(row) > 1) && <small>有設定攤提的支出已平均分到各月份。</small>}
+    </Card>}
+    <CarValue />
     <Card><h2>歷年度</h2>
       {!Object.keys(cost.history).length && <p>尚無歷年度花費</p>}
       {Object.entries(cost.history).sort(([a], [b]) => b.localeCompare(a)).map(([key, amount]) =>
@@ -255,10 +271,110 @@ export function Cost() {
     {data.expenses.some(row => !row.deletedAt) && <h2 className="section-title">其他支出紀錄（點一下可修改）</h2>}
     {chronological(data.expenses.filter(row => !row.deletedAt)).reverse().map(row =>
       <button key={row.id} type="button" className="card expense-row" onClick={() => { setStatus(''); setAdding({ kind: row.kind, row }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-        <span className="between"><strong>{expenseTypes[row.kind]}</strong><strong>{money(row.amount)}</strong></span>
+        <span className="between"><strong>{expenseName(row)}</strong><strong>{money(row.amount)}</strong></span>
         <small>{row.at}・{settings.include[row.kind] ? '已計入成本' : '未計入成本'}{row.note ? '・' + row.note : ''}</small>
+        {spreadMonths(row) > 1 && <small className="expense-spread">{spreadLabel(row)}</small>}
       </button>)}
   </Page>;
+}
+
+const shortSource = { insurance: '保險現值', market: '中古行情' } as const;
+
+function CarValue() {
+  const { vehicle, root, data, settings } = useRide();
+  const [editing, setEditing] = useState<{ row?: Valuation }>();
+  const [status, setStatus] = useState('');
+  const car = carValue(vehicle, today());
+  const rows = [...(vehicle.valuations ?? [])].sort((a, b) => b.at.localeCompare(a.at));
+  const newest = rows[0];
+  const lost = newest && car ? depreciation(vehicle, newest).lost : undefined;
+  const allCost = costs(data, settings.include).total;
+  const allDistance = distance(mileageRecords(data, vehicle));
+  async function store(valuations: Valuation[], message: string) {
+    const next: Vehicle = touch({ ...vehicle, valuations });
+    await repo.save({ vehicles: [next] });
+    setEditing(undefined);
+    setStatus(message);
+  }
+  async function save(form: FormData) {
+    const amount = number(form, 'amount');
+    if (!amount) throw new Error('請輸入車價');
+    const row: Valuation = { id: editing?.row?.id ?? crypto.randomUUID(), at: value(form, 'at'),
+      amount, source: value(form, 'source') as Valuation['source'], note: value(form, 'note') || undefined };
+    await store([...(vehicle.valuations ?? []).filter(item => item.id !== row.id), row], '✓ 已記下 ' + valuationSources[row.source] + ' ' + money(amount));
+  }
+  return <Card className="car-value"><h2>車價攤提</h2>
+    <small>車價與折舊分開顯示，不算進上方的養車花費。</small>
+    {!car && <p>到 <Link to={root + '/settings/vehicle'}>車輛資料與規格</Link> 填購車日與購車價格，就會自動算持有月數與每月車價成本。</p>}
+    {car && <>
+      <div className="between"><span>購車價格（{vehicle.purchasedOn}）</span><strong>{money(car.price)}</strong></div>
+      <div className="between"><span>已持有</span><strong>{monthsLabel(car.months)}</strong></div>
+      <div className="between"><span>每月車價成本</span><strong>{money(Math.round(car.perMonth))}</strong></div>
+      {car.latest.map(row => <div key={row.source} className="car-value-latest">
+        <div className="between"><span>{shortSource[row.source]}</span><strong>{money(row.amount)}</strong></div>
+        <small>{row.at} 估值・已折舊 {money(Math.round(row.lost))}（{num(row.percent, 1)}%）・每月折舊 {money(Math.round(row.perMonth ?? 0))}</small>
+      </div>)}
+      {car.latest.length === 2 && <div className="car-value-latest">
+        <div className="between"><span>保險與行情差</span><strong>{money(Math.abs(car.latest[0].amount - car.latest[1].amount))}</strong></div>
+        <small>{car.latest[0].amount >= car.latest[1].amount ? '保險現值比中古行情高' : '中古行情比保險現值高'}</small></div>}
+      {lost !== undefined && allDistance > 0 && <div className="between"><span>含折舊的每公里成本</span>
+        <strong>{num((allCost + lost) / allDistance, 2)} 元</strong></div>}
+    </>}
+    {!editing && <button type="button" onClick={() => { setStatus(''); setEditing({}); }}>＋ 記一筆車價估值</button>}
+    {editing && <Form key={editing.row?.id ?? 'new'} save={save}>
+      <Select label="來源" name="source" options={valuationSources} initial={editing.row?.source ?? 'insurance'} />
+      <Text label="日期" name="at" type="date" initial={editing.row?.at ?? today()} required />
+      <Text label="車價（元）" name="amount" type="number" initial={editing.row?.amount} required />
+      <Text label="備註（例：國泰產險續保單、8891 同款行情）" name="note" initial={editing.row?.note} />
+      {editing.row && <button type="button" onClick={() => {
+        if (window.confirm('刪除這筆車價估值？')) void store((vehicle.valuations ?? []).filter(item => item.id !== editing.row!.id), '已刪除');
+      }}>刪除這筆</button>}
+      <button type="button" onClick={() => setEditing(undefined)}>取消</button>
+    </Form>}
+    {status && <p className="drive-note ok" role="status">{status}</p>}
+    {rows.length > 0 && <><h3>估值紀錄（點一下可修改）</h3>
+      {rows.map(row => {
+        const change = car ? depreciation(vehicle, row) : undefined;
+        return <button key={row.id} type="button" className="expense-row" onClick={() => { setStatus(''); setEditing({ row }); }}>
+          <span className="between"><span>{row.at}・{shortSource[row.source]}</span><strong>{money(row.amount)}</strong></span>
+          {change && <small>已折舊 {num(change.percent, 1)}%{row.note ? '・' + row.note : ''}</small>}
+          {!change && row.note && <small>{row.note}</small>}
+        </button>;
+      })}</>}
+  </Card>;
+}
+
+function expenseName(row: Pick<Expense, 'kind' | 'title'>) {
+  return row.title || expenseTypes[row.kind];
+}
+
+function spreadLabel(row: Pick<Expense, 'amount' | 'at' | 'months' | 'startMonth'>) {
+  const shares = expenseShares(row);
+  const month = (key: string) => key.replace('-', '/');
+  const each = shares.every(share => share.value === shares[0].value) ? '每月 ' + money(shares[0].value) : '每月約 ' + money(shares.at(-1)!.value);
+  return '分 ' + shares.length + ' 個月攤提（' + month(shares[0].month) + '～' + month(shares.at(-1)!.month) + '），' + each;
+}
+
+function SpreadFields({ row }: { row?: Expense }) {
+  const [text, setText] = useState(String(row ? spreadMonths(row) : 1));
+  const months = spreadMonths({ months: Number(text) });
+  const setMonths = (count: number) => setText(String(count));
+  const [start, setStart] = useState(row?.startMonth || (row?.at ?? today()).slice(0, 7));
+  const end = addMonths(start + '-01', months - 1).slice(0, 7);
+  return <>
+    <Field label={'攤提月數（1–' + maxSpreadMonths + '，1 = 不攤提）'}>
+      <input name="months" type="number" inputMode="numeric" min={1} max={maxSpreadMonths} step={1} value={text} required
+        onChange={event => setText(event.target.value)} />
+    </Field>
+    <div className="spread-presets" role="group" aria-label="常用攤提月數">{[1, 3, 6, 12, 24, 36].map(count =>
+      <button key={count} type="button" aria-pressed={months === count} className={months === count ? 'primary' : ''}
+        onClick={() => setMonths(count)}>{count === 1 ? '不攤提' : count + ' 個月'}</button>)}</div>
+    {months > 1 && <>
+      <Field label="從哪個月開始攤"><input name="startMonth" type="month" value={start} required
+        onChange={event => setStart(event.target.value)} /></Field>
+      <small>{/^\d{4}-\d{2}$/.test(start) ? '金額會平均分到 ' + start.replace('-', '/') + '～' + end.replace('-', '/') + '，共 ' + months + ' 個月；紀錄仍是一筆，保留實際繳費日與總額。' : '請選起始月份'}</small>
+    </>}
+  </>;
 }
 
 export function Calendar() {
