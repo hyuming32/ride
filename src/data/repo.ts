@@ -13,6 +13,7 @@ export interface Repository {
   save(bundle: Bundle): Promise<void>;
   merge(bundle: Bundle): Promise<void>;
   remove(table: TableName, id: string): Promise<void>;
+  removeVehicle(vehicleId: string): Promise<void>;
   clearLearning(vehicleId: string): Promise<void>;
   postMonthlySwap(row: EnergyLog): Promise<void>;
   subscribe(listener: () => void): () => void;
@@ -73,6 +74,22 @@ class DexieRepository implements Repository {
   async remove(name: TableName, id: string) {
     const at = taipei();
     await this.table(name).update(id, { deletedAt: at, updatedAt: at, syncState: 'dirty' });
+    this.notify();
+  }
+
+  async removeVehicle(vehicleId: string): Promise<void> {
+    await this.db.transaction('rw', tableNames.map(name => this.table(name)), async () => {
+      const at = taipei();
+      const deleted = { deletedAt: at, updatedAt: at, syncState: 'dirty' as const };
+      const activeRows = <K extends TableName>(name: K) =>
+        this.table(name).where('vehicleId').equals(vehicleId).and(row => !row.deletedAt);
+      for (const name of tableNames) {
+        if (name === 'photos') await activeRows(name).modify({ ...deleted, blob: new Blob() });
+        else if (name === 'ocr_samples') {
+          await activeRows(name).modify({ ...deleted, blocks: [], parsed: {}, corrected: {}, photoPath: '' });
+        } else await activeRows(name).modify(deleted);
+      }
+    });
     this.notify();
   }
 

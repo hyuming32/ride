@@ -1,7 +1,8 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { readCsv, writeCsv } from '../core/csv';
 import { mergeRows } from '../core/merge';
-import type { Bundle, Photo, Row, TableName } from './model';
+import { taipei } from '../core/time';
+import type { Bundle, Photo, Row, TableName, Vehicle } from './model';
 import type { Repository } from './repo';
 
 type CellType = 'text' | 'number' | 'bool' | 'json' | 'nullable';
@@ -202,13 +203,28 @@ function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bund
   return data;
 }
 
+export function reviveBundle(bundle: Bundle, localVehicle: Vehicle | undefined, at: string): Bundle {
+  const vehicle = bundle.vehicles?.[0];
+  if (!vehicle || vehicle.deletedAt || !localVehicle?.deletedAt || localVehicle.id !== vehicle.id) return bundle;
+
+  const latest = Math.max(Date.parse(localVehicle.deletedAt), Date.parse(localVehicle.updatedAt));
+  const updatedAt = Date.parse(at) > latest ? at : taipei(new Date(latest + 1));
+  return Object.fromEntries((Object.keys(bundle) as TableName[]).map(name => [
+    name, bundle[name]?.map(row => ({ ...row, updatedAt, syncState: 'dirty' })),
+  ]));
+}
+
 export async function importZip(repo: Repository, file: Blob) {
   const contents = unzipSync(new Uint8Array(await file.arrayBuffer()));
   const folders = Object.keys(contents).filter(path => /^(?:[^/]+\/)?vehicle\.csv$/.test(path)).map(path => path.slice(0, -11));
   if (!folders.length) throw new Error('找不到車輛 CSV');
   const all: Partial<Record<TableName, Row[]>> = {};
   for (const folder of folders) {
-    const bundle = parseFolder(contents, folder);
+    const parsed = parseFolder(contents, folder);
+    const vehicle = parsed.vehicles![0];
+    const localVehicle = vehicle.deletedAt ? undefined :
+      (await repo.list('vehicles', vehicle.id, true)).find(row => row.id === vehicle.id);
+    const bundle = reviveBundle(parsed, localVehicle, taipei());
     for (const key of Object.keys(bundle) as TableName[]) (all[key] ??= []).push(...(bundle[key] ?? []));
   }
   await repo.merge(all as Bundle);
