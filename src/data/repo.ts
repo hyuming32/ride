@@ -153,13 +153,14 @@ function deviceId() {
   return id;
 }
 
-export function newRow(vehicleId?: string, id = uuid7()): Row {
-  const at = taipei();
+export function newRow(vehicleId?: string, id?: string, now?: Date): Row {
+  id ??= uuid7(now?.getTime());
+  const at = taipei(now);
   return { id, vehicleId: vehicleId ?? id, createdAt: at, updatedAt: at, deletedAt: null, deviceId: deviceId(), syncState: 'dirty' };
 }
 
-export function touch<T extends Row>(row: T): T {
-  const at = taipei(new Date(Math.max(Date.now(), Date.parse(row.updatedAt) + 1)));
+export function touch<T extends Row>(row: T, now = new Date()): T {
+  const at = taipei(new Date(Math.max(now.getTime(), Date.parse(row.updatedAt) + 1)));
   return { ...row, updatedAt: at, deviceId: deviceId(), syncState: 'dirty' };
 }
 

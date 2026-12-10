@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { compressPhoto, isNative, nativePhoto, type ImageData } from '../data/photos';
 
 export const money = (amount: number) => 'NT$ ' + amount.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
@@ -26,6 +26,19 @@ export function Header({ title, sub, back, action }: { title: string; sub?: stri
 }
 export function Page({ title, back, children, sub, action }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode }) {
   return <><Header title={title} back={back} sub={sub} action={action} /><main>{children}</main></>;
+}
+export function SaveNotice() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState<string>();
+  useEffect(() => {
+    if (typeof location.state?.notice !== 'string') return;
+    setNotice(location.state.notice);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
+  return notice ? <div className="photo-advice warning between" role="status">{notice}
+    <button type="button" aria-label="關閉儲存提示" onClick={() => setNotice(undefined)}>×</button>
+  </div> : null;
 }
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={'card ' + className}>{children}</section>;

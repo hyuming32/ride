@@ -10,8 +10,9 @@ import { newRow, repo, touch } from '../data/repo';
 import { ocr, type OcrResult } from '../ocr/engine';
 import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
-import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
+import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
 import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
+import { FuelImport } from './fuelImport';
 import { NumberPadField, SignNumber } from './sign';
 
 const signFuels = [
@@ -47,6 +48,7 @@ export function EnergyRoutes() {
     <Route index element={editId && !record ? <Navigate replace to={root + '/energy/history'} /> :
       <EnergyEntry key={JSON.stringify([vehicle.id, editId, search.get('mode')])} record={record} />} />
     <Route path="confirm" element={<Navigate replace to={root + '/energy' + (search.toString() ? '?' + search.toString() : '')} />} />
+    <Route path="import" element={<FuelImport />} />
     <Route path="history" element={<History />} />
   </Routes>;
 }
@@ -575,6 +577,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         </Field></Card>
       </>}
     </Form>
+    {!record && kind === 'fuel' && vehicle.powertrain !== 'ev' &&
+      <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
     {record && <button type="button" disabled={saving || deleting || Boolean(progress || picking)}
       onClick={() => void removeRecord()}>刪除這筆紀錄</button>}
   </Page>;
@@ -646,19 +650,16 @@ function HistoryEnergyRow({ row, editUrl, photos }: {
 
 function History() {
   const { vehicle, root, data } = useRide();
+  const location = useLocation();
   const [filter, setFilter] = useState<'energy' | 'service' | 'all'>('energy');
-  const [selection, setSelection] = useState(readPeriod);
+  const [selection, setSelection] = useState<PeriodSelection>(() => {
+    const kind: unknown = location.state?.period;
+    return typeof kind === 'string' && Object.hasOwn(periods, kind)
+      ? { kind: kind as PeriodKind }
+      : readPeriod();
+  });
   const currentDay = today();
   const thisYear = Number(currentDay.slice(0, 4));
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [notice, setNotice] = useState<string>();
-  useEffect(() => {
-    if (typeof location.state?.notice !== 'string') return;
-    setNotice(location.state.notice);
-    navigate(location.pathname + location.search, { replace: true, state: null });
-  }, [location, navigate]);
-
   function selectPeriod(next: PeriodSelection) {
     setSelection(next);
     try {
@@ -700,9 +701,9 @@ function History() {
     : firstLog ? slashDate(taipeiAt(firstLog.at).slice(0, 10)) + ' 起' : '—';
 
   return <Page title="紀錄與統計" back={root + '/energy'}>
-    {notice && <div className="photo-advice warning between" role="status">{notice}
-      <button type="button" aria-label="關閉儲存提示" onClick={() => setNotice(undefined)}>×</button>
-    </div>}
+    <SaveNotice />
+    {vehicle.powertrain !== 'ev' &&
+      <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
     <div className="history-periods" role="group" aria-label="統計期間">
       {(Object.keys(periods) as PeriodKind[]).map(kind => <button type="button" key={kind}
         aria-pressed={selection.kind === kind} onClick={() => selectPeriod({ ...selection, kind })}>{periods[kind]}</button>)}
