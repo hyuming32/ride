@@ -7,6 +7,7 @@ import { SHARED, type Reminder, type Settings, type Tables, type Vehicle } from 
 import { defaultSettings, newRow, repo, tableNames, touch } from './data/repo';
 import { Calendar, Cost, Dashboard, Dues } from './ui/dashboard';
 import { Context, mileageRecords, type Dataset } from './ui/context';
+import { ServiceImport } from './ui/serviceImport';
 import { EnergyRoutes } from './ui/energy';
 import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, Trip } from './ui/maintenance';
 import { registerWorker, useReminderNotifications } from './ui/notify';
@@ -112,6 +113,7 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
       <Route path="energy/*" element={<EnergyRoutes />} />
       <Route path="maintenance" element={<Maintenance key="service" />} />
       <Route path="maintenance/topics" element={<Maintenance key="notes" initial="notes" />} />
+      <Route path="maintenance/import" element={<ServiceImport />} />
       <Route path="maintenance/service" element={<ServicePage />} />
       <Route path="maintenance/notes" element={<NotesPage />} />
       <Route path="maintenance/notes/:noteId" element={<NoteDetail />} />

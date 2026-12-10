@@ -620,3 +620,46 @@ main:has(.fuel-entry) {
 .car-value .car-value-latest small { display: block; color: #6b7280; }
 .car-value .expense-row { margin-top: 6px; }
 .car-value .expense-row small { display: block; color: #6b7280; }
+
+.fuel-import-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #374151;
+  font-size: .88rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fuel-import-steps { margin: 0; padding-inline-start: 1.5em; }
+.fuel-import-scroll { min-width: 0; overflow-x: auto; container-type: inline-size; }
+.fuel-import-table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.fuel-import-table th, .fuel-import-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.fuel-import-table thead { background: var(--paper); }
+.fuel-import-table .fuel-import-reason td { padding: 0; white-space: normal; }
+.fuel-import-reason-content {
+  position: sticky;
+  left: 0;
+  max-width: calc(100vw - 4rem);
+  max-width: 100cqw;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+}
+.fuel-import-error, .fuel-import-table tr[data-tone="error"] { background: #fef2f2; }
+.fuel-import-error, .fuel-import-symbol[data-tone="error"], .fuel-import-reason-content [data-tone="error"] { color: #991b1b; }
+.fuel-import-table tr[data-tone="warning"] { background: #fef3c7; color: #78350f; }
+.fuel-import-duplicates, .fuel-import-table tr[data-tone="duplicate"] { background: #dbeafe; color: #1e3a8a; }
+.fuel-import-symbol[data-tone="warning"], .fuel-import-reason-content [data-tone="warning"] { color: #78350f; }
+.fuel-import-symbol[data-tone="duplicate"], .fuel-import-reason-content [data-tone="duplicate"] { color: #1e3a8a; }
+.fuel-import-symbol[data-tone="ready"] { color: #166534; }
+.fuel-import-duplicates button[aria-pressed="true"] { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+.fuel-import-calculated { color: #525c6b; font-style: italic; }
+.fuel-import-calculated small { display: inline; font-size: .72rem; }
+.fuel-import-upload:has(input:disabled) { opacity: .55; cursor: default; }

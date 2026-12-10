@@ -8,7 +8,7 @@ import { actions, entryTypes, type CheckItem, type Note, type Service } from '..
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide } from './context';
-import { Card, Field, Form, money, num, number, Page, pairs, PhotoPick, Segments, Select, showAt, StoredImage, Text, Toggle, value } from './shared';
+import { Card, Field, Form, money, num, number, Page, pairs, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, Toggle, value } from './shared';
 
 const serviceItems = ['機油', '機油芯', '輪胎', '電瓶', '煞車', '濾芯', '冷氣', '雨刷'];
 function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odometer: number }) {
@@ -23,6 +23,7 @@ export function Maintenance({ initial = 'service' }: { initial?: 'service' | 'no
   return <Page title="保養" back={root}>
     {settings.advanced ? <>
       <Link className="button maintenance-tone" to={root + '/maintenance/service'}>保養維修紀錄 ›</Link>
+      <Link className="fuel-import-link" to={root + '/maintenance/import'}>📥 批次匯入過去保養紀錄</Link>
       <Link className="button note-tone" to={root + '/maintenance/notes'}>車況筆記 ›</Link>
       <Link className="button maintenance-tone" to={root + '/maintenance/advanced'}>進階保養 ›</Link>
       <Link className="button dark" to={root + '/maintenance/report'}>保養報告 ›</Link>
@@ -36,12 +37,12 @@ export function Maintenance({ initial = 'service' }: { initial?: 'service' | 'no
 
 export function ServicePage() {
   const { root } = useRide();
-  return <Page title="保養維修紀錄" back={root + '/maintenance'}><ServiceContent /></Page>;
+  return <Page title="保養維修紀錄" back={root + '/maintenance'}><SaveNotice /><ServiceContent /></Page>;
 }
 
 function ServiceContent() {
   const ride = useRide();
-  const { data, vehicle, odometer } = ride;
+  const { data, vehicle, odometer, root } = ride;
   const [editing, setEditing] = useState(false);
   const [image, setImage] = useState<ImageData>();
   async function save(form: FormData) {
@@ -60,6 +61,7 @@ function ServiceContent() {
   const rows = chronological(data.services).reverse();
   return <>
     <button className="primary" onClick={() => setEditing(!editing)}>{editing ? '收起新增表單' : '＋ 新增保養維修'}</button>
+    <Link className="fuel-import-link" to={root + '/maintenance/import'}>📥 批次匯入過去保養紀錄</Link>
     {editing && <Form save={save}>
       <Card><h2>這次做了什麼？</h2>
         <div className="wrap">{serviceItems.filter(item => vehicle.powertrain !== 'ev' || !item.startsWith('機油')).map(item =>
