@@ -57,6 +57,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
   const [powertrain, setPowertrain] = useState(existing?.powertrain ?? 'gas');
   const [image, setImage] = useState<ImageData>();
   const [specs, setSpecs] = useState(existing?.specs ?? []);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [task, setTask] = useState<'export' | 'delete'>();
   const [error, setError] = useState('');
   async function runTask(kind: 'export' | 'delete', operation: () => Promise<void>) {
@@ -131,14 +132,14 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
         const zip = await exportZip(repo, existing.id);
         download('ridewell-' + existing.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
       })}>{task === 'export' ? '匯出中…' : '先匯出備份 ZIP'}</button>
-      <button type="button" className="danger" disabled={!!task} onClick={() => {
-        if (window.confirm('確定刪除「' + existing.name + '」？\n這台車的所有紀錄與照片都會一起刪除。\n\n還沒備份的話，請按「取消」，先按「先匯出備份 ZIP」。')) {
-          void runTask('delete', async () => {
-            await repo.removeVehicle(existing.id);
-            navigate('/vehicles', { replace: true });
-          });
-        }
-      }}>{task === 'delete' ? '刪除中…' : '刪除這台車'}</button>
+      <Field label="請輸入「確認刪除」以啟用刪除">
+        <input type="text" placeholder="確認刪除" autoComplete="off" value={deleteConfirmation}
+          onChange={event => setDeleteConfirmation(event.target.value)} />
+      </Field>
+      <button type="button" className="danger" disabled={!!task || deleteConfirmation.trim() !== '確認刪除'} onClick={() => void runTask('delete', async () => {
+        await repo.removeVehicle(existing.id);
+        navigate('/vehicles', { replace: true });
+      })}>{task === 'delete' ? '刪除中…' : '刪除這台車'}</button>
       {error && <p className="warning" role="alert">{error}</p>}
     </Card>}
   </Page>;
