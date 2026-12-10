@@ -35,14 +35,16 @@ export function toSheets(vehicleId: string, name: string, data: Bundle): SheetVe
 }
 
 // Columns added later; older sheets end before them.
-const laterKeys = new Set(['listPrice', 'purchasePrice', 'valuations', 'title', 'months', 'startMonth']);
+const laterKeys: Partial<Record<string, readonly string[]>> = {
+  energy_logs: ['listPrice'], vehicles: ['purchasePrice', 'valuations'], expenses: ['title', 'months', 'startMonth'],
+};
 
 export function fromSheets(sheet: SheetVehicle): Bundle {
   return Object.fromEntries(sheet.tabs.filter(tab => sheetNames.includes(tab.title)).map(tab => {
     const [heading, ...body] = tab.values;
     const fields = columns[tab.title];
     if (!heading || fields.some(([key], i) => key !== heading[i] &&
-      !(laterKeys.has(key) && i >= heading.length))) throw new Error('試算表欄位格式不符');
+      !(laterKeys[tab.title]?.includes(key) && i >= heading.length))) throw new Error('試算表欄位格式不符');
     const rows = body.map(cells => decodeRow(cells, fields)).filter(row => row?.vehicleId === sheet.vehicleId);
     return [tab.title, rows];
   }));

@@ -76,6 +76,15 @@ describe('每車備份與 Sheets', () => {
       note_entries: [expect.objectContaining(records.note_entries![0])],
     }));
   });
+  it('共用自訂提醒隨每台車備份並可還原', async () => {
+    const reminder = { ...row, id: 'remind', vehicleId: 'shared', title: '保險續保', on: '2026-12-20', leadDays: 7, note: '', yearly: true, doneThrough: '2025-12-20' };
+    const mock = { list: vi.fn((name: keyof Bundle) => Promise.resolve(name === 'reminders' ? [reminder] : records[name] ?? [])), merge: vi.fn(async (_bundle: Bundle) => {}) };
+    const repo = mock as unknown as Repository;
+    const zip = await exportZip(repo, 'v');
+    expect(strFromU8(unzipSync(zip)['ride-v/reminders.csv'])).toContain('保險續保');
+    await importZip(repo, new Blob([Uint8Array.from(zip).buffer]));
+    expect(mock.merge).toHaveBeenCalledWith(expect.objectContaining({ reminders: [expect.objectContaining(reminder)] }));
+  });
   it.each([1, 3, 5])('匯入少 %i 個欄位的舊版能源備份', async removed => {
     const mock = mockRepo();
     const repo = mock as unknown as Repository;

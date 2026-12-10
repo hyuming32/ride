@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { readCsv, writeCsv } from '../core/csv';
 import { mergeRows } from '../core/merge';
 import { taipei } from '../core/time';
-import type { Bundle, Photo, Row, TableName, Vehicle } from './model';
+import { SHARED, type Bundle, type Photo, type Row, type TableName, type Vehicle } from './model';
 import type { Repository } from './repo';
 
 type CellType = 'text' | 'number' | 'bool' | 'json' | 'nullable';
@@ -51,6 +51,8 @@ export const columns = {
   dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日']],
   expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註'],
     ['title', '項目名稱'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月']],
+  reminders: [...common, ['title', '標題'], ['on', '日期'], ['leadDays', '提前天數', 'number'], ['note', '備註'],
+    ['yearly', '每年重複', 'bool'], ['doneThrough', '完成至']],
   settings: [
     ...common, ['advanced', '進階保養', 'bool'], ['colors', '方塊顏色', 'json'], ['palette', '色票', 'json'],
     ['include', '成本選項', 'json'], ['learning', '辨識學習', 'bool'], ['reminders', '提醒開關', 'bool'],
@@ -69,7 +71,7 @@ export const columns = {
 export const files = {
   vehicles: 'vehicle.csv', energy_logs: 'energy.csv', services: 'services.csv',
   adv_checks: 'adv_checks.csv', notes: 'notes.csv', dues: 'dues.csv',
-  expenses: 'expenses.csv', settings: 'settings.csv', photos: 'photos.csv',
+  expenses: 'expenses.csv', settings: 'settings.csv', photos: 'photos.csv', reminders: 'reminders.csv',
 } as const;
 
 export function encodeRow(row: Row | undefined, fields: readonly Column[]): string[] {
@@ -134,7 +136,7 @@ export const sampleJsonl = (rows: Bundle['ocr_samples']) => (rows ?? []).map(row
 export async function vehicleBundle(repo: Repository, vehicleId: string): Promise<Bundle> {
   const keys = [...Object.keys(columns)] as TableName[];
   return Object.fromEntries(await Promise.all(keys.map(async key =>
-    [key, await repo.list(key, vehicleId, true)])));
+    [key, await repo.list(key, key === 'reminders' ? SHARED : vehicleId, true)])));
 }
 
 function safePhoto(path: string) {
@@ -196,7 +198,8 @@ function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bund
   const data = result as Bundle;
   const vehicles = data.vehicles ?? [];
   const vehicleId = vehicles[0]?.id;
-  if (!vehicleId || vehicles.length !== 1 || Object.values(result).some(rows => rows.some(row => row.vehicleId !== vehicleId))) {
+  if (!vehicleId || vehicles.length !== 1 || Object.entries(result).some(([name, rows]) => rows.some(row =>
+    row.vehicleId !== (name === 'reminders' ? SHARED : vehicleId)))) {
     throw new Error('備份資料夾須包含同一台車的紀錄');
   }
   data.photos = (data.photos ?? []).flatMap(photo => {
@@ -215,7 +218,7 @@ export function reviveBundle(bundle: Bundle, localVehicle: Vehicle | undefined, 
   const latest = Math.max(Date.parse(localVehicle.deletedAt), Date.parse(localVehicle.updatedAt));
   const updatedAt = Date.parse(at) > latest ? at : taipei(new Date(latest + 1));
   return Object.fromEntries((Object.keys(bundle) as TableName[]).map(name => [
-    name, bundle[name]?.map(row => ({ ...row, updatedAt, syncState: 'dirty' })),
+    name, name === 'reminders' ? bundle[name] : bundle[name]?.map(row => ({ ...row, updatedAt, syncState: 'dirty' })),
   ]));
 }
 
