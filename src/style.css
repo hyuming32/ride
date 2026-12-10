@@ -598,3 +598,7 @@ main:has(.fuel-entry) {
 .expense-row .expense-spread { display: block; margin-top: 2px; color: #1e3a8a; }
 .spread-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .spread-presets button { flex: 1 0 auto; min-width: 64px; padding: 6px 8px; }
+.car-value .car-value-latest { padding: 6px 0; border-top: 1px solid #e5e7eb; }
+.car-value .car-value-latest small { display: block; color: #6b7280; }
+.car-value .expense-row { margin-top: 6px; }
+.car-value .expense-row small { display: block; color: #6b7280; }

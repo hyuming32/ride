@@ -37,6 +37,16 @@ export interface Vehicle extends Row {
   recallNote?: string;
   meterResetAt?: string;
   meterResetKm?: number;
+  purchasePrice?: number;
+  valuations?: Valuation[];
+}
+export const valuationSources = { insurance: '保險重置價值扣除折舊', market: '自查中古車價' } as const;
+export interface Valuation {
+  id: string;
+  at: string;
+  amount: number;
+  source: keyof typeof valuationSources;
+  note?: string;
 }
 export const chargeModes = { dc: '快充', ac: '慢充', home: '家用充電', swap: '換電月租' } as const;
 export interface EnergyLog extends Row {

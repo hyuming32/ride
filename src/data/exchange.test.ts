@@ -47,6 +47,17 @@ describe('停車費攤提欄位', () => {
   });
 });
 
+describe('車價估值欄位', () => {
+  it('試算表保留購車價格與估值，舊試算表缺欄位也能讀', () => {
+    const vehicle = { ...records.vehicles![0], purchasePrice: 960000, valuations: [{ id: 'x', at: '2026-12-01', amount: 672000, source: 'insurance' as const }] };
+    const sheet = toSheets('v', '車輛', { ...records, vehicles: [vehicle] });
+    expect(fromSheets(sheet).vehicles?.[0]).toMatchObject({ purchasePrice: 960000, valuations: vehicle.valuations });
+    const tab = sheet.tabs.find(item => item.title === 'vehicles')!;
+    tab.values = tab.values.map(cells => cells.slice(0, -2));
+    expect(fromSheets(sheet).vehicles?.[0]).not.toHaveProperty('purchasePrice');
+  });
+});
+
 describe('每車備份與 Sheets', () => {
   it('ZIP 保留 CSV BOM、明細、軟刪除及圖檔', async () => {
     const mock = mockRepo();

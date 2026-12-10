@@ -35,7 +35,7 @@ export function toSheets(vehicleId: string, name: string, data: Bundle): SheetVe
 }
 
 // Columns added later; older sheets end before them.
-const laterKeys = new Set(['listPrice', 'title', 'months', 'startMonth']);
+const laterKeys = new Set(['listPrice', 'purchasePrice', 'valuations', 'title', 'months', 'startMonth']);
 
 export function fromSheets(sheet: SheetVehicle): Bundle {
   return Object.fromEntries(sheet.tabs.filter(tab => sheetNames.includes(tab.title)).map(tab => {

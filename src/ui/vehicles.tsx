@@ -76,6 +76,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
       odometer: number(data, 'odometer') ?? 0, displacementCc: powertrain !== 'ev' ? number(data, 'cc') : undefined,
       manufactureMonth: value(data, 'month') || undefined, firstRegisteredOn: value(data, 'registered') || undefined,
       purchasedOn: value(data, 'purchased') || existing?.purchasedOn,
+      purchasePrice: number(data, 'purchasePrice'), valuations: existing?.valuations,
       defaultFuel: powertrain !== 'ev' ? value(data, 'fuel') : undefined,
       tankLiters: powertrain !== 'ev' ? number(data, 'tank') : undefined,
       batteryKwh: powertrain !== 'gas' ? number(data, 'battery') : undefined,
@@ -103,6 +104,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
         <Text label="出廠年月" name="month" type="month" initial={existing?.manufactureMonth} />
         <Text label="初領牌日" name="registered" type="date" initial={existing?.firstRegisteredOn} />
         <Text label="購車日" name="purchased" type="date" initial={existing?.purchasedOn} />
+        <Text label="購車價格（元，用來算車價攤提）" name="purchasePrice" type="number" initial={existing?.purchasePrice} />
       </Card>
       {existing && <Card><h2>車輛規格</h2>
         {powertrain !== 'ev' && <><Select label="預設油品" name="fuel" options={fuels} initial={existing.defaultFuel || '95'} />

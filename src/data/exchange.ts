@@ -31,6 +31,7 @@ export const columns = {
     ['warrantyEndsOn', '整車保固到期日'], ['warrantyEndsKm', '整車保固到期里程', 'number'],
     ['batteryWarrantyEndsOn', '電池保固到期日'], ['batteryWarrantyEndsKm', '電池保固到期里程', 'number'],
     ['recallNote', '召回備註'], ['meterResetAt', '儀表基準時間'], ['meterResetKm', '儀表基準里程', 'number'],
+    ['purchasePrice', '購車價格', 'number'], ['valuations', '車價估值', 'json'],
   ],
   energy_logs: [
     ...common, ['at', '補給時間'], ['odometer', '總里程', 'number'], ['amount', '總金額', 'number'],
@@ -155,7 +156,7 @@ export async function exportZip(repo: Repository, vehicleId: string) {
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { energy_logs: 5, expenses: 3 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3 };
 
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};
