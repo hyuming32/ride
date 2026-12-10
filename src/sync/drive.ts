@@ -13,7 +13,7 @@ const ROOT = 'RideWell';
 /** 試算表檔名：每類紀錄一份，放在車輛資料夾裡 */
 export const sheetTitles: Record<keyof typeof files, string> = {
   vehicles: '車輛資料', energy_logs: '能源補給', services: '保養維修', adv_checks: '進階保養',
-  notes: '車況筆記', dues: '驗車稅金保險', expenses: '其他支出', settings: '設定', photos: '照片索引',
+  notes: '車況筆記', dues: '驗車稅金保險', expenses: '其他支出', settings: '設定', photos: '照片索引', reminders: '自訂提醒',
 };
 
 interface TokenResponse { access_token?: string; expires_in?: number; error?: string }

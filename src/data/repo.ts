@@ -5,7 +5,7 @@ import { defaultColors, type Bundle, type EnergyLog, type Row, type Settings, ty
 
 export const tableNames = [
   'vehicles', 'energy_logs', 'services', 'adv_checks', 'adv_items', 'notes',
-  'note_entries', 'dues', 'expenses', 'ocr_samples', 'settings', 'photos',
+  'note_entries', 'dues', 'expenses', 'ocr_samples', 'settings', 'photos', 'reminders',
 ] as const satisfies readonly TableName[];
 
 export interface Repository {
@@ -25,7 +25,8 @@ class DexieRepository implements Repository {
   private readonly channel = typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('ride-changes');
 
   constructor() {
-    this.db.version(1).stores(Object.fromEntries(tableNames.map(name => [name, 'id, vehicleId'])));
+    this.db.version(1).stores(Object.fromEntries(tableNames.filter(name => name !== 'reminders').map(name => [name, 'id, vehicleId'])));
+    this.db.version(2).stores({ reminders: 'id, vehicleId' });
     this.channel?.addEventListener('message', () => this.notify(false));
   }
 

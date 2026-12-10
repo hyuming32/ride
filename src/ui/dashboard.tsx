@@ -5,9 +5,11 @@ import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
 import { chronological, distance, energyStats, nextFuel } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
 import { addMonths, DAY, taipei, today } from '../core/time';
-import { dueTypes, expenseTypes, type Due, type Expense } from '../data/model';
+import { describeDays, occurrences, upcoming } from '../core/reminders';
+import { dueTypes, expenseTypes, type Due, type Expense, type Reminder } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide, type RideContext } from './context';
+import { shortDate } from './reminders';
 import { Card, Field, Form, Header, Icon, money, num, number, Page, Segments, Select, showAt, Text, Toggle, value } from './shared';
 
 function calendarEvents({ vehicle, data }: RideContext) {
@@ -22,6 +24,14 @@ function calendarEvents({ vehicle, data }: RideContext) {
     ...data.note_entries.filter(row => data.notes.some(note => note.id === row.noteId)).map(row =>
       ({ id: row.id, at: row.at, category: '筆記追蹤', title: row.content })),
   ]).reverse();
+}
+
+function reminderEvents(reminders: readonly Reminder[], month: string) {
+  const last = addMonths(month + '-01', 1);
+  return reminders.flatMap(reminder => occurrences(reminder, month + '-01', last).filter(date => date < last).map(date => ({
+    id: reminder.id + date, at: date, reminderId: reminder.id, done: date <= (reminder.doneThrough ?? ''),
+    category: date <= (reminder.doneThrough ?? '') ? '提醒・已完成' : '提醒', title: reminder.title + (reminder.note ? '・' + reminder.note : ''),
+  })));
 }
 
 function outstanding(ride: RideContext) {
@@ -56,7 +66,8 @@ export function Dashboard() {
   const pending = outstanding(ride);
   const next = pending.find(row => row.dueOn >= today()) ?? pending.at(-1);
   const soon = pending.filter(row => Date.parse(row.dueOn) - Date.parse(today()) <= Math.max(0, ...settings.reminderDays) * DAY);
-  const events = calendarEvents(ride).filter(row => row.at.startsWith(month));
+  const events = [...calendarEvents(ride).filter(row => row.at.startsWith(month)), ...reminderEvents(data.reminders, month)];
+  const custom = upcoming(data.reminders, today()).filter(item => item.active);
   const cost = costs(data, settings.include, Number(now.slice(0, 4)));
   const energyTitle = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'gas' ? '加油' : '加油／充電';
   const recentChargeDates = chronological(data.energy_logs.filter(row => row.kind === 'charge' && row.chargeMode !== 'swap')).slice(-2);
@@ -98,7 +109,12 @@ export function Dashboard() {
         <Icon name={tile.icon} /><div><h2>{tile.title}</h2><small>{tile.label}</small><strong>{tile.detail}</strong></div>
       </Link>)}</div>
       {settings.reminders && <Card className="reminders"><h2>重要提醒</h2>
-        {reminders.length ? <ul>{reminders.map(text => <li key={text}>{text}</li>)}</ul> : <p>目前沒有重要提醒</p>}
+        {reminders.length || custom.length ? <ul>
+          {custom.map(({ reminder, date, daysLeft }) => <li key={reminder.id}>
+            <Link to={root + '/reminders?edit=' + reminder.id}>{reminder.title}・{shortDate(date)}（{describeDays(daysLeft)}）</Link></li>)}
+          {reminders.map(text => <li key={text}>{text}</li>)}
+        </ul> : <p>目前沒有重要提醒</p>}
+        <div className="pair"><Link className="button" to={root + '/reminders?new'}>＋ 新增提醒</Link><Link className="button" to={root + '/reminders'}>全部提醒 ›</Link></div>
       </Card>}
     </main>
   </>;
@@ -250,15 +266,17 @@ export function Calendar() {
   const initial = today().slice(0, 7);
   const [month, setMonth] = useState(initial);
   const [day, setDay] = useState('');
-  const [view, setView] = useState<'timeline' | 'calendar'>('timeline');
+  const [view, setView] = useState<'timeline' | 'calendar'>('calendar');
   const first = month + '-01';
   const offset = new Date(first + 'T00:00:00Z').getUTCDay();
   const days = Math.round((Date.parse(addMonths(first, 1)) - Date.parse(first)) / DAY);
-  const events = calendarEvents(ride).filter(row => row.at.startsWith(month));
+  const records = calendarEvents(ride).filter(row => row.at.startsWith(month));
+  const marks = reminderEvents(ride.data.reminders, month);
+  const events = chronological<{ id: string; at: string; category: string; title: string; reminderId?: string; done?: boolean }>([...records, ...marks]).reverse();
   const shown = events.filter(row => !day || row.at.startsWith(day));
   function shift(count: number) { setMonth(addMonths(first, count).slice(0, 7)); setDay(''); }
   return <Page title="車輛月曆" back={ride.root}>
-    <Segments options={{ timeline: '大事紀', calendar: '月曆' }} current={view} change={next => { setView(next); setDay(''); }} />
+    <Segments options={{ calendar: '月曆', timeline: '大事紀' }} current={view} change={next => { setView(next); setDay(''); }} />
     <Card>
       <div className="between"><button aria-label="上個月" onClick={() => shift(-1)}>‹</button>
         <strong>{month.replace('-', ' 年 ')} 月</strong><button aria-label="下個月" onClick={() => shift(1)}>›</button></div>
@@ -267,13 +285,23 @@ export function Calendar() {
         {Array.from({ length: offset }, (_, i) => <span key={'blank-' + i} />)}
         {Array.from({ length: days }, (_, i) => {
           const date = month + '-' + String(i + 1).padStart(2, '0');
-          const count = events.filter(row => row.at.startsWith(date)).length;
-          return <button key={date} className={day === date ? 'selected' : ''} aria-pressed={day === date}
-            aria-label={date + '，' + count + ' 件記事'} onClick={() => setDay(day === date ? '' : date)}>{i + 1}{count > 0 && <span aria-hidden="true">•</span>}</button>;
+          const count = records.filter(row => row.at.startsWith(date)).length;
+          const pending = marks.filter(row => row.at === date && !row.done).length;
+          const finished = marks.filter(row => row.at === date && row.done).length;
+          return <button key={date} className={[day === date ? 'selected' : '', date === today() ? 'today' : ''].join(' ')} aria-pressed={day === date}
+            aria-label={date + '，' + count + ' 件記事' + (pending + finished ? '，' + (pending + finished) + ' 則提醒' : '')} onClick={() => setDay(day === date ? '' : date)}>{i + 1}
+            {(count > 0 || pending + finished > 0) && <span className="dots" aria-hidden="true">
+              {pending > 0 && <i className="dot-reminder" />}{finished > 0 && <i className="dot-done" />}{count > 0 && <i className="dot-record" />}</span>}</button>;
         })}
       </div>}
+      {view === 'calendar' && <small className="calendar-legend"><i className="dot-reminder" />提醒　<i className="dot-done" />已完成　<i className="dot-record" />紀錄</small>}
     </Card>
+    <Link className="button primary" to={ride.root + '/reminders?new&date=' + (day || (month === initial ? today() : first))}>
+      ＋ {day ? shortDate(day) + ' ' : ''}新增提醒</Link>
     {!shown.length && <Card>{day ? '這天沒有記事' : '這個月沒有記事'}</Card>}
-    {shown.map(event => <Card key={event.id}><small>{showAt(event.at)}・{event.category}</small><strong>{event.title}</strong></Card>)}
+    {shown.map(event => event.reminderId
+      ? <Link key={event.id} className={'card calendar-reminder' + (event.done ? ' done' : '')} to={ride.root + '/reminders?edit=' + event.reminderId}>
+        <small>{event.at}・{event.category}</small><strong>{event.title}</strong></Link>
+      : <Card key={event.id}><small>{showAt(event.at)}・{event.category}</small><strong>{event.title}</strong></Card>)}
   </Page>;
 }

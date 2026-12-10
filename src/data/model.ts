@@ -116,6 +116,16 @@ export interface Expense extends Row {
   at: string;
   note: string;
 }
+/** 自訂提醒是全部車輛共用的，vehicleId 固定為 SHARED */
+export const SHARED = 'shared';
+export interface Reminder extends Row {
+  title: string;
+  on: string;
+  leadDays: number;
+  note: string;
+  yearly: boolean;
+  doneThrough?: string;
+}
 export interface OcrBlock {
   text: string;
   box?: { x: number; y: number; width: number; height: number };
@@ -160,6 +170,7 @@ export interface Tables {
   note_entries: NoteEntry;
   dues: Due;
   expenses: Expense;
+  reminders: Reminder;
   ocr_samples: OcrSample;
   settings: Settings;
   photos: Photo;

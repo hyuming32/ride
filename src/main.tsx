@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { automaticSwap } from './core/energy';
 import { addMonths, recordTime, today } from './core/time';
-import type { Settings, Tables, Vehicle } from './data/model';
+import { SHARED, type Reminder, type Settings, type Tables, type Vehicle } from './data/model';
 import { defaultSettings, newRow, repo, tableNames, touch } from './data/repo';
 import { Calendar, Cost, Dashboard, Dues } from './ui/dashboard';
 import { Context, mileageRecords, type Dataset } from './ui/context';
 import { EnergyRoutes } from './ui/energy';
 import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, Trip } from './ui/maintenance';
+import { registerWorker, useReminderNotifications } from './ui/notify';
+import { Reminders } from './ui/reminders';
 import { SettingsPage } from './ui/settings';
 import { Page } from './ui/shared';
 import { VehicleEditor, Vehicles, VehicleSettings } from './ui/vehicles';
@@ -40,23 +42,27 @@ function Loading({ error }: { error?: boolean }) {
   return <Page title="RideWell"><p role={error ? 'alert' : 'status'}>{error ? '無法讀取本機資料，請重新載入。' : '讀取本機資料…'}</p></Page>;
 }
 
+const noReminders: Reminder[] = [];
+
 function RoutesApp() {
   const result = useLoaded('vehicles', async () => {
-    const [vehicles, photos, energy, services, checks, notes] = await Promise.all([
+    const [vehicles, photos, energy, services, checks, notes, reminders] = await Promise.all([
       repo.list('vehicles'), repo.list('photos'), repo.list('energy_logs'), repo.list('services'), repo.list('adv_checks'), repo.list('notes'),
+      repo.list('reminders', SHARED),
     ]);
     const cards = vehicles.map(vehicle => {
       const rows = [...energy.filter(row => !row.odometerMissing && !automaticSwap(row)), ...services, ...checks, ...notes].filter(row => row.vehicleId === vehicle.id && (!vehicle.meterResetAt || row.at >= vehicle.meterResetAt));
       const recent = rows.sort((a, b) => recordTime(b.at) - recordTime(a.at))[0];
       return { ...vehicle, odometer: recent?.odometer ?? vehicle.meterResetKm ?? vehicle.odometer };
     });
-    return { vehicles: cards, photos };
+    return { vehicles: cards, photos, reminders };
   });
   const value = result?.value;
+  useReminderNotifications(value?.reminders ?? noReminders);
   if (!value) return <Loading error={result?.error} />;
   return <Routes>
     <Route path="/" element={value.vehicles.length === 1 ? <Navigate replace to={'/v/' + value.vehicles[0].id} /> : <Navigate replace to="/vehicles" />} />
-    <Route path="/vehicles" element={<Vehicles {...value} />} />
+    <Route path="/vehicles" element={<Vehicles vehicles={value.vehicles} photos={value.photos} />} />
     <Route path="/vehicles/new" element={<VehicleEditor back="/vehicles" />} />
     <Route path="/v/:vehicleId/*" element={<OpenVehicle />} />
     <Route path="*" element={<Navigate replace to="/" />} />
@@ -66,7 +72,7 @@ function RoutesApp() {
 function OpenVehicle() {
   const { vehicleId = '' } = useParams();
   const result = useLoaded(vehicleId, async () =>
-    Object.fromEntries(await Promise.all(tableNames.map(async table => [table, await repo.list(table, vehicleId)]))) as Dataset);
+    Object.fromEntries(await Promise.all(tableNames.map(async table => [table, await repo.list(table, table === 'reminders' ? SHARED : vehicleId)]))) as Dataset);
   const data = result?.value;
   const vehicle = data?.vehicles.find(row => row.id === vehicleId);
   if (!data) return <Loading error={result?.error} />;
@@ -115,6 +121,7 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
       <Route path="dues" element={<Dues />} />
       <Route path="cost" element={<Cost />} />
       <Route path="calendar" element={<Calendar />} />
+      <Route path="reminders" element={<Reminders />} />
       <Route path="settings" element={<SettingsPage />} />
       <Route path="settings/vehicle" element={<VehicleSettings />} />
       <Route path="*" element={<Navigate to={root} replace />} />
@@ -122,4 +129,5 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
   </Context.Provider>;
 }
 
+registerWorker();
 createRoot(document.getElementById('root')!).render(<HashRouter><RoutesApp /></HashRouter>);
