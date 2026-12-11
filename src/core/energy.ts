@@ -69,7 +69,7 @@ export function energyStats(logs: readonly EnergyLog[]) {
 export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange) {
   const rows = chronological(logs.filter(row => !row.deletedAt));
   const selected = rows.filter(row => inPeriod(row.at, range));
-  const anchors = new Map<EnergyLog, EnergyLog | undefined>();
+  const anchors = new Map<EnergyLog, Anchor>();
   const starts = range.years?.filter(year => !range.years?.includes(year - 1))
     .map(year => year + '-01-01') ?? (range.start ? [range.start] : []);
   for (const [index, start] of starts.entries()) {
@@ -82,60 +82,96 @@ export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRang
     const anchorIndex = anchor ? before.indexOf(anchor) : -1;
     const reset = anchor && before.slice(anchorIndex + 1).some((row, index) =>
       row.odometer < before[anchorIndex + index].odometer);
-    anchors.set(first, reset ? undefined : anchor);
+    // 期初前最後一次加滿之後、期初之前的未加滿補油，也要算進跨期間那一段的公升數。
+    const carried = reset || !anchor ? [] : rows.filter(row => row.kind === 'fuel' && !automaticSwap(row) &&
+      recordTime(row.at) > recordTime(anchor.at) && recordTime(row.at) < timestamp);
+    anchors.set(first, {
+      row: reset ? undefined : anchor,
+      liters: carried.reduce((sum, row) => sum + (row.liters ?? 0), 0),
+      missingLiters: carried.some(row => !row.liters),
+    });
   }
   return summarizeEnergy(selected, anchors);
 }
 
-function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, EnergyLog | undefined>()) {
+type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boolean };
+
+/** 一段「上次加滿 → 這次加滿」：里程差 ÷ 這段期間加進去的全部公升數（含中途未加滿的補油）。 */
+export type FullSegment = { from: EnergyLog; to: EnergyLog; km: number; liters: number; kmPerLiter: number; days: number };
+
+function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>()) {
   const rows = chronological(logs.filter(row => !row.deletedAt));
   let anchor: EnergyLog | undefined;
   let liters = 0;
   let missingLiters = false;
-  let fuelDistance = 0;
-  let fuelLiters = 0;
   let chargeDistance = 0;
   let chargeKwh = 0;
+  let pendingKwh = 0;
   let lastCharge: EnergyLog | undefined;
   let lastRow: EnergyLog | undefined;
-  const fullIntervals: number[] = [];
+  const segments: FullSegment[] = [];
   for (const record of rows) {
     if (anchors.has(record)) {
-      anchor = anchors.get(record);
+      const start = anchors.get(record);
+      anchor = start?.row;
       lastRow = anchor;
       lastCharge = undefined;
-      liters = 0;
-      missingLiters = false;
+      pendingKwh = 0;
+      liters = start?.liters ?? 0;
+      missingLiters = start?.missingLiters ?? false;
     }
-    if (automaticSwap(record) || record.odometerMissing) continue;
+    if (automaticSwap(record)) continue;
+    if (record.odometerMissing) {
+      // 沒填里程不能當加滿起訖點，但油／電確實加進去了，要算進這一段。
+      if (record.kind === 'fuel') {
+        liters += record.liters ?? 0;
+        if (!record.liters) missingLiters = true;
+      } else if (record.chargeMode === 'swap' || !record.kwh) {
+        lastCharge = undefined;
+      } else {
+        pendingKwh += record.kwh;
+      }
+      continue;
+    }
     if (lastRow && record.odometer < lastRow.odometer) {
       anchor = undefined;
       lastCharge = undefined;
+      pendingKwh = 0;
       liters = 0;
       missingLiters = false;
     }
     lastRow = record;
     if (record.kind === 'charge') {
-      if (record.chargeMode === 'swap' || !record.kwh) continue;
+      if (record.chargeMode === 'swap' || !record.kwh) {
+        // 換電或缺度數時無法得知補了多少電，這段不算電耗，從下一次充電重新起算。
+        lastCharge = undefined;
+        pendingKwh = 0;
+        continue;
+      }
       if (lastCharge && record.odometer > lastCharge.odometer) {
         chargeDistance += record.odometer - lastCharge.odometer;
-        chargeKwh += record.kwh;
+        chargeKwh += pendingKwh + record.kwh;
       }
       lastCharge = record;
+      pendingKwh = 0;
       continue;
     }
     liters += record.liters ?? 0;
     if (!record.liters) missingLiters = true;
+    // 未加滿：只把公升數累積到這一段，自己不算油耗。
     if (!record.full) continue;
     if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0) {
-      fuelDistance += record.odometer - anchor.odometer;
-      fuelLiters += liters;
-      fullIntervals.push((recordTime(record.at) - recordTime(anchor.at)) / DAY);
+      const km = record.odometer - anchor.odometer;
+      segments.push({
+        from: anchor, to: record, km, liters, kmPerLiter: km / liters,
+        days: (recordTime(record.at) - recordTime(anchor.at)) / DAY,
+      });
     }
     anchor = record;
     liters = 0;
     missingLiters = false;
   }
+  const fullIntervals = segments.map(segment => segment.days);
   let km = 0;
   const cost = rows.reduce((sum, row) => sum + row.amount, 0);
   let baseline: EnergyLog | undefined;
@@ -143,7 +179,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
   let intervalCost = 0;
   for (const row of rows) {
     if (anchors.has(row)) {
-      baseline = anchors.get(row);
+      baseline = anchors.get(row)?.row;
       pendingCost = 0;
     }
     if (baseline) pendingCost += row.amount;
@@ -158,7 +194,9 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
     const values = rows.flatMap(row => !row.odometerMissing && row.kind === kind && row.dashEfficiency !== undefined ? [row.dashEfficiency] : []);
     return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
   };
-  const kmPerLiter = fuelLiters ? fuelDistance / fuelLiters : undefined;
+  // 每段加滿到加滿各得一個油耗，平均油耗取這些數字的平均值。
+  const kmPerLiter = segments.length
+    ? segments.reduce((sum, segment) => sum + segment.kmPerLiter, 0) / segments.length : undefined;
   const kmPerKwh = chargeKwh ? chargeDistance / chargeKwh : undefined;
   const dashKmPerLiter = dashAverage('fuel');
   const dashKmPerKwh = dashAverage('charge');
@@ -171,7 +209,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
     dashDiffPercent: dashDiffPercent ?? dashChargeDiffPercent,
     dashFuelDiffPercent: dashDiffPercent, dashChargeDiffPercent,
     perKm: km ? intervalCost / km : undefined,
-    fullIntervals,
+    fullIntervals, fuelSegments: segments,
   };
 }
 
