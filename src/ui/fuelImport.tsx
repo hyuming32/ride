@@ -4,26 +4,31 @@ import type { DuplicateChoice } from '../core/importTable';
 import type { EnergyLog, Vehicle } from '../data/model';
 import { repo } from '../data/repo';
 import { useRide } from './context';
-import { importNumber, ImportPage } from './importPage';
+import { importNumber, importOptionalNumber, importYesNo, ImportPage, type ImportColumn } from './importPage';
 
 const config = {
   label: '加油紀錄',
   templateName: '加油',
   section: 'energy',
   destination: 'history',
-  help: '公升數、單價、金額填兩個即可。是否加滿留空會視為加滿。',
+  help: '公升數、單價、金額填兩個即可。新紀錄的是否加滿留空會視為加滿。時間可填 0830 或 8:30。',
   duplicateKey: '同一天、同里程',
   template: fuelTemplate,
-  headings: ['公升', '單價', '金額', '加滿'],
   eligible: (vehicle: Vehicle) => vehicle.powertrain !== 'ev',
   load: (id: string) => repo.list('energy_logs', id),
   build: buildImportRows,
-  cells: (row: FuelImportRow) => [
-    importNumber(row.liters, row.calculated === 'liters'),
-    importNumber(row.unitPrice, row.calculated === 'unitPrice'),
-    importNumber(row.amount, row.calculated === 'amount'),
-    row.full === undefined ? '—' : row.full ? '是' : '否',
-  ],
+  columns: [
+    { label: '公升數', required: true, cell: row => importNumber(row.liters, row.calculated === 'liters') },
+    { label: '單價', required: true, cell: row => importNumber(row.unitPrice, row.calculated === 'unitPrice') },
+    { label: '金額', required: true, cell: row => importNumber(row.amount, row.calculated === 'amount') },
+    { label: '油品', cell: row => row.fuel === 'diesel' ? '柴油' : row.fuel },
+    { label: '是否加滿', cell: row => importYesNo(row.full) },
+    { label: '地點', cell: row => row.place },
+    { label: '中油牌價', cell: row => importOptionalNumber(row.listPrice) },
+    { label: '加油機金額', cell: row => importOptionalNumber(row.pumpAmount) },
+    { label: '車上顯示油耗', cell: row => importOptionalNumber(row.dashEfficiency) },
+    { label: '備註', cell: row => row.note },
+  ] satisfies ImportColumn<FuelImportRow>[],
   convert: (rows: FuelImportRow[], existing: EnergyLog[], vehicle: Vehicle, duplicates: DuplicateChoice) => {
     const result = toEnergyLogs(rows, { vehicle, existing, fuel: importFuelGrade(existing, vehicle), duplicates });
     return { ...result, bundle: { energy_logs: result.logs, photos: [], ocr_samples: [] } };

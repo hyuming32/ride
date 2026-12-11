@@ -2,12 +2,26 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { useNavigate } from 'react-router-dom';
 import { writeCsv } from '../core/csv';
 import { readImportFile, xlsxMime, type DuplicateChoice, type ImportRow, type ImportTable } from '../core/importTable';
+import { today } from '../core/time';
 import { writeXlsx } from '../core/xlsx';
 import { download } from '../data/exchange';
 import type { Bundle, Vehicle } from '../data/model';
 import { repo } from '../data/repo';
 import { useRide } from './context';
 import { Card, Field, num, Page } from './shared';
+
+export type ImportColumn<P> = {
+  label: string;
+  cell: (row: P) => ReactNode;
+  required?: boolean;
+  heading?: string;
+};
+
+export const importYesNo = (value: boolean | undefined) =>
+  value === undefined ? undefined : value ? '是' : '否';
+
+export const importOptionalNumber = (value: number | undefined, calculated = false) =>
+  value === undefined ? undefined : importNumber(value, calculated);
 
 interface ImportConfig<R, P extends ImportRow> {
   label: string;
@@ -17,11 +31,10 @@ interface ImportConfig<R, P extends ImportRow> {
   help: string;
   duplicateKey: string;
   template: ImportTable;
-  headings: readonly string[];
+  columns: readonly ImportColumn<P>[];
   eligible?: (vehicle: Vehicle) => boolean;
   load: (id: string) => Promise<R[]>;
-  build: (table: ImportTable, existing: R[], vehicle: Vehicle) => P[];
-  cells: (row: P) => ReactNode[];
+  build: (table: ImportTable, existing: R[], vehicle: Vehicle, defaultYear: number) => P[];
   convert: (rows: P[], existing: R[], vehicle: Vehicle, choice: DuplicateChoice) =>
     { bundle: Bundle; added: number; overwritten: number; skipped: number };
 }
@@ -42,6 +55,8 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
   const { vehicle: current, root } = useRide();
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState<Vehicle[]>();
+  const thisYear = Number(today().slice(0, 4));
+  const [defaultYear, setDefaultYear] = useState(thisYear);
   const [id, setId] = useState(current.id);
   const [table, setTable] = useState<ImportTable>();
   const [name, setName] = useState('');
@@ -76,12 +91,20 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
     return () => { active = false; };
   }, [config, vehicle]);
 
-  const rows = useMemo(() => table && vehicle && records ? config.build(table, records, vehicle) : [],
-    [config, table, vehicle, records]);
+  const rows = useMemo(() => table && vehicle && records ? config.build(table, records, vehicle, defaultYear) : [],
+    [config, table, vehicle, records, defaultYear]);
+  const columns: readonly ImportColumn<P>[] = [
+    { label: '年度', cell: row => row.year },
+    { label: '時間', cell: row => row.time },
+    ...config.columns,
+  ];
+  const preview = columns.map(column => ({ ...column, cells: rows.map(row => column.cell(row) ?? row.entered?.[column.heading ?? column.label]) }))
+    .filter(column => column.required || column.cells.some(cell => cell !== undefined));
   const valid = rows.filter(row => !row.errors.length);
   const duplicates = valid.filter(row => row.duplicateOf !== undefined).length;
+  const overwriteBlocked = choice === 'overwrite' ? valid.filter(row => row.overwriteErrors?.length).length : 0;
   const needsChoice = duplicates > 0 && !choice;
-  const count = valid.length - (choice === 'skip' ? duplicates : 0);
+  const count = valid.length - (choice === 'skip' ? duplicates : overwriteBlocked);
   const busy = saving || reading;
 
   function template(format: 'csv' | 'xlsx') {
@@ -89,7 +112,7 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
     if (format === 'csv') {
       download(file, writeCsv(config.template.map(row => row.map(String))), 'text/csv;charset=utf-8');
     } else {
-      const bytes = writeXlsx(config.template, { colWidths: [15, 12, 18, 12, 14, 19, 19], sheetName: config.label });
+      const bytes = writeXlsx(config.template, { colWidths: config.template[0].map(heading => Math.max(12, String(heading).length * 2 + 4)), sheetName: config.label });
       download(file, Uint8Array.from(bytes).buffer, xlsxMime);
     }
   }
@@ -115,7 +138,8 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
 
   async function save() {
     if (!table || !vehicle || !count || needsChoice || busy || savingLock.current) return;
-    const overwrite = choice === 'overwrite' && duplicates ? '\n會覆蓋 ' + duplicates + ' 筆現有紀錄。' : '';
+    const overwriteCount = choice === 'overwrite' ? duplicates - overwriteBlocked : 0;
+    const overwrite = overwriteCount ? '\n會覆蓋 ' + overwriteCount + ' 筆現有紀錄。' : '';
     if (!window.confirm(`要把 ${count} 筆${config.label}匯入「${vehicle.name}」嗎？${overwrite}`)) return;
     savingLock.current = true;
     setSaving(true);
@@ -128,11 +152,10 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
         setSaveError('這台車輛已無法匯入，請重新選擇');
         return;
       }
-      const refreshed = config.build(table, latest, target);
-      const changed = refreshed.length !== rows.length || refreshed.some((row, index) =>
-        row.duplicateOf !== rows[index].duplicateOf || row.errors.length !== rows[index].errors.length ||
-        row.warnings.join('\n') !== rows[index].warnings.join('\n'));
+      const refreshed = config.build(table, latest, target, defaultYear);
+      const changed = JSON.stringify(refreshed) !== JSON.stringify(rows);
       if (changed) {
+        setVehicles(previous => previous?.map(row => row.id === id ? target : row));
         setSnapshot({ id, records: latest });
         setChoice(undefined);
         setSaveError('資料比對結果已更新，請重新確認預覽');
@@ -172,7 +195,7 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
         <button type="button" onClick={() => template('xlsx')}>下載 Excel 範本</button>
         <button type="button" onClick={() => template('csv')}>下載 CSV 範本</button>
       </div>
-      <small>日期可輸入 20240315 或民國 113/03/15。{config.help}</small>
+      <small>日期可輸入 20240315、民國 113/03/15 或月日 0315。只有月日時，優先使用檔案該列的年度。{config.help}</small>
     </Card>
     <Card>
       <Field label="匯入到車輛">
@@ -185,6 +208,17 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
           {!vehicle && <option value="" disabled>{vehicles ? '請選擇車輛' : '載入車輛中…'}</option>}
           {vehicles?.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>
+      </Field>
+      <Field label="年度">
+        <select value={defaultYear} disabled={busy} onChange={event => {
+          setDefaultYear(Number(event.target.value));
+          setChoice(undefined);
+          setSaveError('');
+        }}>
+          {Array.from({ length: 21 }, (_, index) => thisYear - index)
+            .map(year => <option key={year} value={year}>{year}</option>)}
+        </select>
+        <small>日期只有月日且該列未填年度時使用。</small>
       </Field>
       <label className="upload button fuel-import-upload">選擇檔案
         <input type="file" accept={'.xlsx,.csv,.txt,.xls,text/csv,text/plain,' + xlsxMime} disabled={busy || !vehicle}
@@ -201,13 +235,14 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
     {issue && <Card className="fuel-import-error"><div role="alert">{issue}</div></Card>}
     {!!rows.length && <>
       <Card>
-        <p>共 {rows.length} 列：可匯入 {valid.length} 筆、有問題 {rows.length - valid.length} 筆（不會匯入）、與現有紀錄重複 {duplicates} 筆</p>
+        <p>共 {rows.length} 列：可匯入 {valid.length - overwriteBlocked} 筆、有問題 {rows.length - valid.length + overwriteBlocked} 筆（不會匯入）、與現有紀錄重複 {duplicates} 筆</p>
         <div className="fuel-import-scroll" role="region" aria-label="匯入預覽" tabIndex={0}>
           <table className="fuel-import-table">
-            <thead><tr>{['列號', '日期', '里程', ...config.headings].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{rows.map(row => {
+            <thead><tr>{['列號', '日期', '里程', ...preview.map(column => column.label)].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{rows.map((row, index) => {
               const duplicate = row.duplicateOf !== undefined;
-              const tone = row.errors.length ? 'error' : duplicate ? 'duplicate' : row.warnings.length ? 'warning' : 'ready';
+              const errors = choice === 'overwrite' ? [...row.errors, ...(row.overwriteErrors ?? [])] : row.errors;
+              const tone = errors.length ? 'error' : duplicate ? 'duplicate' : row.warnings.length ? 'warning' : 'ready';
               const status = importStatuses[tone];
               return <Fragment key={row.line}>
                 <tr data-tone={tone}>
@@ -217,12 +252,12 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
                   </th>
                   <td>{row.date?.replaceAll('-', '/') ?? '—'}</td>
                   <td>{importNumber(row.odometer)}</td>
-                  {config.cells(row).map((cell, index) => <td key={index}>{cell}</td>)}
+                  {preview.map(column => <td key={column.label}>{column.cells[index] ?? '—'}</td>)}
                 </tr>
                 {tone !== 'ready' && <tr className="fuel-import-reason" data-tone={tone}>
-                  <td colSpan={3 + config.headings.length}>
+                  <td colSpan={3 + preview.length}>
                     <div className="fuel-import-reason-content">
-                      {row.errors.map(error => <div key={error} data-tone="error">{error}</div>)}
+                      {errors.map(error => <div key={error} data-tone="error">{error}</div>)}
                       {duplicate && <div data-tone="duplicate">已有紀錄</div>}
                       {row.warnings.map(warning => <div key={warning} data-tone="warning">{warning}</div>)}
                     </div>

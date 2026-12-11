@@ -2,22 +2,24 @@ import type { EnergyLog, Vehicle } from '../data/model';
 import { newRow, touch } from '../data/repo';
 import { lastFuelGrade } from './energy';
 import {
-  convertImportRows, dateAliases, exampleNote, importDataRows, importKey, importRow, matchImportRows, odometerAliases,
-  parseImportNumber, type DuplicateChoice, type ImportCell, type ImportRow, type ImportTable,
+  convertEnergyImportRows, dateAliases, exampleNote, importDataRows, importRow, matchEnergyImportRows, noteAliases,
+  odometerAliases, optionalPositive, parseFull, parseImportNumber, timeAliases, yearAliases,
+  type DuplicateChoice, type ImportCell, type ImportRow, type ImportTable,
 } from './importTable';
-import { recordTime, taipei } from './time';
 
-export { parseImportDate, parseImportNumber } from './importTable';
+export { parseFull, parseImportDate, parseImportNumber } from './importTable';
 
 const aliases = [
-  [...dateAliases, '加油日期'], odometerAliases, ['公升數', '公升', '油量', 'liters'],
-  ['單價', '每公升單價', 'price'], ['金額', '總金額', '實付金額', 'amount'], ['是否加滿', '加滿', 'full'],
+  [...dateAliases, '加油日期'], yearAliases, timeAliases, odometerAliases, ['公升數', '公升', '油量', 'liters'],
+  ['單價', '每公升單價', 'price'], ['金額', '總金額', '實付金額', 'amount'], ['油品', '油種', 'fuel'],
+  ['是否加滿', '加滿', 'full'], ['地點', '加油站', 'place'], ['中油牌價', '牌價', 'listPrice'],
+  ['加油機金額', 'pumpAmount'], ['車上顯示油耗', '儀表油耗', 'dashEfficiency'], noteAliases,
 ];
 
 export const fuelTemplate: ImportTable = [
-  ['日期', '里程', '公升數', '單價', '金額', '是否加滿', '備註'],
-  ['20240315', 35210, 30.5, 29.8, 909, '是', exampleNote],
-  ['20240402', 35620, '', 30.1, 1000, '否', exampleNote],
+  ['日期', '年度', '時間', '里程', '公升數', '單價', '金額', '油品', '是否加滿', '地點', '中油牌價', '加油機金額', '車上顯示油耗', '備註'],
+  ['20240315', '', '0830', 35210, 30.5, 29.8, 909, 95, '是', '中油 OO 站', '', '', '', exampleNote],
+  ['0402', 2024, '', 35620, '', 30.1, 1000, '', '否', '', '', '', '', exampleNote],
 ];
 
 export interface FuelImportRow extends ImportRow {
@@ -25,23 +27,38 @@ export interface FuelImportRow extends ImportRow {
   unitPrice: number | undefined;
   amount: number | undefined;
   full: boolean | undefined;
+  fuel?: string;
+  place?: string;
+  listPrice?: number;
+  pumpAmount?: number;
+  dashEfficiency?: number;
+  note?: string;
   calculated?: 'liters' | 'unitPrice' | 'amount';
 }
 
-export function parseFull(value: ImportCell): boolean | undefined {
-  const input = String(value).normalize('NFKC').trim().toLowerCase();
-  if (['', '是', 'y', 'yes', '1', 'true', 'v', '✓', '○', '加滿'].includes(input)) return true;
-  if (['否', 'n', 'no', '0', 'false', 'x', '未加滿'].includes(input)) return false;
+function parseFuel(value: ImportCell) {
+  switch (String(value).normalize('NFKC').trim().toLowerCase()) {
+    case '92': case '92無鉛': case '九二': return '92';
+    case '95': case '95無鉛': case '九五': return '95';
+    case '98': case '98無鉛': case '九八': return '98';
+    case '柴油': case '超級柴油': case 'diesel': return 'diesel';
+  }
 }
 
-export function buildImportRows(table: ImportTable, existing: readonly EnergyLog[], vehicle: Vehicle): FuelImportRow[] {
-  const rows = importDataRows(table, aliases, [0, 1]).map(({ line, cells }) => {
+export function buildImportRows(table: ImportTable, existing: readonly EnergyLog[], vehicle: Vehicle, defaultYear?: number): FuelImportRow[] {
+  const rows = importDataRows(table, aliases, [0, 3]).map(({ line, cells, entered }) => {
+    const [date, year, time, odometer, litersCell, price, amountCell, fuel, full, place, listPrice, pumpAmount, dashEfficiency, note] = cells;
     const row: FuelImportRow = {
-      ...importRow(line, cells[0], cells[1]),
-      liters: parseImportNumber(cells[2]), unitPrice: parseImportNumber(cells[3]),
-      amount: parseImportNumber(cells[4]), full: parseFull(cells[5]),
+      ...importRow(line, date, odometer, { year, time, defaultYear }), entered,
+      liters: parseImportNumber(litersCell), unitPrice: parseImportNumber(price),
+      amount: parseImportNumber(amountCell), full: String(full).trim() ? parseFull(full) : undefined,
+      fuel: parseFuel(fuel), place: String(place).trim() || undefined, note: String(note).trim() || undefined,
     };
-    if (row.full === undefined) row.errors.push('無法辨識是否加滿');
+    if (String(full).trim() && row.full === undefined) row.errors.push('無法辨識是否加滿');
+    if (String(fuel).trim() && row.fuel === undefined) row.errors.push('油品請填 92、95、98 或柴油');
+    row.listPrice = optionalPositive(row, listPrice, '中油牌價');
+    row.pumpAmount = optionalPositive(row, pumpAmount, '加油機金額');
+    row.dashEfficiency = optionalPositive(row, dashEfficiency, '車上顯示油耗');
     const fields = ['liters', 'unitPrice', 'amount'] as const;
     const values = [row.liters, row.unitPrice, row.amount];
     const labels = ['公升數', '單價', '金額'];
@@ -71,14 +88,7 @@ export function buildImportRows(table: ImportTable, existing: readonly EnergyLog
     }
     return row;
   });
-  const mileage = existing.flatMap(log => {
-    const timestamp = recordTime(log.at);
-    if (log.deletedAt || log.vehicleId !== vehicle.id || !Number.isFinite(timestamp) || !Number.isFinite(log.odometer)) return [];
-    const date = taipei(new Date(timestamp)).slice(0, 10);
-    return [{ id: log.id, date, odometer: log.odometer, key: log.kind === 'fuel' ? importKey(date, log.odometer) : undefined,
-      odometerMissing: log.odometerMissing }];
-  });
-  matchImportRows(rows, mileage, row => importKey(row.date, row.odometer));
+  matchEnergyImportRows(rows, existing, vehicle, 'fuel');
   return rows;
 }
 
@@ -86,26 +96,18 @@ export function toEnergyLogs(rows: readonly FuelImportRow[], options: {
   vehicle: Vehicle; existing: readonly EnergyLog[]; fuel: string; duplicates: DuplicateChoice; now?: Date;
 }) {
   const { vehicle, existing, fuel, duplicates, now = new Date() } = options;
-  const dayCounts = new Map<string, number>();
-  const ordered = [...rows].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.odometer ?? 0) - (b.odometer ?? 0));
   const fields = (row: FuelImportRow) => ({
-    odometer: row.odometer!, liters: row.liters!, unitPrice: row.unitPrice!, amount: row.amount!, full: row.full!,
+    odometer: row.odometer!, liters: row.liters!, unitPrice: row.unitPrice!, amount: row.amount!,
   });
-  return convertImportRows(ordered, existing.filter(log => log.vehicleId === vehicle.id && log.kind === 'fuel'), duplicates, (row): EnergyLog => {
-    const date = row.date!;
-    const offset = dayCounts.get(date) ?? 0;
-    dayCounts.set(date, offset + 1);
-    const noon = Date.parse(date + 'T12:00:00+08:00');
-    // Keep unusually large batches on the entered date once the final minute is reached.
-    const lastMinute = 12 * 60 - 1;
-    const elapsed = Math.min(offset, lastMinute) * 60_000 + Math.min(Math.max(offset - lastMinute, 0), 59_999);
-    const at = taipei(new Date(noon + elapsed));
-    return {
-      ...newRow(vehicle.id, undefined, now), ...fields(row), at, kind: 'fuel', fuel,
-      place: '', note: '批次匯入', photoPaths: [],
-    };
-  }, (original, row) => ({
-    ...touch(original, now), ...fields(row), odometerMissing: undefined, amountMissing: undefined,
+  return convertEnergyImportRows(rows, existing, vehicle, 'fuel', duplicates, (row, at) => ({
+    ...newRow(vehicle.id, undefined, now), ...fields(row), at, kind: 'fuel', fuel: row.fuel ?? fuel,
+    full: row.full ?? true, place: row.place ?? '', note: row.note ?? '批次匯入', photoPaths: [],
+    listPrice: row.listPrice, pumpAmount: row.pumpAmount, dashEfficiency: row.dashEfficiency,
+  }), (original, row, at) => ({
+    ...touch(original, now), ...fields(row), at, odometerMissing: undefined, amountMissing: undefined,
+    full: row.full ?? original.full, fuel: row.fuel ?? original.fuel,
+    place: row.place ?? original.place, note: row.note ?? original.note, listPrice: row.listPrice ?? original.listPrice,
+    pumpAmount: row.pumpAmount ?? original.pumpAmount, dashEfficiency: row.dashEfficiency ?? original.dashEfficiency,
   }));
 }
 
