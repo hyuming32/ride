@@ -657,9 +657,34 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
 
 type CompareMode = 'months' | 'years';
 const comparePreference = 'ride.history.compare';
+const compareYearsPreference = 'ride.history.compareYears';
+const compareColorsPreference = 'ride.history.compareColors';
+/** 預設兩色：藍、橘，色盲也分得出來。 */
+const defaultCompareColors = ['#2563eb', '#f59e0b'] as const;
+
+function readStored<T>(key: string, check: (value: unknown) => value is T): T | undefined {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return check(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function writeStored(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+  } catch {
+    // Keep the current selection for this visit.
+  }
+}
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const isColorPair = (value: unknown): value is [string, string] =>
+  Array.isArray(value) && value.length === 2 && value.every(isColor);
+const isYearPair = (value: unknown): value is [number, number] =>
+  Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
 
 function ComparisonChart({ title, unit, labels, series }: {
-  title: string; unit: string; labels: string[]; series: { label: string; values: number[] }[];
+  title: string; unit: string; labels: string[]; series: { label: string; color: string; values: number[] }[];
 }) {
   const width = 360;
   const left = 56;
@@ -688,13 +713,13 @@ function ComparisonChart({ title, unit, labels, series }: {
         const showLabel = series.length === 2 || index % labelEvery === 0;
         return <g key={label}>
           {showLabel && <text x={center} y={115} textAnchor="middle">{label}</text>}
-          {series.map(({ label: year, values }, seriesIndex) => {
+          {series.map(({ label: year, color, values }, seriesIndex) => {
             const value = values[index];
             if (value <= 0) return null;
             const height = value * scale;
             const description = (series.length === 2 ? year + ' 年 ' + label + ' 月' : label + ' 年') +
               '，' + num(value, 2) + ' ' + unit;
-            return <rect key={year} className={seriesIndex ? 'comparison-prior' : 'comparison-current'}
+            return <rect key={seriesIndex} fill={color}
               x={center + (seriesIndex - series.length / 2) * barWidth + barWidth * 0.08}
               y={baseline - height} width={barWidth * 0.84} height={height} rx={Math.min(2, barWidth / 3)}
               tabIndex={0} aria-label={description}>
@@ -718,18 +743,44 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
       return 'months';
     }
   });
+  const [storedYears, setStoredYears] = useState(() => readStored(compareYearsPreference, isYearPair));
+  const [colors, setColors] = useState<[string, string]>(() =>
+    readStored(compareColorsPreference, isColorPair) ?? [...defaultCompareColors]);
   function selectMode(next: CompareMode) {
     setMode(next);
-    try {
-      localStorage.setItem(comparePreference, next);
-    } catch {
-      // Keep the current selection for this visit.
-    }
+    writeStored(comparePreference, next);
   }
-  const year = Number(currentDay.slice(0, 4));
   const electric = vehicle.powertrain === 'ev';
   const unit = electric ? 'kWh' : 'L';
   const totals = comparisonTotals(logs, electric ? 'charge' : 'fuel', vehicle.meterResetAt);
+  // 只能選有紀錄的年份；預設最新一年對上前一個有紀錄的年份。
+  const dataYears = availableYears.filter(y => totals.years.has(y));
+  const fallback = Number(currentDay.slice(0, 4));
+  const defaults: [number, number] = [dataYears[0] ?? fallback, dataYears[1] ?? dataYears[0] ?? fallback];
+  const pair = defaults.map((year, index) => {
+    const stored = storedYears?.[index];
+    return stored !== undefined && dataYears.includes(stored) ? stored : year;
+  }) as [number, number];
+  function pickYear(index: 0 | 1, year: number) {
+    const next: [number, number] = [...pair];
+    next[index] = year;
+    setStoredYears(next);
+    writeStored(compareYearsPreference, next);
+  }
+  function pickColor(index: 0 | 1, color: string) {
+    const next: [string, string] = [...colors];
+    next[index] = color;
+    setColors(next);
+    writeStored(compareColorsPreference, next);
+  }
+  function resetColors() {
+    setColors([...defaultCompareColors]);
+    try {
+      localStorage.removeItem(compareColorsPreference);
+    } catch {
+      // Nothing saved to clear.
+    }
+  }
   const labels = mode === 'months'
     ? Array.from({ length: 12 }, (_, index) => String(index + 1))
     : [...availableYears].reverse().map(String);
@@ -738,21 +789,35 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
     { field: 'quantity', title: electric ? '充電度數' : '加油公升數', unit },
     { field: 'amount', title: electric ? '電費' : '油錢', unit: '元' },
   ] as const;
+  const shown = mode === 'months' ? [0, 1] as const : [0] as const;
 
   return <Card className="history-comparison">
     <h2>歷年比較</h2>
     <div className="history-periods" role="group" aria-label="比較方式">
-      <button type="button" aria-pressed={mode === 'months'} onClick={() => selectMode('months')}>今年 vs 去年</button>
+      <button type="button" aria-pressed={mode === 'months'} onClick={() => selectMode('months')}>兩年逐月比較</button>
       <button type="button" aria-pressed={mode === 'years'} onClick={() => selectMode('years')}>歷年</button>
     </div>
-    {mode === 'months' && <div className="comparison-legend">
-      <span><i className="comparison-current" />{year} 年</span>
-      <span><i className="comparison-prior" />{year - 1} 年</span>
-    </div>}
+    <div className="comparison-pickers">
+      {shown.map(index => <div key={index} className="comparison-picker">
+        <input type="color" value={colors[index]} aria-label={(index ? '第二個' : '第一個') + '顏色'}
+          onChange={event => pickColor(index, event.target.value)} />
+        {mode === 'months'
+          ? <select value={pair[index]} aria-label={index ? '比較年份' : '年份'}
+            onChange={event => pickYear(index, Number(event.target.value))}>
+            {dataYears.length ? dataYears.map(y => <option key={y} value={y}>{y} 年</option>)
+              : <option value={pair[index]}>{pair[index]} 年</option>}
+          </select>
+          : <span>每年合計</span>}
+        {mode === 'months' && index === 0 && <span className="comparison-vs">vs</span>}
+      </div>)}
+      {(colors[0] !== defaultCompareColors[0] || colors[1] !== defaultCompareColors[1]) &&
+        <button type="button" className="comparison-reset" onClick={resetColors}>恢復預設顏色</button>}
+    </div>
     {metrics.map(metric => <ComparisonChart key={metric.field} title={metric.title} unit={metric.unit} labels={labels}
-      series={mode === 'months' ? [year, year - 1].map(y => ({
-        label: String(y), values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
-      })) : [{ label: '歷年', values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
+      series={mode === 'months' ? pair.map((y, index) => ({
+        label: String(y), color: colors[index],
+        values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
+      })) : [{ label: '歷年', color: colors[0], values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
     <table className="comparison-table">
       <caption>年度合計</caption>
       <thead><tr>
@@ -760,7 +825,7 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
         <th scope="col">{electric ? '度數' : '公升'}<br />{unit}</th><th scope="col">金額</th>
         <th scope="col">{electric ? '平均電耗' : '平均油耗'}<br />km/{unit}</th>
       </tr></thead>
-      <tbody>{availableYears.filter(y => totals.years.has(y)).map(y => {
+      <tbody>{dataYears.map(y => {
         const total = totals.years.get(y);
         const stats = energyStatsInRange(statsLogs, periodRange('years', currentDay, [y]));
         return <tr key={y}>
