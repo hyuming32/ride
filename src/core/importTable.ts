@@ -112,6 +112,7 @@ export function importRow(
   { year: yearCell = '', time: timeCell = '', defaultYear, currentDay = today() }: {
     year?: ImportCell; time?: ImportCell; defaultYear?: number; currentDay?: string;
   } = {},
+  partialEnergy = false,
 ): ImportRow {
   const input = String(yearCell).normalize('NFKC').trim();
   const suppliedYear = /^\d{1,4}$/.test(input) ? Number(input) : 0;
@@ -120,35 +121,93 @@ export function importRow(
     : undefined;
   const date = parseImportDate(dateCell, year ?? defaultYear ?? Number(currentDay.slice(0, 4)));
   const time = parseImportTime(timeCell);
-  const odometer = parseImportNumber(odometerCell);
-  const errors: string[] = [];
-  if (input && year === undefined && !parseImportDate(dateCell)) errors.push('年度格式錯誤');
-  if (!date) errors.push('日期格式錯誤');
-  else if (date > currentDay) errors.push('日期不能在未來');
-  if (String(timeCell).trim() && time === undefined) errors.push('時間格式錯誤');
-  if (odometer === undefined || !Number.isFinite(odometer) || odometer <= 0) errors.push('里程須為大於 0 的數字');
-  return { line, date, odometer, year, time, errors, warnings: [] };
+  const row: ImportRow = { line, date, year, time, odometer: undefined, errors: [], warnings: [] };
+  const optionalIssues = partialEnergy ? row.warnings : row.errors;
+  if (input && year === undefined && (partialEnergy || !parseImportDate(dateCell))) optionalIssues.push('年度格式錯誤');
+  if (!date) row.errors.push(partialEnergy && !String(dateCell).trim() ? '沒有日期，這列略過' : '日期格式錯誤');
+  else if (date > currentDay) row.errors.push('日期不能在未來');
+  if (String(timeCell).trim() && time === undefined) optionalIssues.push('時間格式錯誤');
+  if (partialEnergy) {
+    row.odometer = optionalPositive(row, odometerCell, '里程');
+    if (row.odometer === undefined) row.warnings.push('缺里程，不算油耗');
+  } else {
+    row.odometer = parseImportNumber(odometerCell);
+    if (row.odometer === undefined || !Number.isFinite(row.odometer) || row.odometer <= 0) {
+      row.errors.push('里程須為大於 0 的數字');
+    }
+  }
+  return row;
 }
 
-export function optionalPositive(row: ImportRow, value: ImportCell, label: string) {
+export function energyImportRow(
+  line: number, date: ImportCell, odometer: ImportCell, entered: NonNullable<ImportRow['entered']>,
+  options: Parameters<typeof importRow>[3],
+): ImportRow {
+  const row = importRow(line, date, odometer, options, true);
+  row.entered = entered;
+  if (!row.errors.length && Object.keys(entered).every(field => field === '日期')) {
+    row.errors.push('只有日期，沒有其他資料');
+  }
+  return row;
+}
+
+export function energyImportMeasurements(
+  row: Pick<ImportRow, 'odometer'> & { amount?: number }, original?: EnergyLog,
+) {
+  return {
+    odometer: row.odometer ?? original?.odometer ?? 0,
+    odometerMissing: row.odometer === undefined ? (original ? original.odometerMissing : true) : undefined,
+    amount: row.amount ?? original?.amount ?? 0,
+    amountMissing: row.amount === undefined ? (original ? original.amountMissing : true) : undefined,
+  };
+}
+
+export function optionalPositive(row: ImportRow, value: ImportCell, label: string, allowZero = false) {
   const parsed = parseImportNumber(value);
-  if (parsed !== undefined && (!Number.isFinite(parsed) || parsed <= 0)) {
-    row.errors.push(label + '須為大於 0 的數字');
+  if (parsed !== undefined && (!Number.isFinite(parsed) || parsed < 0 || (!allowZero && parsed === 0))) {
+    row.warnings.push(label + '無法辨識，已略過');
+    return undefined;
   }
   return parsed;
 }
 
-export function matchEnergyImportRows(
-  rows: readonly ImportRow[], existing: readonly EnergyLog[], vehicle: Vehicle, kind: EnergyLog['kind'],
+export function matchEnergyImportRows<T extends ImportRow & { amount?: number; liters?: number; kwh?: number }>(
+  rows: readonly T[], existing: readonly EnergyLog[], vehicle: Vehicle, kind: EnergyLog['kind'],
 ) {
+  const partial = new Map<string, string>();
+  const partialKey = (date: string, field: string, value: number) => JSON.stringify([date, field, value]);
   const mileage = existing.flatMap(log => {
     const timestamp = recordTime(log.at);
-    if (log.deletedAt || log.vehicleId !== vehicle.id || !Number.isFinite(timestamp) || !Number.isFinite(log.odometer)) return [];
+    if (log.deletedAt || log.vehicleId !== vehicle.id || !Number.isFinite(timestamp)) return [];
     const date = taipei(new Date(timestamp)).slice(0, 10);
+    if (log.kind === kind && log.odometerMissing) {
+      for (const [field, value] of [
+        ['amount', log.amountMissing ? undefined : log.amount],
+        ['quantity', kind === 'fuel' ? log.liters : log.kwh],
+      ] as const) {
+        if (value === undefined) continue;
+        const key = partialKey(date, field, value);
+        if (!partial.has(key)) partial.set(key, log.id);
+      }
+    }
+    if (!Number.isFinite(log.odometer)) return [];
     return [{ id: log.id, date, odometer: log.odometer, key: log.kind === kind ? importKey(date, log.odometer) : undefined,
       odometerMissing: log.odometerMissing }];
   });
   matchImportRows(rows, mileage, row => importKey(row.date, row.odometer));
+  const seen = new Map<string, number>();
+  for (const row of rows) {
+    if (row.errors.length || !row.date || row.odometer !== undefined) continue;
+    const quantity = kind === 'fuel' ? row.liters : row.kwh;
+    const { date, amount } = row;
+    if (amount === undefined && quantity === undefined) continue;
+    const key = JSON.stringify([date, amount, quantity]);
+    const line = seen.get(key);
+    if (line !== undefined) row.errors.push('與第 ' + line + ' 列重複');
+    else seen.set(key, row.line);
+    row.duplicateOf = (amount === undefined ? undefined : partial.get(partialKey(date, 'amount', amount))) ??
+      (quantity === undefined ? undefined : partial.get(partialKey(date, 'quantity', quantity)));
+  }
 }
 
 export function convertEnergyImportRows<T extends ImportRow>(
@@ -223,7 +282,9 @@ export function convertImportRows<T extends ImportRow, R extends Row>(
     if (row.duplicateOf !== undefined) {
       const original = byId.get(row.duplicateOf);
       if (duplicates === 'skip' || !original) { skipped++; continue; }
-      logs.push(overwrite(original, row));
+      const updated = overwrite(original, row);
+      byId.set(original.id, updated);
+      logs.push(updated);
       overwritten++;
     } else {
       logs.push(create(row));
