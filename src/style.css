@@ -663,3 +663,5 @@ main:has(.fuel-entry) {
 .fuel-import-calculated { color: #525c6b; font-style: italic; }
 .fuel-import-calculated small { display: inline; font-size: .72rem; }
 .fuel-import-upload:has(input:disabled) { opacity: .55; cursor: default; }
+
+.app-version { text-align: center; color: #6b7280; font-size: .8rem; margin: 1rem 0 2rem; }

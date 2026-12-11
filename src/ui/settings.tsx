@@ -1,3 +1,4 @@
+import { appVersion } from '../version';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { download, exportZip, importZip, sampleJsonl } from '../data/exchange';
@@ -133,5 +134,6 @@ export function SettingsPage() {
       }}>刪除所有學習樣本</button>
     </Card>
     {status && <p className="card" role="status">{status}</p>}
+    <p className="app-version">RideWell {appVersion}</p>
   </Page>;
 }
