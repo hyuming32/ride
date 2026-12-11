@@ -110,14 +110,41 @@ export interface NoteEntry extends Row {
   serviceId?: string;
 }
 export const dueTypes = {
-  license: '牌照稅', road: '公路使用養護安全管理費', insurance: '強制險',
+  license: '牌照稅', road: '公路使用養護安全管理費', insurance: '強制險', voluntary: '任意車險',
   inspection: '定期驗車', emission: '排氣檢驗', other: '其他',
 } as const;
+export interface Coverage {
+  item: string;
+  limit?: string;
+  deductible?: string;
+  premium?: number;
+  note?: string;
+}
+export const coveragePresets = [
+  { item: '第三人責任險－傷害', hint: '每人 300 萬／每一事故 600 萬' },
+  { item: '第三人責任險－財損', hint: '每一事故 50 萬' },
+  { item: '超額責任險', hint: '1,000 萬' },
+  { item: '乘客體傷責任險', hint: '' },
+  { item: '駕駛人傷害險', hint: '' },
+  { item: '車體損失險（甲式）', hint: '' },
+  { item: '車體損失險（乙式）', hint: '' },
+  { item: '車體損失險（丙式・車對車）', hint: '' },
+  { item: '竊盜損失險', hint: '' },
+  { item: '颱風洪水險', hint: '' },
+  { item: '道路救援', hint: '' },
+] as const;
 export interface Due extends Row {
   kind: keyof typeof dueTypes;
   amount?: number;
   dueOn: string;
   paidOn?: string;
+  insurer?: string;
+  policyNo?: string;
+  startsOn?: string;
+  coverages?: Coverage[];
+  note?: string;
+  months?: number;
+  startMonth?: string;
 }
 export const expenseTypes = { parking: '停車', etc: 'ETC', fine: '罰單', other: '自訂項目' } as const;
 export interface Expense extends Row {

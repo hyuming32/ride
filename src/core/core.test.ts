@@ -6,8 +6,9 @@ import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, 
 import { periodRange } from './period';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
+import { splitServiceTitle } from './serviceTitle';
 import { addMonths, taipei, uuid7 } from './time';
-import type { EnergyLog, Row, Service, Vehicle } from '../data/model';
+import type { Due, EnergyLog, Row, Service, Vehicle } from '../data/model';
 import { checkFuelTotal, parseReading } from '../ocr/parse';
 
 const row: Row = {
@@ -194,6 +195,15 @@ describe('3・下次加油', () => {
   });
 });
 
+describe('保養項目表單', () => {
+  it('分開勾選項目與自訂項目，忽略空片段', () => {
+    expect(splitServiceTitle(' 機油、 皮帶 、 、輪胎、異音檢查 ', ['機油', '輪胎'])).toEqual({
+      picked: ['機油', '輪胎'], other: '皮帶、異音檢查',
+    });
+    expect(splitServiceTitle('', ['機油'])).toEqual({ picked: [], other: '' });
+  });
+});
+
 describe('4・保養分流', () => {
   it('汽機車機油週期與上次保養加六個月', () => {
     expect(maintenanceRules(vehicle).find(rule => rule.id === 'engine_oil_car')?.intervalKm).toBe(5000);
@@ -221,13 +231,13 @@ describe('4・保養分流', () => {
 describe('5・稅費與驗車', () => {
   it('純電免稅到 2030 年底並持續免排氣檢驗', () => {
     const ev = { ...vehicle, manufactureMonth: '2018-04', powertrain: 'ev' as const };
-    expect(dueRules(ev, '2030-12-31').map(rule => rule.kind)).toEqual(['insurance', 'inspection', 'other']);
+    expect(dueRules(ev, '2030-12-31').map(rule => rule.kind)).toEqual(['insurance', 'voluntary', 'inspection', 'other']);
     expect(dueRules(ev, '2031-01-01').map(rule => rule.kind)).toContain('license');
     expect(dueRules(ev, '2031-01-01').map(rule => rule.kind)).not.toContain('emission');
   });
   it('150cc 以下免牌照稅，251cc 與 PHEV 依車種規則', () => {
     const moto = { ...vehicle, type: 'moto' as const, manufactureMonth: '2018-01' };
-    expect(dueRules({ ...moto, displacementCc: 150 }, '2026-12-09').map(rule => rule.kind)).toEqual(['road', 'insurance', 'emission', 'other']);
+    expect(dueRules({ ...moto, displacementCc: 150 }, '2026-12-09').map(rule => rule.kind)).toEqual(['road', 'insurance', 'voluntary', 'emission', 'other']);
     expect(dueRules({ ...moto, displacementCc: 251 }, '2026-12-09').map(rule => rule.kind)).toContain('inspection');
     expect(dueRules({ ...vehicle, powertrain: 'phev' }, '2026-01-01').slice(0, 2).map(rule => rule.dueOn)).toEqual(['2026-04-30', '2026-07-31']);
     expect(dueRules({ ...vehicle, manufactureMonth: '2025-01' }, '2026-12-09').some(rule => rule.kind === 'inspection')).toBe(false);
@@ -248,6 +258,22 @@ describe('6・養車成本', () => {
       { ...row, kind: 'road' as const, amount: 10000, dueOn: '2026-07-31' }],
     expenses: [{ ...row, at: '2026-03-01', kind: 'parking' as const, note: '', amount: 120 }],
   };
+  const insurance: Due = {
+    ...row, kind: 'voluntary', amount: 12000, startsOn: '2026-07-01', dueOn: '2027-07-01',
+    paidOn: '2026-06-20', months: 12, startMonth: '2026-07',
+  };
+  it('已繳保費按起始月跨年攤提，總額保持不變', () => {
+    const bundle = { dues: [insurance] };
+    expect(costs(bundle, include, 2026).groups.dues).toBe(6000);
+    expect(costs(bundle, include, 2027).groups.dues).toBe(6000);
+    expect(costs(bundle, include)).toMatchObject({ total: 12000 });
+    expect(Object.keys(costs(bundle, include).monthly)).toHaveLength(12);
+  });
+  it('未繳保費不列入成本，舊紀錄整筆入帳在實際繳費月', () => {
+    expect(costs({ dues: [{ ...insurance, paidOn: undefined }] }, include).monthly).toEqual({});
+    expect(costs({ dues: [{ ...insurance, months: undefined, startMonth: undefined }] }, include).monthly)
+      .toEqual({ '2026-06': 12000 });
+  });
   it('單年、累計、歷年度及其他支出開關', () => {
     expect(costs(data, include, 2026).total).toBe(1600);
     expect(costs(data, include).total).toBe(2100);

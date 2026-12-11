@@ -5,7 +5,7 @@ import { taipei } from '../core/time';
 import { SHARED, type Bundle, type Photo, type Row, type TableName, type Vehicle } from './model';
 import type { Repository } from './repo';
 
-type CellType = 'text' | 'number' | 'bool' | 'json' | 'nullable';
+type CellType = 'text' | 'optional' | 'number' | 'bool' | 'json' | 'nullable';
 type Column = readonly [key: string, heading: string, type?: CellType];
 const common: Column[] = [
   ['id', '識別碼'], ['vehicleId', '車輛識別碼'], ['createdAt', '建立時間'], ['updatedAt', '更新時間'],
@@ -48,7 +48,9 @@ export const columns = {
   adv_items: [...common, ...items],
   notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool']],
   note_entries: [...common, ...entries],
-  dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日']],
+  dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日', 'optional'],
+    ['insurer', '保險公司', 'optional'], ['policyNo', '保單號碼', 'optional'], ['startsOn', '保期起', 'optional'],
+    ['coverages', '保障項目', 'json'], ['note', '備註', 'optional'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月', 'optional']],
   expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註'],
     ['title', '項目名稱'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月']],
   reminders: [...common, ['title', '標題'], ['on', '日期'], ['leadDays', '提前天數', 'number'], ['note', '備註'],
@@ -94,7 +96,7 @@ export function decodeRow(cells: string[], fields: readonly Column[]): Row | und
       if (value !== 'true' && value !== 'false') throw new Error('CSV 開關格式錯誤');
       values[key] = value === 'true';
     } else if (type === 'json' && value !== '') values[key] = JSON.parse(value);
-    else if (type === undefined || type === 'text') values[key] = value;
+    else if (type === undefined || type === 'text' || (type === 'optional' && value !== '')) values[key] = value;
   });
   if (!values.id) return;
   if (!validRow(values)) throw new Error('紀錄識別碼、時間或車輛識別碼無效');
@@ -158,7 +160,7 @@ export async function exportZip(repo: Repository, vehicleId: string) {
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3, dues: 7 };
 
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};

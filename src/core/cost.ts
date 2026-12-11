@@ -25,7 +25,10 @@ export function costs(data: Bundle, include: Record<Expense['kind'], boolean>, y
   const entries = [
     ...(data.energy_logs ?? []).filter(row => !row.deletedAt).map(row => ({ at: row.at, value: row.amount, group: 'energy' as const })),
     ...[...(data.services ?? []), ...(data.adv_checks ?? [])].filter(row => !row.deletedAt).map(row => ({ at: row.at, value: row.amount, group: 'service' as const })),
-    ...(data.dues ?? []).flatMap(row => !row.deletedAt && row.paidOn ? [{ at: row.paidOn, value: row.amount ?? 0, group: 'dues' as const }] : []),
+    ...(data.dues ?? []).flatMap(row => !row.deletedAt && row.paidOn
+      ? expenseShares({ ...row, amount: row.amount ?? 0, at: row.paidOn, startMonth: spreadMonths(row) > 1 ? row.startMonth : undefined })
+        .map(share => ({ at: share.month, value: share.value, group: 'dues' as const }))
+      : []),
     ...(data.expenses ?? []).filter(row => !row.deletedAt && include[row.kind]).flatMap(row =>
       expenseShares(row).map(share => ({ at: share.month, value: share.value, group: 'extra' as const }))),
   ];

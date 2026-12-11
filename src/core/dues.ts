@@ -20,7 +20,8 @@ export function dueRules(vehicle: Pick<Vehicle, 'type' | 'powertrain' | 'displac
     rules.push({ kind: 'road', dueOn: !moto && !ev ? annual('07-31') : undefined,
       detail: ev ? '依主管機關公告' : moto ? '依監理站通知' : '每年 7/31 前，依繳款通知' });
   }
-  rules.push({ kind: 'insurance', detail: '以保單到期日為準' });
+  rules.push({ kind: 'insurance', detail: '以保單到期日為準' },
+    { kind: 'voluntary', detail: '第三人責任、車體、竊盜等，以保單為準' });
   if ((!moto || (!ev && cc !== undefined && cc > 250)) && oldEnough(5)) {
     rules.push({ kind: 'inspection', detail: '依行照指定日，前後各一個月；' + (oldEnough(10) && manufacture ? '每年兩次' : manufacture ? '每年一次' : '週期依出廠車齡') });
   }
