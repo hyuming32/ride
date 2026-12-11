@@ -58,7 +58,9 @@ describe('2・能源統計', () => {
     const first = { ...fuel(2, 1200, 20), dashEfficiency: 11 };
     const next = { ...fuel(3, 1300, 10), dashEfficiency: 11 };
     const result = energyStatsInRange([prior, missing, first, next], periodRange('month', '2026-01-03'));
-    expect(result).toMatchObject({ km: 300, kmPerLiter: 10, cost: 1200, dashKmPerLiter: 11 });
+    expect(result).toMatchObject({ km: 300, cost: 1200, dashKmPerLiter: 11 });
+    // 缺里程那次加的 10 L 仍算進 prior→first 這段：200 km ÷ 30 L，first→next 100 km ÷ 10 L，取兩段平均。
+    expect(result.kmPerLiter).toBeCloseTo((200 / 30 + 10) / 2);
     expect(distance([prior, missing, first, next])).toBe(300);
     expect(previousMileage([prior, missing], missing.at)).toBe(prior);
     expect(mileageWarning(missing, prior, 'car')).toBeUndefined();
@@ -87,6 +89,50 @@ describe('2・能源統計', () => {
     const result = energyStats([fuel(1, 1000, 20), fuel(2, 50, 10), fuel(3, 250, 10), { ...fuel(4, 500, 20), deletedAt: row.updatedAt }]);
     expect(result.kmPerLiter).toBe(20);
     expect(result.km).toBe(200);
+  });
+});
+
+describe('2b・油耗只用上次加滿到這次加滿', () => {
+  const at = (date: string, row: EnergyLog) => ({ ...row, at: date + 'T08:00:00+08:00' });
+  it('每段加滿到加滿算一個數字，未加滿的公升數併入該段，平均油耗取各段平均', () => {
+    const logs = [
+      fuel(1, 10000, 30),
+      fuel(2, 10200, 10, false),
+      fuel(3, 10500, 25),
+      fuel(4, 10800, 20),
+    ];
+    const stats = energyStats(logs);
+    expect(stats.fuelSegments.map(segment => [segment.km, segment.liters, segment.kmPerLiter]))
+      .toEqual([[500, 35, 500 / 35], [300, 20, 15]]);
+    expect(stats.kmPerLiter).toBeCloseTo((500 / 35 + 15) / 2);
+  });
+  it('只有未加滿、或只有一次加滿時不算油耗', () => {
+    expect(energyStats([fuel(1, 1000, 10, false), fuel(2, 1200, 10, false)]).kmPerLiter).toBeUndefined();
+    expect(energyStats([fuel(1, 1000, 30), fuel(2, 1200, 10, false)]).kmPerLiter).toBeUndefined();
+  });
+  it('期初前的未加滿補油要併入跨期間那一段，不能只用期間內加滿的公升數', () => {
+    const logs = [
+      at('2026-11-20', fuel(1, 10000, 30)),
+      at('2026-11-28', fuel(2, 10200, 10, false)),
+      at('2026-12-05', fuel(3, 10500, 25)),
+    ];
+    const december = energyStatsInRange(logs, periodRange('month', '2026-12-10'));
+    expect(december.kmPerLiter).toBeCloseTo(500 / 35);
+    expect(december.fuelSegments[0].liters).toBe(35);
+  });
+  it('沒填里程的加油仍計入公升數', () => {
+    const logs = [fuel(1, 10000, 30), { ...fuel(2, 0, 10, false), odometerMissing: true }, fuel(3, 10500, 25)];
+    expect(energyStats(logs).kmPerLiter).toBeCloseTo(500 / 35);
+  });
+  it('中間有缺公升數的加油，該段不算油耗', () => {
+    const logs = [fuel(1, 10000, 30), { ...fuel(2, 10200, 0, false), liters: undefined }, fuel(3, 10500, 25), fuel(4, 10800, 20)];
+    expect(energyStats(logs).kmPerLiter).toBe(15);
+  });
+  it('電耗：換電或缺度數會斷開，沒填里程的充電度數併入下一段', () => {
+    const swap = { ...charge(2, 1100, 0, 0), chargeMode: 'swap' as const };
+    expect(energyStats([charge(1, 1000, 10, 50), swap, charge(3, 1200, 10, 50)]).kmPerKwh).toBeUndefined();
+    const noOdo = { ...charge(2, 0, 10, 50), odometerMissing: true };
+    expect(energyStats([charge(1, 1000, 10, 50), noOdo, charge(3, 1200, 10, 50)]).kmPerKwh).toBe(10);
   });
 });
 
