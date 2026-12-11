@@ -62,11 +62,20 @@ export function distance(rows: readonly Mileage[]): number {
   return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
 }
 
-export function energyStats(logs: readonly EnergyLog[]) {
-  return summarizeEnergy(logs);
+/**
+ * 一段加滿到加滿的油耗超過這個值，物理上不可能，代表中間有加油沒記到（例如只匯入部分歷史紀錄），
+ * 這段不列入平均油耗。
+ */
+export function maxKmPerLiter(type?: VehicleType) {
+  return type === 'car' ? 40 : type === 'moto' ? 80 : 60;
 }
 
-export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange) {
+export function energyStats(logs: readonly EnergyLog[], type?: VehicleType) {
+  return summarizeEnergy(logs, new Map(), maxKmPerLiter(type));
+}
+
+export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange, type?: VehicleType) {
+  const limit = maxKmPerLiter(type);
   const rows = chronological(logs.filter(row => !row.deletedAt));
   const selected = rows.filter(row => inPeriod(row.at, range));
   const anchors = new Map<EnergyLog, Anchor>();
@@ -85,13 +94,23 @@ export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRang
     // 期初前最後一次加滿之後、期初之前的未加滿補油，也要算進跨期間那一段的公升數。
     const carried = reset || !anchor ? [] : rows.filter(row => row.kind === 'fuel' && !automaticSwap(row) &&
       recordTime(row.at) > recordTime(anchor.at) && recordTime(row.at) < timestamp);
+    const liters = carried.reduce((sum, row) => sum + (row.liters ?? 0), 0);
+    // 期初前的起點到期間內第一次加滿若算出不可能的油耗，代表中間缺紀錄，不拿它當起點，
+    // 否則整段缺漏的里程會灌進本期的油耗與每公里花費。
+    const closing = selected.find(row => row.kind === 'fuel' && row.full && !row.odometerMissing &&
+      recordTime(row.at) >= timestamp && (!next || recordTime(row.at) < recordTime(next)));
+    const bridged = closing && anchor && !reset ? liters + selected
+      .filter(row => row.kind === 'fuel' && !automaticSwap(row) &&
+        recordTime(row.at) >= timestamp && recordTime(row.at) <= recordTime(closing.at))
+      .reduce((sum, row) => sum + (row.liters ?? 0), 0) : 0;
+    const gap = anchor && closing && bridged > 0 && (closing.odometer - anchor.odometer) / bridged > limit;
     anchors.set(first, {
-      row: reset ? undefined : anchor,
-      liters: carried.reduce((sum, row) => sum + (row.liters ?? 0), 0),
-      missingLiters: carried.some(row => !row.liters),
+      row: reset || gap ? undefined : anchor,
+      liters: gap ? 0 : liters,
+      missingLiters: !gap && carried.some(row => !row.liters),
     });
   }
-  return summarizeEnergy(selected, anchors);
+  return summarizeEnergy(selected, anchors, limit);
 }
 
 type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boolean };
@@ -99,7 +118,7 @@ type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boole
 /** 一段「上次加滿 → 這次加滿」：里程差 ÷ 這段期間加進去的全部公升數（含中途未加滿的補油）。 */
 export type FullSegment = { from: EnergyLog; to: EnergyLog; km: number; liters: number; kmPerLiter: number; days: number };
 
-function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>()) {
+function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>(), limit = maxKmPerLiter()) {
   const rows = chronological(logs.filter(row => !row.deletedAt));
   let anchor: EnergyLog | undefined;
   let liters = 0;
@@ -160,7 +179,8 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
     if (!record.liters) missingLiters = true;
     // 未加滿：只把公升數累積到這一段，自己不算油耗。
     if (!record.full) continue;
-    if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0) {
+    if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0 &&
+      (record.odometer - anchor.odometer) / liters <= limit) {
       const km = record.odometer - anchor.odometer;
       segments.push({
         from: anchor, to: record, km, liters, kmPerLiter: km / liters,
@@ -213,11 +233,11 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
   };
 }
 
-export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date()) {
+export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date(), type?: VehicleType) {
   const rows = chronological(logs.filter(row => !row.deletedAt && !row.odometerMissing && !automaticSwap(row) && recordTime(row.at) <= now.getTime()));
   const lastReset = rows.reduce((last, row, i) => i > 0 && row.odometer < rows[i - 1].odometer ? i : last, 0);
   const segment = rows.slice(Math.max(0, lastReset));
-  const stats = energyStats(segment);
+  const stats = energyStats(segment, type);
   const intervals = stats.fullIntervals;
   const averageDays = intervals.length ? intervals.reduce((sum, days) => sum + days, 0) / intervals.length : undefined;
   const full = [...segment].reverse().find(row => row.kind === 'fuel' && row.full);
@@ -236,4 +256,26 @@ export function homeChargeKwh(kwh?: number, before?: number, after?: number, cap
   if (kwh !== undefined) return kwh;
   if (before === undefined || after === undefined || !capacity || after < before) return;
   return (after - before) * capacity / 100;
+}
+
+export type SinceLastFill = { km: number; missed: boolean };
+
+/**
+ * 每筆加油距上一次加油的里程。加滿時，加進去的公升數一定 ≥ 這段消耗的油，
+ * 所以「里程 ÷ 公升數」超過合理上限就代表中間漏記了加油；未加滿則在有油箱容量時，
+ * 以「油箱容量 × 上限」當作一箱油最多能跑的里程來判斷。
+ */
+export function sinceLastFill(logs: readonly EnergyLog[], type?: VehicleType, tankLiters?: number) {
+  const limit = maxKmPerLiter(type);
+  const fills = chronological(logs.filter(row => !row.deletedAt && row.kind === 'fuel' && !row.odometerMissing));
+  const result = new Map<string, SinceLastFill>();
+  fills.forEach((row, index) => {
+    const previous = fills[index - 1];
+    if (!previous || row.odometer < previous.odometer) return;
+    const km = row.odometer - previous.odometer;
+    const missed = row.full && row.liters ? km / row.liters > limit
+      : tankLiters ? km > tankLiters * limit : false;
+    result.set(row.id, { km, missed });
+  });
+  return result;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { costs } from './cost';
 import { readCsv, writeCsv } from './csv';
 import { dueRules, inspectionWindow, insuranceWarning } from './dues';
-import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage } from './energy';
+import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage, sinceLastFill } from './energy';
 import { periodRange } from './period';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
@@ -133,6 +133,40 @@ describe('2b・油耗只用上次加滿到這次加滿', () => {
     expect(energyStats([charge(1, 1000, 10, 50), swap, charge(3, 1200, 10, 50)]).kmPerKwh).toBeUndefined();
     const noOdo = { ...charge(2, 0, 10, 50), odometerMissing: true };
     expect(energyStats([charge(1, 1000, 10, 50), noOdo, charge(3, 1200, 10, 50)]).kmPerKwh).toBe(10);
+  });
+});
+
+describe('2c・缺紀錄造成的不可能油耗', () => {
+  const at = (date: string, row: EnergyLog) => ({ ...row, at: date + 'T08:00:00+08:00' });
+  // 使用者回報：今年 4 次都加滿，但更早只匯入過一筆很舊的加滿，算出 117 km/L。
+  const old = [at('2024-03-01', fuel(1, 96000, 40)), at('2024-03-15', fuel(2, 96400, 10, false))];
+  const year = [
+    at('2026-11-06', fuel(6, 152639, 45.7)),
+    at('2026-11-13', fuel(13, 152927, 28.92)),
+    at('2026-11-19', fuel(19, 153558, 41.27)),
+    at('2026-12-09', fuel(9, 154294, 42.38)),
+  ];
+  const expected = (288 / 28.92 + 631 / 41.27 + 736 / 42.38) / 3;
+  it('期初前的起點與本期差太遠（缺紀錄）時不當起點，油耗與每公里花費只看本期', () => {
+    const stats = energyStatsInRange([...old, ...year], periodRange('year', '2026-12-11'), 'car');
+    expect(stats.fuelSegments).toHaveLength(3);
+    expect(stats.kmPerLiter).toBeCloseTo(expected);
+    expect(stats.km).toBe(154294 - 152639);
+  });
+  it('每筆標出距上次加油的里程，算出不可能的油耗就標示可能漏記', () => {
+    const gaps = sinceLastFill([...old, ...year], 'car');
+    expect(gaps.get('fuel-6')).toEqual({ km: 152639 - 96400, missed: true });
+    expect(gaps.get('fuel-13')).toEqual({ km: 288, missed: false });
+    expect(gaps.get('fuel-1')).toBeUndefined();
+    // 未加滿：有油箱容量才判斷，一箱 40 L × 40 km/L = 1600 km 以上才算漏記。
+    const partial = [fuel(1, 1000, 40), fuel(2, 2000, 5, false), fuel(3, 4000, 5, false)];
+    expect(sinceLastFill(partial, 'car').get('fuel-3')?.missed).toBe(false);
+    expect(sinceLastFill(partial, 'car', 40).get('fuel-2')?.missed).toBe(false);
+    expect(sinceLastFill(partial, 'car', 40).get('fuel-3')?.missed).toBe(true);
+  });
+  it('累計也略過不可能的那一段', () => {
+    const stats = energyStats([...old, ...year], 'car');
+    expect(stats.kmPerLiter).toBeCloseTo(expected);
   });
 });
 

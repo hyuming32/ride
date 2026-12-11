@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { fuelDiscount } from '../core/discount';
-import { chronological, energyStatsInRange, fuelSavings, homeChargeKwh, lastFuelGrade, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
+import { chronological, energyStatsInRange, fuelSavings, homeChargeKwh, lastFuelGrade, sinceLastFill, type SinceLastFill, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
 import { inPeriod, periodRange, periods, type PeriodKind } from '../core/period';
 import { DAY, fromInput, localInput, recordTime, taipei, today } from '../core/time';
 import { chargeModes, type Bundle, type EnergyLog, type OcrSample } from '../data/model';
@@ -616,14 +616,15 @@ function readPeriod(): PeriodSelection {
 const taipeiAt = (at: string) => taipei(new Date(recordTime(at)));
 const slashDate = (day: string) => day.replaceAll('-', '/');
 
-function HistoryEnergyRow({ row, editUrl, photos }: {
-  row: EnergyLog; editUrl: string; photos: ReturnType<typeof useRide>['data']['photos'];
+function HistoryEnergyRow({ row, editUrl, photos, gap }: {
+  row: EnergyLog; editUrl: string; photos: ReturnType<typeof useRide>['data']['photos']; gap?: SinceLastFill;
 }) {
   const [expanded, setExpanded] = useState(false);
   const paths = row.photoPaths ?? (row.photoPath ? [row.photoPath] : []);
   const fuel = row.kind === 'fuel';
   const details = [
     !row.odometerMissing && num(row.odometer, 0) + ' km',
+    fuel && gap && '距上次 +' + num(gap.km, 0) + ' km',
     fuel && row.liters && num(row.liters, 2) + ' L',
     fuel && row.unitPrice !== undefined && num(row.unitPrice, 1) + ' 元/L',
     fuel && row.listPrice !== undefined && '牌價 ' + num(row.listPrice, 1),
@@ -641,6 +642,7 @@ function HistoryEnergyRow({ row, editUrl, photos }: {
         {row.odometerMissing && <span className="history-missing">缺里程</span>}
         {row.amountMissing && <span className="history-missing">缺金額</span>}
         {fuel && !row.liters && <span className="history-missing">缺公升</span>}
+        {gap?.missed && <span className="history-missing">可能漏記加油，這段不算油耗</span>}
       </small>
       {!fuel && row.note && <p>{row.note}</p>}
     </Link>
@@ -684,7 +686,8 @@ function History() {
   const years = selectedYears.filter(year => availableYears.includes(year));
   const range = periodRange(selection.kind, currentDay, years);
   const periodLogs = logs.filter(row => inPeriod(row.at, range));
-  const stats = energyStatsInRange(logs, range);
+  const stats = energyStatsInRange(logs, range, vehicle.type);
+  const gaps = sinceLastFill(logs, vehicle.type, vehicle.tankLiters);
   const savings = fuelSavings(logs, range);
   const liters = periodLogs.reduce((sum, row) => sum + (row.kind === 'fuel' ? row.liters ?? 0 : 0), 0);
   const energyLabel = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'phev' ? '加油/充電' : '加油';
@@ -742,7 +745,7 @@ function History() {
     {[...months].map(([month, group]) => <section key={month} className="history-month">
       <h2>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
       {group.map(row => 'kind' in row
-        ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
+        ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} gap={gaps.get(row.id)} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
         : <Card key={row.id}>
           <div className="between"><strong>{showAt(taipeiAt(row.at))}</strong><strong>{money(row.amount)}</strong></div>
           <span>{row.title}</span>
