@@ -685,3 +685,89 @@ main:has(.fuel-entry) {
 .comparison-table :is(th, td) { padding: 5px 3px; border-bottom: 1px solid var(--comparison-grid); text-align: end; }
 .comparison-table th:first-child { width: 15%; text-align: start; }
 .comparison-table th:nth-child(4) { width: 25%; }
+
+/* 手機與列印沿用原本的排列及間距。 */
+.comparison-charts, .calendar-events, .history-months { display: contents; }
+
+/* 平板與寬視窗 */
+@media screen and (min-width: 768px) {
+  #root { width: min(100%, 1280px); }
+  header { padding-inline: 24px; }
+  main { padding: 20px 24px max(24px, env(safe-area-inset-bottom)); gap: 16px; }
+
+  .dashboard-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .dashboard-page > .reminders { grid-column: 1 / -1; }
+  .dashboard-page .energy-main { align-content: start; overflow-wrap: anywhere; }
+  .dashboard-page .tile-grid { gap: 16px; }
+
+  .history-periods { flex-wrap: wrap; }
+  .history-months { display: block; columns: 2; column-gap: 16px; }
+  .history-month { break-inside: avoid; margin-bottom: 16px; }
+  .card-list-page, .advanced-page > form {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .card-list-page > :not(.list-card),
+  .advanced-page > form > :not(details) { grid-column: 1 / -1; }
+  .comparison-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .comparison-table { font-size: .9rem; }
+  .comparison-table :is(th, td) { padding: 8px 10px; overflow-wrap: anywhere; }
+
+  .energy-entry-page { max-width: 480px; margin-inline: auto; }
+  main:has(.fuel-entry) { gap: 11px; }
+  header:has(+ main .fuel-entry) { padding-inline: 24px; }
+  .sign-keypad { max-width: 480px; margin-inline: auto; }
+
+  .form-page,
+  .card-list-page > :is(form, .reminder-form),
+  .advanced-page > form > :not(details) {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .maintenance-page > .button:last-child { width: 100%; max-width: 360px; }
+  .card-list-page > .list-card { min-width: 0; align-self: stretch; }
+  .cost-page > :is(.card, .field) { grid-column: auto; align-self: start; }
+  .cost-page > .expense-row { text-align: start; }
+
+  .settings-page, .settings-page > form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .settings-page > :not(.card),
+  .settings-page > form > :not(.card) { grid-column: 1 / -1; }
+
+  .import-page > :not(:has(.fuel-import-table)) {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .fuel-import-table { table-layout: fixed; }
+  .fuel-import-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+  .fuel-import-table th:first-child { width: 4.5rem; }
+}
+
+/* 桌機 */
+@media screen and (min-width: 1100px) {
+  header, header:has(+ main .fuel-entry) { padding-inline: 32px; }
+  main { padding: 24px 32px max(24px, env(safe-area-inset-bottom)); }
+
+  .comparison-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .history-months { columns: 3; }
+  .energy-tone .pair { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .calendar-page {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  .calendar-page > .segments { grid-column: 1 / -1; }
+  .calendar-events { display: grid; gap: 11px; min-width: 0; }
+  .month-grid { gap: 5px; }
+  .month-grid button { min-height: 56px; }
+}

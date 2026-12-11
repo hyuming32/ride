@@ -55,7 +55,7 @@ export function SettingsPage() {
     });
     setStatus('已儲存設定');
   }
-  return <Page title="設定" back={root}>
+  return <Page title="設定" back={root} layout="settings-page">
     <Link className="button" to={root + '/settings/vehicle'}>車輛資料與規格 ›</Link>
     <Form key={settings.updatedAt} save={save} label="儲存設定">
       <Card><h2>保養與提醒</h2>

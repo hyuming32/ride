@@ -184,7 +184,7 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
     (vehicles && !vehicles.length ? '找不到可匯入的車輛' : '') ||
     (table && records && !rows.length ? '找不到任何資料列。請填寫資料並移除範例標記。' : '');
 
-  return <Page title={'批次匯入' + config.label} back={root + '/' + config.section}>
+  return <Page title={'批次匯入' + config.label} back={root + '/' + config.section} layout="import-page">
     <Card>
       <ol className="fuel-import-steps">
         <li>下載範本</li>

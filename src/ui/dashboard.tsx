@@ -90,7 +90,7 @@ export function Dashboard() {
   return <>
     <Header title={vehicle.name} sub={num(odometer, 0) + ' km'} back="/vehicles"
       action={<Link to={root + '/settings'} className="settings-link">設定</Link>} />
-    <main>
+    <main className="dashboard-page">
       <Link className="energy-main" style={tone(settings.colors.energy, '#78350f')} to={root + '/energy'}>
         <div className="tile-heading"><Icon name={vehicle.powertrain === 'ev' ? 'charge' : 'energy'} /><h2>{energyTitle}</h2><span aria-hidden="true">›</span></div>
         <div className="energy-estimate"><small>建議下次補給</small>
@@ -154,7 +154,7 @@ export function Dues() {
     setEdit(undefined);
     setStatus('已儲存');
   }
-  return <Page title="驗車・稅金・保險" back={root}>
+  return <Page title="驗車・稅金・保險" back={root} layout="card-list-page">
     <Card className="dues-tone"><h2>金額與繳費期限</h2>
       {rules.filter(rule => rule.kind !== 'other').map(rule => <div key={rule.kind} className="rule">
         <button type="button" onClick={() => start(rule.kind)}>{dueTypes[rule.kind]}　＋</button>
@@ -178,7 +178,7 @@ export function Dues() {
       const windowDates = row.kind === 'inspection' ? inspectionWindow(row.dueOn) : undefined;
       const insurance = rows.filter(due => due.kind === 'insurance').map(due => due.dueOn).sort().at(-1);
       const warning = windowDates && !row.paidOn ? insuranceWarning(row.dueOn, insurance) : undefined;
-      return <Card key={row.id}>
+      return <Card key={row.id} className="list-card">
         <div className="between"><strong>{dueTypes[row.kind]}</strong><strong>{row.amount === undefined ? '未填金額' : money(row.amount)}</strong></div>
         <small>到期 {row.dueOn}{row.paidOn && '・完成 ' + row.paidOn}</small>
         {windowDates && <small>可驗車 {windowDates.from} 至 {windowDates.to}</small>}
@@ -216,7 +216,7 @@ export function Cost() {
     setStatus('✓ 已記下 ' + expenseName(row) + ' ' + money(row.amount) + (months > 1 ? '，分 ' + months + ' 個月攤提' : ''));
     setAdding(undefined);
   }
-  return <Page title="養車成本" back={root}>
+  return <Page title="養車成本" back={root} layout="card-list-page cost-page">
     <Segments options={{ year: '單年度', all: '累計' }} current={view} change={setView} />
     {view === 'year' && <Field label="年度"><select value={year} onChange={event => setYear(Number(event.target.value))}>
       {[...new Set([nowYear, ...Object.keys(cost.history).map(Number)])].sort((a, b) => b - a).map(value => <option key={value}>{value}</option>)}
@@ -391,7 +391,7 @@ export function Calendar() {
   const events = chronological<{ id: string; at: string; category: string; title: string; reminderId?: string; done?: boolean }>([...records, ...marks]).reverse();
   const shown = events.filter(row => !day || row.at.startsWith(day));
   function shift(count: number) { setMonth(addMonths(first, count).slice(0, 7)); setDay(''); }
-  return <Page title="車輛月曆" back={ride.root}>
+  return <Page title="車輛月曆" back={ride.root} layout={view === 'calendar' ? 'calendar-page' : undefined}>
     <Segments options={{ calendar: '月曆', timeline: '大事紀' }} current={view} change={next => { setView(next); setDay(''); }} />
     <Card>
       <div className="between"><button aria-label="上個月" onClick={() => shift(-1)}>‹</button>
@@ -412,12 +412,14 @@ export function Calendar() {
       </div>}
       {view === 'calendar' && <small className="calendar-legend"><i className="dot-reminder" />提醒　<i className="dot-done" />已完成　<i className="dot-record" />紀錄</small>}
     </Card>
-    <Link className="button primary" to={ride.root + '/reminders?new&date=' + (day || (month === initial ? today() : first))}>
-      ＋ {day ? shortDate(day) + ' ' : ''}新增提醒</Link>
-    {!shown.length && <Card>{day ? '這天沒有記事' : '這個月沒有記事'}</Card>}
-    {shown.map(event => event.reminderId
-      ? <Link key={event.id} className={'card calendar-reminder' + (event.done ? ' done' : '')} to={ride.root + '/reminders?edit=' + event.reminderId}>
-        <small>{event.at}・{event.category}</small><strong>{event.title}</strong></Link>
-      : <Card key={event.id}><small>{showAt(event.at)}・{event.category}</small><strong>{event.title}</strong></Card>)}
+    <div className="calendar-events">
+      <Link className="button primary" to={ride.root + '/reminders?new&date=' + (day || (month === initial ? today() : first))}>
+        ＋ {day ? shortDate(day) + ' ' : ''}新增提醒</Link>
+      {!shown.length && <Card>{day ? '這天沒有記事' : '這個月沒有記事'}</Card>}
+      {shown.map(event => event.reminderId
+        ? <Link key={event.id} className={'card calendar-reminder' + (event.done ? ' done' : '')} to={ride.root + '/reminders?edit=' + event.reminderId}>
+          <small>{event.at}・{event.category}</small><strong>{event.title}</strong></Link>
+        : <Card key={event.id}><small>{showAt(event.at)}・{event.category}</small><strong>{event.title}</strong></Card>)}
+    </div>
   </Page>;
 }
