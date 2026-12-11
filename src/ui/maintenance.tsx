@@ -20,7 +20,7 @@ function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odo
 export function Maintenance({ initial = 'service' }: { initial?: 'service' | 'notes' }) {
   const { settings, root } = useRide();
   const [tab, setTab] = useState(initial);
-  return <Page title="保養" back={root}>
+  return <Page title="保養" back={root} layout="card-list-page maintenance-page">
     {settings.advanced ? <>
       <Link className="button maintenance-tone" to={root + '/maintenance/service'}>保養維修紀錄 ›</Link>
       <Link className="fuel-import-link" to={root + '/maintenance/import'}>📥 批次匯入過去保養紀錄</Link>
@@ -37,7 +37,7 @@ export function Maintenance({ initial = 'service' }: { initial?: 'service' | 'no
 
 export function ServicePage() {
   const { root } = useRide();
-  return <Page title="保養維修紀錄" back={root + '/maintenance'}><SaveNotice /><ServiceContent /></Page>;
+  return <Page title="保養維修紀錄" layout="card-list-page" back={root + '/maintenance'}><SaveNotice /><ServiceContent /></Page>;
 }
 
 function ServiceContent() {
@@ -76,7 +76,7 @@ function ServiceContent() {
       </Card>
     </Form>}
     {!rows.length && !editing && <Card>尚無保養維修紀錄</Card>}
-    {rows.map(row => <Card key={row.id}>
+    {rows.map(row => <Card key={row.id} className="list-card">
       <div className="between"><strong>{row.title}</strong><strong>{money(row.amount)}</strong></div>
       <small>{[row.at.slice(0, 10), num(row.odometer, 0) + ' km', row.shop].filter(Boolean).join('・')}</small>
       {row.note && <p>{row.note}</p>}
@@ -87,7 +87,7 @@ function ServiceContent() {
 
 export function NotesPage() {
   const { root } = useRide();
-  return <Page title="車況筆記" back={root + '/maintenance'}><NotesContent /></Page>;
+  return <Page title="車況筆記" layout="card-list-page" back={root + '/maintenance'}><NotesContent /></Page>;
 }
 
 function NotesContent() {
@@ -112,7 +112,7 @@ function NotesContent() {
       <Text label="主題" name="title" required /><Text label="發生時間" name="at" type="datetime-local" initial={localInput()} required />
       <Text label="里程（km）" name="odometer" type="number" initial={odometer} required />
     </Card></Form>}
-    {notes.map(note => <Link key={note.id} className="card note-tone" to={root + '/maintenance/notes/' + note.id}>
+    {notes.map(note => <Link key={note.id} className="card note-tone list-card" to={root + '/maintenance/notes/' + note.id}>
       <div className="between"><strong>{note.title}</strong><span aria-hidden="true">›</span></div>
       <small>{showAt(note.at)}・{note.resolved ? '已解決' : '處理中'}・{data.note_entries.filter(entry => entry.noteId === note.id).length} 則</small>
     </Link>)}
@@ -143,13 +143,13 @@ export function NoteDetail() {
     setImage(undefined);
   }
   const entries = chronological(data.note_entries.filter(row => row.noteId === note.id));
-  return <Page title="車況筆記" back={back}>
+  return <Page title="車況筆記" back={back} layout="card-list-page">
     <Card className="note-tone"><h2>{note.title}</h2><small>{showAt(note.at)}・{num(note.odometer, 0)} km</small>
       <button onClick={() => void repo.save({ notes: [{ ...touch(note), resolved: !note.resolved }] }).catch(() => setStatus('更新失敗，請重試'))}>
         {note.resolved ? '重新開啟' : '標記已解決'}
       </button>{status && <small role="alert">{status}</small>}
     </Card>
-    {entries.map(entry => <Card key={entry.id}>
+    {entries.map(entry => <Card key={entry.id} className="list-card">
       <div className="between"><strong>{entryTypes[entry.kind]}</strong><small>{showAt(entry.at)}</small></div>
       <p>{entry.content}</p>
       <StoredImage blob={data.photos.find(photo => photo.path === entry.photoPath)?.blob} alt="車況照片" />
@@ -213,7 +213,7 @@ export function Advanced() {
     try { await saveSettings({ ...settings, customChecks: next }); setCustom(next); setStatus('已新增自訂項目'); }
     catch { setStatus('新增自訂項目失敗，請重試'); }
   }
-  return <Page title="進階保養" back={root + '/maintenance'} sub="依系統勾選這次施作的項目">
+  return <Page title="進階保養" layout="advanced-page" back={root + '/maintenance'} sub="依系統勾選這次施作的項目">
     <Form save={save} label="儲存這次保養">
       <Card>
         <Text label="日期" name="at" type="date" initial={today()} required />
@@ -255,12 +255,12 @@ export function Report() {
     ? checks.filter(row => row.at.startsWith(today().slice(0, 4))) :
     checks.filter(row => data.adv_items.some(detail => detail.checkId === row.id && detail.item === selected));
   const rules = new Map(maintenanceRules(vehicle).map(rule => [rule.id, rule]));
-  return <Page title="保養報告" back={root + '/maintenance'}>
+  return <Page title="保養報告" layout="card-list-page" back={root + '/maintenance'}>
     <Segments options={{ latest: '這次', year: '今年', item: '項目歷史' }} current={view} change={setView} />
     {view === 'item' && options.length > 0 && <Select name="item" label="保養項目" options={Object.fromEntries(options.map(text => [text, text]))}
       current={selected} onChange={setItem} />}
     {!shown.length && <Card>這個範圍內沒有保養報告</Card>}
-    {shown.map(row => <Card className="dark" key={row.id}>
+    {shown.map(row => <Card className="dark list-card" key={row.id}>
       <h2>{vehicle.name}</h2><small>{row.at.slice(0, 10)}・{num(row.odometer, 0)} km・{money(row.amount)}{row.shop ? '・' + row.shop : ''}</small>
       {row.note && <p>{row.note}</p>}
       {data.adv_items.filter(detail => detail.checkId === row.id && (view !== 'item' || detail.item === selected)).map(detail => {
@@ -288,7 +288,7 @@ export function Trip() {
   const [done, setDone] = useState<string[]>([]);
   const navigate = useNavigate();
   const items = preTripItems(vehicle);
-  return <Page title="行前檢查" back={root + '/maintenance'} sub={vehicle.powertrain === 'ev' ? '三電與行車安全' : '五油三水與行車安全'}>
+  return <Page title="行前檢查" layout="form-page" back={root + '/maintenance'} sub={vehicle.powertrain === 'ev' ? '三電與行車安全' : '五油三水與行車安全'}>
     <Card>{items.map(item => <Toggle key={item.id} label={item.name} checked={done.includes(item.id)}
       onChange={checked => setDone(checked ? [...done, item.id] : done.filter(id => id !== item.id))} />)}</Card>
     <Form label="儲存零元檢查紀錄" save={async () => {

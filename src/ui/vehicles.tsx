@@ -12,7 +12,7 @@ import { Card, Field, Form, Icon, Page, PhotoPick, Segments, Select, Text, fuels
 
 function VehicleCard({ vehicle, photo }: { vehicle: Vehicle; photo?: Photo }) {
   const url = useObjectUrl(photo?.blob);
-  return <Link className="vehicle-card" to={'/v/' + vehicle.id}>
+  return <Link className="vehicle-card list-card" to={'/v/' + vehicle.id}>
     <div className="vehicle-image">{url ? <img src={url} alt={vehicle.name + '的車輛照片'} /> : <Icon name="car" />}</div>
     <div className="vehicle-caption"><div><strong>{vehicle.name}</strong><small>{[vehicle.plate, vehicleTypes[vehicle.type], num(vehicle.odometer, 0) + ' km'].filter(Boolean).join('・')}</small></div><span aria-hidden="true">›</span></div>
   </Link>;
@@ -30,7 +30,7 @@ export function Vehicles({ vehicles, photos }: { vehicles: Vehicle[]; photos: Ph
     catch (error) { setError(error instanceof Error ? error.message : '還原失敗，請重試'); }
     finally { setRestoring(false); }
   }
-  return <Page title="選擇車輛" sub="點選車輛查看維護紀錄">
+  return <Page title="選擇車輛" sub="點選車輛查看維護紀錄" layout="card-list-page">
     {vehicles.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} photo={photos.find(photo => photo.path === vehicle.photoPath)} />)}
     <Link className="button primary" to="/vehicles/new">＋ 拍照新增車輛</Link>
     {!vehicles.length && <Card><h2>還原車輛</h2>
@@ -92,7 +92,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
     await repo.save({ vehicles: [vehicle], photos: picture ? [picture] : [] });
     navigate('/v/' + vehicle.id);
   }
-  return <Page title={existing ? '車輛資料與規格' : '新增車輛'} back={back}>
+  return <Page title={existing ? '車輛資料與規格' : '新增車輛'} back={back} layout="form-page">
     <Form save={save} label="儲存車輛" disabled={!!task}>
       <Card><PhotoPick onPick={setImage} blob={image?.blob ?? photo?.blob} /></Card>
       <Card><Segments options={vehicleTypes} current={type} change={setType} />

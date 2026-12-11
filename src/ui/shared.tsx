@@ -24,8 +24,8 @@ export function Header({ title, sub, back, action }: { title: string; sub?: stri
     <h1>{title}</h1>{sub && <p>{sub}</p>}
   </header>;
 }
-export function Page({ title, back, children, sub, action }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode }) {
-  return <><Header title={title} back={back} sub={sub} action={action} /><main>{children}</main></>;
+export function Page({ title, back, children, sub, action, layout }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode; layout?: string }) {
+  return <><Header title={title} back={back} sub={sub} action={action} /><main className={layout}>{children}</main></>;
 }
 export function SaveNotice() {
   const location = useLocation();

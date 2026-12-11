@@ -71,13 +71,13 @@ export function Reminders() {
     await repo.save({ reminders: [touch(markDone(row, date))] });
     setStatus('✓ 已完成「' + row.title + '」' + (row.yearly ? '，下次 ' + pendingDate(markDone(row, date), on) : ''));
   }
-  return <Page title="重要提醒" back={root} sub="所有車輛共用">
+  return <Page title="重要提醒" back={root} sub="所有車輛共用" layout="card-list-page">
     {adding || editing
       ? <ReminderForm key={editing?.id ?? 'new'} row={editing} date={params.get('date') ?? undefined} close={close} />
       : <button className="primary" onClick={() => { setStatus(''); setParams({ new: '' }); }}>＋ 新增提醒</button>}
     {status && <p className="drive-note ok" role="status">{status}</p>}
     {!list.length && !adding && <Card><p>還沒有提醒。可以記下保險、驗車、停車月租、換輪胎等日期。</p></Card>}
-    {list.map(({ reminder, date, daysLeft, active }) => <Card key={reminder.id} className={'reminder-item' + (active ? ' active' : '')}>
+    {list.map(({ reminder, date, daysLeft, active }) => <Card key={reminder.id} className={'reminder-item list-card' + (active ? ' active' : '')}>
       <button type="button" className="reminder-open" onClick={() => { setStatus(''); setParams({ edit: reminder.id }); window.scrollTo({ top: 0 }); }}>
         <span className="between"><strong>{reminder.title}</strong><span className="reminder-when">{describeDays(daysLeft)}</span></span>
         <small>{date}{reminder.yearly ? '・每年' : ''}・{reminder.leadDays ? '提前 ' + reminder.leadDays + ' 天提醒' : '當天提醒'}</small>

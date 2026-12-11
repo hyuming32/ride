@@ -422,7 +422,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
 
   return <Page title={kind === 'fuel' ? record ? '編輯加油' : '加油' :
     record ? '編輯能源補給' : vehicle.powertrain === 'ev' ? '充電紀錄' : '能源補給'}
-    back={record ? entry + '/history' : root}
+    layout="energy-entry-page" back={record ? entry + '/history' : root}
     action={<Link to={entry + '/history'}>紀錄與統計 ›</Link>}>
     {kind === 'charge' && showPhotos && photoPanel}
     {!record && (kind === 'charge' || vehicle.powertrain !== 'gas') && <nav className="segments" aria-label="補給輸入方式">
@@ -813,11 +813,13 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
       {(colors[0] !== defaultCompareColors[0] || colors[1] !== defaultCompareColors[1]) &&
         <button type="button" className="comparison-reset" onClick={resetColors}>恢復預設顏色</button>}
     </div>
-    {metrics.map(metric => <ComparisonChart key={metric.field} title={metric.title} unit={metric.unit} labels={labels}
-      series={mode === 'months' ? pair.map((y, index) => ({
-        label: String(y), color: colors[index],
-        values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
-      })) : [{ label: '歷年', color: colors[0], values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
+    <div className="comparison-charts">
+      {metrics.map(metric => <ComparisonChart key={metric.field} title={metric.title} unit={metric.unit} labels={labels}
+        series={mode === 'months' ? pair.map((y, index) => ({
+          label: String(y), color: colors[index],
+          values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
+        })) : [{ label: '歷年', color: colors[0], values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
+    </div>
     <table className="comparison-table">
       <caption>年度合計</caption>
       <thead><tr>
@@ -926,16 +928,18 @@ function History() {
     <HistoryComparison logs={data.energy_logs} statsLogs={logs} currentDay={currentDay} availableYears={availableYears} />
     <Segments options={{ energy: energyLabel, service: '保養', all: '全部' }} current={filter} change={setFilter} />
     {!rows.length && <Card>尚無紀錄</Card>}
-    {[...months].map(([month, group]) => <section key={month} className="history-month">
-      <h2>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
-      {group.map(row => 'kind' in row
-        ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} gap={gaps.get(row.id)} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
-        : <Card key={row.id}>
-          <div className="between"><strong>{showAt(taipeiAt(row.at))}</strong><strong>{money(row.amount)}</strong></div>
-          <span>{row.title}</span>
-          <small>{num(row.odometer, 0)} km</small>
-          {row.note && <p>{row.note}</p>}
-        </Card>)}
-    </section>)}
+    {months.size > 0 && <div className="history-months">
+      {[...months].map(([month, group]) => <section key={month} className="history-month">
+        <h2>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
+        {group.map(row => 'kind' in row
+          ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} gap={gaps.get(row.id)} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
+          : <Card key={row.id}>
+            <div className="between"><strong>{showAt(taipeiAt(row.at))}</strong><strong>{money(row.amount)}</strong></div>
+            <span>{row.title}</span>
+            <small>{num(row.odometer, 0)} km</small>
+            {row.note && <p>{row.note}</p>}
+          </Card>)}
+      </section>)}
+    </div>}
   </Page>;
 }
