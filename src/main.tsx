@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { automaticSwap } from './core/energy';
+import { planSeries } from './core/recurringDues';
 import { addMonths, recordTime, today } from './core/time';
 import { SHARED, type Reminder, type Settings, type Tables, type Vehicle } from './data/model';
 import { defaultSettings, newRow, repo, tableNames, touch } from './data/repo';
@@ -99,12 +100,29 @@ function useMonthlySwap(vehicle: Vehicle, settings: Settings, odometer: number, 
   }, [active, amount, alreadyLogged, currentDate, day, month, odometer, vehicle.id]);
 }
 
+function useDueSeries(vehicle: Vehicle, settings: Settings) {
+  const currentDate = today();
+  const seriesKey = JSON.stringify(settings.dueSeries ?? []);
+  useEffect(() => {
+    const series = JSON.parse(seriesKey) as NonNullable<Settings['dueSeries']>;
+    if (!series.length) return;
+    let active = true;
+    void repo.list('dues', vehicle.id, true).then(existing => {
+      if (!active) return;
+      const dues = planSeries(series, existing, vehicle.id, currentDate, { newRow, touch });
+      if (dues.length) return repo.save({ dues });
+    }).catch(error => console.error('每年固定費用產生失敗', error));
+    return () => { active = false; };
+  }, [seriesKey, vehicle.id, currentDate]);
+}
+
 function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
   const [defaults] = useState(() => defaultSettings(vehicle.id));
   const settings = [...data.settings].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] ?? defaults;
   const root = '/v/' + vehicle.id;
   const odometer = mileageRecords(data, vehicle).at(-1)?.odometer ?? vehicle.odometer;
   useMonthlySwap(vehicle, settings, odometer, data.energy_logs);
+  useDueSeries(vehicle, settings);
   const saveSettings = async (next: Settings) => { await repo.save({ settings: [touch(next)] }); };
 
   return <Context.Provider value={{ vehicle, settings, data, root, odometer, saveSettings }}>

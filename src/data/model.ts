@@ -145,7 +145,21 @@ export interface Due extends Row {
   note?: string;
   months?: number;
   startMonth?: string;
+  seriesId?: string;
+  estimated?: boolean;
 }
+
+export interface DueSeries {
+  id: string;
+  kind: Due['kind'];
+  amount: number;
+  monthDay: string;
+  fromYear: number;
+  months?: number;
+  note?: string;
+  untilYear?: number;
+}
+
 export const expenseTypes = { parking: '停車', etc: 'ETC', fine: '罰單', other: '自訂項目' } as const;
 export interface Expense extends Row {
   kind: keyof typeof expenseTypes;
@@ -186,6 +200,7 @@ export interface OcrSample extends Row {
 }
 export const defaultColors = { energy: '#FEF3C7', maintenance: '#DCFCE7', dues: '#EFE3D3', cost: '#DBEAFE', calendar: '#E5E7EB' };
 export interface Settings extends Row {
+  dueSeries?: DueSeries[];
   advanced: boolean;
   colors: typeof defaultColors;
   palette: string[];

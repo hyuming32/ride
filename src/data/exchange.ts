@@ -50,7 +50,8 @@ export const columns = {
   note_entries: [...common, ...entries],
   dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日', 'optional'],
     ['insurer', '保險公司', 'optional'], ['policyNo', '保單號碼', 'optional'], ['startsOn', '保期起', 'optional'],
-    ['coverages', '保障項目', 'json'], ['note', '備註', 'optional'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月', 'optional']],
+    ['coverages', '保障項目', 'json'], ['note', '備註', 'optional'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月', 'optional'],
+    ['seriesId', '每年固定識別碼', 'optional'], ['estimated', '預估', 'bool']],
   expenses: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['at', '支出日期'], ['note', '備註'],
     ['title', '項目名稱'], ['months', '攤提月數', 'number'], ['startMonth', '攤提起始月']],
   reminders: [...common, ['title', '標題'], ['on', '日期'], ['leadDays', '提前天數', 'number'], ['note', '備註'],
@@ -60,7 +61,7 @@ export const columns = {
     ['include', '成本選項', 'json'], ['learning', '辨識學習', 'bool'], ['reminders', '提醒開關', 'bool'],
     ['reminderDays', '提前天數', 'json'], ['oilKm', '機油提醒里程', 'number'],
     ['homeRate', '家用電價', 'number'], ['monthlySwapAmount', '換電月租金額', 'number'],
-    ['monthlySwapDay', '換電入帳日', 'number'], ['customChecks', '自訂保養項目', 'json'],
+    ['monthlySwapDay', '換電入帳日', 'number'], ['customChecks', '自訂保養項目', 'json'], ['dueSeries', '每年固定費用', 'json'],
   ],
   ocr_samples: [
     ...common, ['photoPath', '照片路徑'], ['source', '來源'], ['engine', '辨識引擎'],
@@ -160,7 +161,7 @@ export async function exportZip(repo: Repository, vehicleId: string) {
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3, dues: 7 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3, dues: 9, settings: 1 };
 
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};
