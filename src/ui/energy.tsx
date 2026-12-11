@@ -624,7 +624,7 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
   const fuel = row.kind === 'fuel';
   const details = [
     !row.odometerMissing && num(row.odometer, 0) + ' km',
-    fuel && gap && '距上次 +' + num(gap.km, 0) + ' km',
+    gap && '距上次 +' + num(gap.km, 0) + ' km',
     fuel && row.liters && num(row.liters, 2) + ' L',
     fuel && row.unitPrice !== undefined && num(row.unitPrice, 1) + ' 元/L',
     fuel && row.listPrice !== undefined && '牌價 ' + num(row.listPrice, 1),
@@ -642,7 +642,7 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
         {row.odometerMissing && <span className="history-missing">缺里程</span>}
         {row.amountMissing && <span className="history-missing">缺金額</span>}
         {fuel && !row.liters && <span className="history-missing">缺公升</span>}
-        {gap?.missed && <span className="history-missing">可能漏記加油，這段不算油耗</span>}
+        {gap?.missed && <span className="history-missing">{fuel ? '可能漏記加油，這段不算油耗' : '可能漏記充電，這段不算電耗'}</span>}
       </small>
       {!fuel && row.note && <p>{row.note}</p>}
     </Link>
@@ -686,8 +686,8 @@ function History() {
   const years = selectedYears.filter(year => availableYears.includes(year));
   const range = periodRange(selection.kind, currentDay, years);
   const periodLogs = logs.filter(row => inPeriod(row.at, range));
-  const stats = energyStatsInRange(logs, range, vehicle.type);
-  const gaps = sinceLastFill(logs, vehicle.type, vehicle.tankLiters);
+  const stats = energyStatsInRange(logs, range, vehicle);
+  const gaps = sinceLastFill(logs, vehicle);
   const savings = fuelSavings(logs, range);
   const liters = periodLogs.reduce((sum, row) => sum + (row.kind === 'fuel' ? row.liters ?? 0 : 0), 0);
   const energyLabel = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'phev' ? '加油/充電' : '加油';

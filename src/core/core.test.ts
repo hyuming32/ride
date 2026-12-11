@@ -148,24 +148,39 @@ describe('2c・缺紀錄造成的不可能油耗', () => {
   ];
   const expected = (288 / 28.92 + 631 / 41.27 + 736 / 42.38) / 3;
   it('期初前的起點與本期差太遠（缺紀錄）時不當起點，油耗與每公里花費只看本期', () => {
-    const stats = energyStatsInRange([...old, ...year], periodRange('year', '2026-12-11'), 'car');
+    const stats = energyStatsInRange([...old, ...year], periodRange('year', '2026-12-11'), { type: 'car' });
     expect(stats.fuelSegments).toHaveLength(3);
     expect(stats.kmPerLiter).toBeCloseTo(expected);
     expect(stats.km).toBe(154294 - 152639);
   });
   it('每筆標出距上次加油的里程，算出不可能的油耗就標示可能漏記', () => {
-    const gaps = sinceLastFill([...old, ...year], 'car');
+    const gaps = sinceLastFill([...old, ...year], { type: 'car' });
     expect(gaps.get('fuel-6')).toEqual({ km: 152639 - 96400, missed: true });
     expect(gaps.get('fuel-13')).toEqual({ km: 288, missed: false });
     expect(gaps.get('fuel-1')).toBeUndefined();
     // 未加滿：有油箱容量才判斷，一箱 40 L × 40 km/L = 1600 km 以上才算漏記。
     const partial = [fuel(1, 1000, 40), fuel(2, 2000, 5, false), fuel(3, 4000, 5, false)];
-    expect(sinceLastFill(partial, 'car').get('fuel-3')?.missed).toBe(false);
-    expect(sinceLastFill(partial, 'car', 40).get('fuel-2')?.missed).toBe(false);
-    expect(sinceLastFill(partial, 'car', 40).get('fuel-3')?.missed).toBe(true);
+    expect(sinceLastFill(partial, { type: 'car' }).get('fuel-3')?.missed).toBe(false);
+    expect(sinceLastFill(partial, { type: 'car', tankLiters: 40 }).get('fuel-2')?.missed).toBe(false);
+    expect(sinceLastFill(partial, { type: 'car', tankLiters: 40 }).get('fuel-3')?.missed).toBe(true);
+  });
+  it('插電油電有用電跑的里程，油耗不設上限也不標漏記加油', () => {
+    const phev = { type: 'car' as const, powertrain: 'phev' as const };
+    const logs = [fuel(1, 1000, 10), fuel(2, 1600, 10)];
+    expect(energyStats(logs, phev).kmPerLiter).toBe(60);
+    expect(energyStats(logs, { type: 'car' }).kmPerLiter).toBeUndefined();
+    expect(sinceLastFill(logs, phev).get('fuel-2')).toEqual({ km: 600, missed: false });
+  });
+  it('電車：距上次充電超過一顆滿電能跑的里程，標示漏記且不算電耗', () => {
+    const ev = { type: 'car' as const, powertrain: 'ev' as const, batteryKwh: 60 };
+    const logs = [charge(1, 1000, 30, 100), charge(2, 1200, 30, 100), charge(3, 2200, 30, 100)];
+    expect(sinceLastFill(logs, ev).get('fuel-2')).toEqual({ km: 200, missed: false });
+    expect(sinceLastFill(logs, ev).get('fuel-3')).toEqual({ km: 1000, missed: true });
+    expect(energyStats(logs, ev).kmPerKwh).toBeCloseTo(200 / 30);
+    expect(energyStats(logs, { type: 'car', powertrain: 'ev' }).kmPerKwh).toBeCloseTo(1200 / 60);
   });
   it('累計也略過不可能的那一段', () => {
-    const stats = energyStats([...old, ...year], 'car');
+    const stats = energyStats([...old, ...year], { type: 'car' });
     expect(stats.kmPerLiter).toBeCloseTo(expected);
   });
 });

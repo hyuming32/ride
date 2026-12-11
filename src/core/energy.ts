@@ -1,4 +1,4 @@
-import type { EnergyLog, VehicleType } from '../data/model';
+import type { EnergyLog, Powertrain, VehicleType } from '../data/model';
 import { inPeriod, type PeriodRange } from './period';
 import { fuelDiscount } from './discount';
 import { DAY, recordTime, taipei } from './time';
@@ -66,16 +66,31 @@ export function distance(rows: readonly Mileage[]): number {
  * 一段加滿到加滿的油耗超過這個值，物理上不可能，代表中間有加油沒記到（例如只匯入部分歷史紀錄），
  * 這段不列入平均油耗。
  */
-export function maxKmPerLiter(type?: VehicleType) {
-  return type === 'car' ? 40 : type === 'moto' ? 80 : 60;
+export type EnergyProfile = { type?: VehicleType; powertrain?: Powertrain; tankLiters?: number; batteryKwh?: number };
+
+/**
+ * 插電油電有一部分里程是用電跑的，只看油的 km/L 本來就會偏高，所以不設油耗上限。
+ */
+export function maxKmPerLiter(profile: EnergyProfile = {}) {
+  if (profile.powertrain === 'phev') return Infinity;
+  return profile.type === 'car' ? 40 : profile.type === 'moto' ? 80 : 60;
 }
 
-export function energyStats(logs: readonly EnergyLog[], type?: VehicleType) {
-  return summarizeEnergy(logs, new Map(), maxKmPerLiter(type));
+/** 電耗上限：一顆滿電電池最多能跑「電池容量 × 這個值」公里，超過就是中間漏記充電／換電。 */
+export function maxKmPerKwh(profile: EnergyProfile = {}) {
+  return profile.type === 'car' ? 12 : profile.type === 'moto' ? 50 : 30;
 }
 
-export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange, type?: VehicleType) {
-  const limit = maxKmPerLiter(type);
+/** 距上次充電的里程若超過一顆滿電電池能跑的距離，代表中間漏記；沒填電池容量就不判斷。 */
+const chargeGap = (km: number, profile: EnergyProfile) =>
+  profile.powertrain !== 'phev' && !!profile.batteryKwh && km > profile.batteryKwh * maxKmPerKwh(profile);
+
+export function energyStats(logs: readonly EnergyLog[], profile: EnergyProfile = {}) {
+  return summarizeEnergy(logs, new Map(), profile);
+}
+
+export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange, profile: EnergyProfile = {}) {
+  const limit = maxKmPerLiter(profile);
   const rows = chronological(logs.filter(row => !row.deletedAt));
   const selected = rows.filter(row => inPeriod(row.at, range));
   const anchors = new Map<EnergyLog, Anchor>();
@@ -110,7 +125,7 @@ export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRang
       missingLiters: !gap && carried.some(row => !row.liters),
     });
   }
-  return summarizeEnergy(selected, anchors, limit);
+  return summarizeEnergy(selected, anchors, profile);
 }
 
 type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boolean };
@@ -118,7 +133,8 @@ type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boole
 /** 一段「上次加滿 → 這次加滿」：里程差 ÷ 這段期間加進去的全部公升數（含中途未加滿的補油）。 */
 export type FullSegment = { from: EnergyLog; to: EnergyLog; km: number; liters: number; kmPerLiter: number; days: number };
 
-function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>(), limit = maxKmPerLiter()) {
+function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>(), profile: EnergyProfile = {}) {
+  const limit = maxKmPerLiter(profile);
   const rows = chronological(logs.filter(row => !row.deletedAt));
   let anchor: EnergyLog | undefined;
   let liters = 0;
@@ -167,7 +183,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
         pendingKwh = 0;
         continue;
       }
-      if (lastCharge && record.odometer > lastCharge.odometer) {
+      if (lastCharge && record.odometer > lastCharge.odometer && !chargeGap(record.odometer - lastCharge.odometer, profile)) {
         chargeDistance += record.odometer - lastCharge.odometer;
         chargeKwh += pendingKwh + record.kwh;
       }
@@ -233,11 +249,11 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
   };
 }
 
-export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date(), type?: VehicleType) {
+export function nextFuel(logs: readonly EnergyLog[], odometer: number, tankLiters?: number, now = new Date(), profile: EnergyProfile = {}) {
   const rows = chronological(logs.filter(row => !row.deletedAt && !row.odometerMissing && !automaticSwap(row) && recordTime(row.at) <= now.getTime()));
   const lastReset = rows.reduce((last, row, i) => i > 0 && row.odometer < rows[i - 1].odometer ? i : last, 0);
   const segment = rows.slice(Math.max(0, lastReset));
-  const stats = energyStats(segment, type);
+  const stats = energyStats(segment, profile);
   const intervals = stats.fullIntervals;
   const averageDays = intervals.length ? intervals.reduce((sum, days) => sum + days, 0) / intervals.length : undefined;
   const full = [...segment].reverse().find(row => row.kind === 'fuel' && row.full);
@@ -261,21 +277,26 @@ export function homeChargeKwh(kwh?: number, before?: number, after?: number, cap
 export type SinceLastFill = { km: number; missed: boolean };
 
 /**
- * 每筆加油距上一次加油的里程。加滿時，加進去的公升數一定 ≥ 這段消耗的油，
- * 所以「里程 ÷ 公升數」超過合理上限就代表中間漏記了加油；未加滿則在有油箱容量時，
- * 以「油箱容量 × 上限」當作一箱油最多能跑的里程來判斷。
+ * 每筆加油／充電距上一次同類補給的里程，並判斷中間是否可能漏記。
+ * 加滿：加進去的公升數一定 ≥ 這段消耗的油，所以「里程 ÷ 公升數」超過合理上限就是漏記。
+ * 未加滿：有油箱容量時，以「油箱容量 × 上限」當作一箱油最多能跑的里程來判斷。
+ * 充電／換電：有電池容量時，以「電池容量 × 電耗上限」當作一顆滿電最多能跑的里程來判斷。
+ * 插電油電兩種能源互相補，單看其中一種無法判斷漏記，只顯示里程。
  */
-export function sinceLastFill(logs: readonly EnergyLog[], type?: VehicleType, tankLiters?: number) {
-  const limit = maxKmPerLiter(type);
-  const fills = chronological(logs.filter(row => !row.deletedAt && row.kind === 'fuel' && !row.odometerMissing));
+export function sinceLastFill(logs: readonly EnergyLog[], profile: EnergyProfile = {}) {
+  const limit = maxKmPerLiter(profile);
   const result = new Map<string, SinceLastFill>();
-  fills.forEach((row, index) => {
-    const previous = fills[index - 1];
-    if (!previous || row.odometer < previous.odometer) return;
-    const km = row.odometer - previous.odometer;
-    const missed = row.full && row.liters ? km / row.liters > limit
-      : tankLiters ? km > tankLiters * limit : false;
-    result.set(row.id, { km, missed });
-  });
+  for (const kind of ['fuel', 'charge'] as const) {
+    const rows = chronological(logs.filter(row => !row.deletedAt && row.kind === kind && !row.odometerMissing && !automaticSwap(row)));
+    rows.forEach((row, index) => {
+      const previous = rows[index - 1];
+      if (!previous || row.odometer < previous.odometer) return;
+      const km = row.odometer - previous.odometer;
+      const missed = kind === 'charge' ? chargeGap(km, profile)
+        : row.full && row.liters ? km / row.liters > limit
+          : profile.tankLiters ? km > profile.tankLiters * limit : false;
+      result.set(row.id, { km, missed });
+    });
+  }
   return result;
 }
