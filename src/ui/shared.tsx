@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocale } from './locale';
 import { compressPhoto, isNative, nativePhoto, type ImageData } from '../data/photos';
 
 export const money = (amount: number) => 'NT$ ' + amount.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
@@ -19,13 +20,15 @@ export function pairs(text: string) {
 export const unpairs = (list?: { key: string; value: string }[]) => list?.map(item => item.key + '=' + item.value).join('\n') ?? '';
 
 export function Header({ title, sub, back, action }: { title: string; sub?: string; back?: string; action?: ReactNode }) {
+  const { t } = useLocale();
   return <header>
-    {(back || action) && <div className="top">{back ? <Link to={back}>‹ {back === '/vehicles' ? '切換車輛' : '返回'}</Link> : <span />}{action}</div>}
+    {(back || action) && <div className="top">{back ? <Link to={back}>‹ {t(back === '/vehicles' ? '切換車輛' : '返回')}</Link> : <span />}{action}</div>}
     <h1>{title}</h1>{sub && <p>{sub}</p>}
   </header>;
 }
 export function Page({ title, back, children, sub, action, layout }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode; layout?: string }) {
-  return <><Header title={title} back={back} sub={sub} action={action} /><main className={layout}>{children}</main></>;
+  const { t } = useLocale();
+  return <><Header title={t(title)} back={back} sub={sub} action={action} /><main className={layout}>{children}</main></>;
 }
 export function SaveNotice() {
   const location = useLocation();
@@ -44,7 +47,8 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <section className={'card ' + className}>{children}</section>;
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="field"><span>{label}</span>{children}</label>;
+  const { t } = useLocale();
+  return <label className="field"><span>{t(label)}</span>{children}</label>;
 }
 
 export function Text({ label, name, initial, required, type = 'text', max }: {
@@ -57,23 +61,27 @@ export function Text({ label, name, initial, required, type = 'text', max }: {
 export function Select<T extends string>({ label, name, options, initial, current, onChange }: {
   label: string; name: string; options: Record<T, string>; initial?: T; current?: T; onChange?: (key: T) => void;
 }) {
+  const { t } = useLocale();
   return <Field label={label}><select name={name} defaultValue={initial} value={current}
     onChange={onChange ? event => onChange(event.target.value as T) : undefined}>
-    {(Object.keys(options) as T[]).map(key => <option key={key} value={key}>{options[key]}</option>)}
+    {(Object.keys(options) as T[]).map(key => <option key={key} value={key}>{t(options[key])}</option>)}
   </select></Field>;
 }
 export function Toggle({ label, name, checked, onChange }: {
   label: string; name?: string; checked?: boolean; onChange?: (checked: boolean) => void;
 }) {
+  const { t } = useLocale();
   return <label className="toggle"><input type="checkbox" name={name} checked={onChange ? checked : undefined}
-    defaultChecked={onChange ? undefined : checked} onChange={onChange ? event => onChange(event.target.checked) : undefined} />{label}</label>;
+    defaultChecked={onChange ? undefined : checked} onChange={onChange ? event => onChange(event.target.checked) : undefined} />{t(label)}</label>;
 }
 export function Segments<T extends string>({ options, current, change }: { options: Record<T, string>; current: T; change: (key: T) => void }) {
+  const { t } = useLocale();
   return <div className="segments">{(Object.keys(options) as T[]).map(key =>
-    <button type="button" className={current === key ? 'selected' : ''} aria-pressed={current === key} key={key} onClick={() => change(key)}>{options[key]}</button>,
+    <button type="button" className={current === key ? 'selected' : ''} aria-pressed={current === key} key={key} onClick={() => change(key)}>{t(options[key])}</button>,
   )}</div>;
 }
 export function Form({ save, children, label = '儲存', disabled = false }: { save: (data: FormData) => Promise<void>; children?: ReactNode; label?: string; disabled?: boolean }) {
+  const { t } = useLocale();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -86,8 +94,8 @@ export function Form({ save, children, label = '儲存', disabled = false }: { s
     finally { setBusy(false); }
   }
   return <form onSubmit={submit} className="stack">{children}
-    {status && <p className="warning" role="alert">{status}</p>}
-    <button className="primary" disabled={busy || disabled}>{busy ? '儲存中…' : label}</button>
+    {status && <p className="warning" role="alert">{t(status)}</p>}
+    <button className="primary" disabled={busy || disabled}>{t(busy ? '儲存中…' : label)}</button>
   </form>;
 }
 export function useObjectUrl(blob?: Blob) {
@@ -109,6 +117,7 @@ export function StoredImage({ blob, alt }: { blob?: Blob; alt: string }) {
 export function PhotoPick({ onPick, blob, compact = false }: {
   onPick: (image: ImageData) => void; blob?: Blob; compact?: boolean;
 }) {
+  const { t } = useLocale();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const preview = useObjectUrl(blob);
@@ -123,22 +132,23 @@ export function PhotoPick({ onPick, blob, compact = false }: {
     finally { setBusy(false); }
   }
   return <div className="photo-pick">
-    {preview && <img className="photo-preview" src={preview} alt="已選照片" />}
+    {preview && <img className="photo-preview" src={preview} alt={t('已選照片')} />}
     <div className="pair">
       {(['camera', 'gallery'] as const).map(source => {
         const label = source === 'camera' ? (blob ? '重拍照片' : '拍照') : '從相簿選擇';
-        return isNative ? <button type="button" key={source} disabled={busy} onClick={() => void pick(() => nativePhoto(source), source === 'camera')}>{label}</button>
-          : <label key={source} className="upload button">{label}<input type="file" accept="image/*"
+        return isNative ? <button type="button" key={source} disabled={busy} onClick={() => void pick(() => nativePhoto(source), source === 'camera')}>{t(label)}</button>
+          : <label key={source} className="upload button">{t(label)}<input type="file" accept="image/*"
             capture={source === 'camera' ? 'environment' : undefined} disabled={busy}
             onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void pick(async () => ({ blob: file }), source === 'camera'); }} /></label>;
       })}
     </div>
-    {!compact && <small>照片會在裝置上縮小並移除 EXIF。</small>}
-    {error && <small role="alert">{error}</small>}
+    {!compact && <small>{t('照片會在裝置上縮小並移除 EXIF。')}</small>}
+    {error && <small role="alert">{t(error)}</small>}
   </div>;
 }
 
 const glyphs = {
+  settings: 'M10 3h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2l-2-2 2-4 3 1 2-1zM15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   camera: 'M3 6h4l2-3h6l2 3h4v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   energy: 'M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M6 8h7m2 3h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V9l-3-3',
   charge: 'm13 2-8 12h6l-1 8 9-12h-6z',

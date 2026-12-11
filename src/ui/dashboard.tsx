@@ -6,11 +6,13 @@ import { chronological, distance, energyStats, nextFuel } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
 import { planSeries, seriesRowId, stopSeriesRows } from '../core/recurringDues';
 import { addMonths, DAY, taipei, today, uuid7 } from '../core/time';
-import { describeDays, occurrences, upcoming } from '../core/reminders';
+import { occurrences, upcoming } from '../core/reminders';
 import { carValue, depreciation, monthsLabel } from '../core/vehicleValue';
 import { coveragePresets, dueTypes, expenseTypes, valuationSources, type Coverage, type Due, type DueSeries, type Expense, type Reminder, type Valuation, type Vehicle } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide, type RideContext } from './context';
+import { HomeIcon } from './homeIcon';
+import { useLocale } from './locale';
 import { shortDate } from './reminders';
 import { Card, Field, Form, Header, Icon, money, num, number, Page, Segments, Select, showAt, Text, Toggle, value } from './shared';
 
@@ -59,6 +61,7 @@ function outstanding(ride: RideContext) {
 }
 
 export function Dashboard() {
+  const { t } = useLocale();
   const ride = useRide();
   const { vehicle, odometer, data, root, settings } = ride;
   const now = taipei();
@@ -84,43 +87,43 @@ export function Dashboard() {
     { title: '電池保固', date: vehicle.batteryWarrantyEndsOn, km: vehicle.batteryWarrantyEndsKm },
   ].filter(row => (row.date && row.date >= today() && Date.parse(row.date) - Date.parse(today()) <= 30 * DAY) ||
     (row.km !== undefined && row.km >= odometer && row.km - odometer <= 1000));
-  const reminders = [...maintenance.reminders, ...soon.map(row => dueTypes[row.kind] + '・' + row.dueOn),
-    ...warranty.map(row => row.title + '即將到期，安排過保前檢查')];
+  const reminders = [...maintenance.reminders, ...soon.map(row => t(dueTypes[row.kind]) + '・' + row.dueOn),
+    ...warranty.map(row => t('{title}即將到期，安排過保前檢查', { title: t(row.title) }))];
   const tiles = [
-    { icon: 'maintenance', path: 'maintenance', title: '保養', label: '下次保養約', detail: maintenance.nextService ?? '待建立紀錄', ink: '#14532d' },
-    { icon: 'dues', path: 'dues', title: '驗車稅金保險', label: next ? dueTypes[next.kind] : '下一筆到期', detail: next ? next.dueOn + (next.amount !== undefined ? '・' + money(next.amount) : '') : '待新增期限', ink: '#5b3a1a' },
+    { icon: 'maintenance', path: 'maintenance', title: '保養', label: '下次保養約', detail: maintenance.nextService ?? t('待建立紀錄'), ink: '#14532d' },
+    { icon: 'dues', path: 'dues', title: '驗車稅金保險', label: next ? dueTypes[next.kind] : '下一筆到期', detail: next ? next.dueOn + (next.amount !== undefined ? '・' + money(next.amount) : '') : t('待新增期限'), ink: '#5b3a1a' },
     { icon: 'cost', path: 'cost', title: '養車成本', label: '今年合計', detail: money(cost.total), ink: '#1e3a8a' },
-    { icon: 'calendar', path: 'calendar', title: '月曆', label: '本月記事', detail: events.length + ' 件', ink: '#111827' },
+    { icon: 'calendar', path: 'calendar', title: '月曆', label: '本月記事', detail: t('{count} 件', { count: events.length }), ink: '#111827' },
   ] as const;
   return <>
     <Header title={vehicle.name} sub={num(odometer, 0) + ' km'} back="/vehicles"
-      action={<Link to={root + '/settings'} className="settings-link">設定</Link>} />
+      action={<Link to={root + '/settings'} className="settings-link"><Icon name="settings" />{t('設定')}</Link>} />
     <main className="dashboard-page">
       <Link className="energy-main" style={tone(settings.colors.energy, '#78350f')} to={root + '/energy'}>
-        <div className="tile-heading"><Icon name={vehicle.powertrain === 'ev' ? 'charge' : 'energy'} /><h2>{energyTitle}</h2><span aria-hidden="true">›</span></div>
-        <div className="energy-estimate"><small>建議下次補給</small>
+        <div className="tile-heading"><HomeIcon name={vehicle.powertrain === 'ev' ? 'charge' : 'energy'} /><h2>{t(energyTitle)}</h2><span aria-hidden="true">›</span></div>
+        <div className="energy-estimate"><small>{t('建議下次補給')}</small>
           <strong>{vehicle.powertrain === 'ev'
-            ? chargeDays === undefined ? '等待更多充電紀錄' : '最近補給間隔 ' + num(chargeDays) + ' 天'
+            ? chargeDays === undefined ? t('等待更多充電紀錄') : t('最近補給間隔 {days} 天', { days: num(chargeDays) })
             : fuel.remainingKm !== undefined
-              ? (fuel.suggestedOn ? '約 ' + fuel.suggestedOn + '・' : '') + '剩約 ' + num(fuel.remainingKm, 0) + ' km'
-              : fuel.averageDays === undefined ? '等待更多加滿紀錄' : '平均每 ' + num(fuel.averageDays) + ' 天加滿'}</strong>
+              ? t(fuel.suggestedOn ? '約 {date}・剩約 {distance} km' : '剩約 {distance} km', { date: fuel.suggestedOn ?? '', distance: num(fuel.remainingKm, 0) })
+              : fuel.averageDays === undefined ? t('等待更多加滿紀錄') : t('平均每 {days} 天加滿', { days: num(fuel.averageDays) })}</strong>
         </div>
-        {vehicle.powertrain !== 'ev' && <div className="between"><span>上次加油</span><strong>{lastFuel ? showAt(lastFuel.at).slice(5) + '・' + num(lastFuel.liters, 2) + ' L' : '尚無紀錄'}</strong></div>}
-        {vehicle.powertrain !== 'gas' && <div className="between"><span>上次充電</span><strong>{lastCharge ? showAt(lastCharge.at).slice(5) + (lastCharge.kwh ? '・' + num(lastCharge.kwh, 2) + ' kWh' : '') : '尚無紀錄'}</strong></div>}
-        {vehicle.powertrain === 'phev' && chargeDays !== undefined && <div className="between"><span>最近充電間隔</span><strong>{num(chargeDays)} 天</strong></div>}
-        <div className="between"><span>{vehicle.powertrain === 'phev' ? '綜合能源花費' : vehicle.powertrain === 'ev' ? '平均電耗' : '目前平均油耗'}</span>
-          <strong>{vehicle.powertrain === 'phev' ? num(stats.perKm, 2) + ' 元/km' : vehicle.powertrain === 'ev' ? num(stats.kmPerKwh, 2) + ' km/kWh' : num(stats.kmPerLiter ?? stats.dashKmPerLiter, 2) + ' km/L' + (stats.kmPerLiter === undefined && stats.dashKmPerLiter !== undefined ? '（車上顯示）' : '')}</strong></div>
+        {vehicle.powertrain !== 'ev' && <div className="between"><span>{t('上次加油')}</span><strong>{lastFuel ? showAt(lastFuel.at).slice(5) + '・' + num(lastFuel.liters, 2) + ' L' : t('尚無紀錄')}</strong></div>}
+        {vehicle.powertrain !== 'gas' && <div className="between"><span>{t('上次充電')}</span><strong>{lastCharge ? showAt(lastCharge.at).slice(5) + (lastCharge.kwh ? '・' + num(lastCharge.kwh, 2) + ' kWh' : '') : t('尚無紀錄')}</strong></div>}
+        {vehicle.powertrain === 'phev' && chargeDays !== undefined && <div className="between"><span>{t('最近充電間隔')}</span><strong>{t('{days} 天', { days: num(chargeDays) })}</strong></div>}
+        <div className="between"><span>{t(vehicle.powertrain === 'phev' ? '綜合能源花費' : vehicle.powertrain === 'ev' ? '平均電耗' : '目前平均油耗')}</span>
+          <strong>{vehicle.powertrain === 'phev' ? num(stats.perKm, 2) + t(' 元/km') : vehicle.powertrain === 'ev' ? num(stats.kmPerKwh, 2) + ' km/kWh' : num(stats.kmPerLiter ?? stats.dashKmPerLiter, 2) + ' km/L' + (stats.kmPerLiter === undefined && stats.dashKmPerLiter !== undefined ? t('（車上顯示）') : '')}</strong></div>
       </Link>
       <div className="tile-grid">{tiles.map(tile => <Link key={tile.path} className="tile" to={root + '/' + tile.path} style={tone(settings.colors[tile.icon], tile.ink)}>
-        <Icon name={tile.icon} /><div><h2>{tile.title}</h2><small>{tile.label}</small><strong>{tile.detail}</strong></div>
+        <HomeIcon name={tile.icon} /><div><h2>{t(tile.title)}</h2><small>{t(tile.label)}</small><strong>{tile.detail}</strong></div>
       </Link>)}</div>
-      {settings.reminders && <Card className="reminders"><h2>重要提醒</h2>
+      {settings.reminders && <Card className="reminders"><h2 className="home-reminder-heading"><HomeIcon name="reminder" />{t('重要提醒')}</h2>
         {reminders.length || custom.length ? <ul>
           {custom.map(({ reminder, date, daysLeft }) => <li key={reminder.id}>
-            <Link to={root + '/reminders?edit=' + reminder.id}>{reminder.title}・{shortDate(date)}（{describeDays(daysLeft)}）</Link></li>)}
+            <Link to={root + '/reminders?edit=' + reminder.id}>{reminder.title}・{shortDate(date)}（{t(daysLeft === 0 ? '今天' : daysLeft > 0 ? '還有 {days} 天' : '已過 {days} 天', { days: Math.abs(daysLeft) })}）</Link></li>)}
           {reminders.map(text => <li key={text}>{text}</li>)}
-        </ul> : <p>目前沒有重要提醒</p>}
-        <div className="pair"><Link className="button" to={root + '/reminders?new'}>＋ 新增提醒</Link><Link className="button" to={root + '/reminders'}>全部提醒 ›</Link></div>
+        </ul> : <p>{t('目前沒有重要提醒')}</p>}
+        <div className="pair"><Link className="button" to={root + '/reminders?new'}>{t('＋ 新增提醒')}</Link><Link className="button" to={root + '/reminders'}>{t('全部提醒 ›')}</Link></div>
       </Card>}
     </main>
   </>;

@@ -14,6 +14,7 @@ import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, Trip
 import { registerWorker, useReminderNotifications } from './ui/notify';
 import { Reminders } from './ui/reminders';
 import { SettingsPage } from './ui/settings';
+import { LocaleProvider, useLocale } from './ui/locale';
 import { Page } from './ui/shared';
 import { VehicleEditor, Vehicles, VehicleSettings } from './ui/vehicles';
 import './style.css';
@@ -41,7 +42,8 @@ function useLoaded<T>(key: string, load: () => Promise<T>) {
 }
 
 function Loading({ error }: { error?: boolean }) {
-  return <Page title="RideWell"><p role={error ? 'alert' : 'status'}>{error ? '無法讀取本機資料，請重新載入。' : '讀取本機資料…'}</p></Page>;
+  const { t } = useLocale();
+  return <Page title="RideWell"><p role={error ? 'alert' : 'status'}>{error ? t('無法讀取本機資料，請重新載入。') : t('讀取本機資料…')}</p></Page>;
 }
 
 const noReminders: Reminder[] = [];
@@ -150,4 +152,4 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
 }
 
 registerWorker();
-createRoot(document.getElementById('root')!).render(<HashRouter><RoutesApp /></HashRouter>);
+createRoot(document.getElementById('root')!).render(<LocaleProvider><HashRouter><RoutesApp /></HashRouter></LocaleProvider>);

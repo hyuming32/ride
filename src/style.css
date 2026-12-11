@@ -772,3 +772,17 @@ main:has(.fuel-entry) {
   .month-grid { gap: 5px; }
   .month-grid button { min-height: 56px; }
 }
+
+/* Dashboard illustrations build on the card colors selected by the user. */
+.home-icon { width: 56px; height: 56px; display: block; flex: none; }
+.dashboard-page .tile { align-content: start; gap: 8px; }
+.dashboard-page .tile h2 { line-height: 1.28; overflow-wrap: anywhere; }
+.dashboard-page .tile-heading { min-width: 0; }
+.dashboard-page .tile-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.home-reminder-heading { display: flex; align-items: center; gap: 8px; }
+.home-reminder-heading .home-icon { width: 44px; height: 44px; }
+.top .settings-link { gap: 6px; }
+.top .settings-link .icon { width: 20px; height: 20px; }
+@media (max-width: 370px) {
+  .home-icon { width: 48px; height: 48px; }
+}
