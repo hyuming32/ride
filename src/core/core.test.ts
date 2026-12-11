@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { costs } from './cost';
 import { readCsv, writeCsv } from './csv';
 import { dueRules, inspectionWindow, insuranceWarning } from './dues';
-import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage } from './energy';
+import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage, sinceLastFill } from './energy';
 import { periodRange } from './period';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
@@ -133,6 +133,53 @@ describe('2b・油耗只用上次加滿到這次加滿', () => {
     expect(energyStats([charge(1, 1000, 10, 50), swap, charge(3, 1200, 10, 50)]).kmPerKwh).toBeUndefined();
     const noOdo = { ...charge(2, 0, 10, 50), odometerMissing: true };
     expect(energyStats([charge(1, 1000, 10, 50), noOdo, charge(3, 1200, 10, 50)]).kmPerKwh).toBe(10);
+  });
+});
+
+describe('2c・算出的數字是其他區段兩倍以上就視為漏記', () => {
+  const at = (date: string, row: EnergyLog) => ({ ...row, at: date + 'T08:00:00+08:00' });
+  // 使用者回報：今年 4 次都加滿，但更早只匯入過一筆很舊的加滿，算出 117 km/L。
+  const old = [at('2024-03-01', fuel(1, 96000, 40)), at('2024-03-15', fuel(2, 96400, 10, false))];
+  const year = [
+    at('2026-11-06', fuel(6, 152639, 45.7)),
+    at('2026-11-13', fuel(13, 152927, 28.92)),
+    at('2026-11-19', fuel(19, 153558, 41.27)),
+    at('2026-12-09', fuel(9, 154294, 42.38)),
+  ];
+  const expected = (288 / 28.92 + 631 / 41.27 + 736 / 42.38) / 3;
+  it('期初前的起點被判定漏記時不當起點，油耗與每公里花費只看本期', () => {
+    const stats = energyStatsInRange([...old, ...year], periodRange('year', '2026-12-11'));
+    expect(stats.fuelSegments).toHaveLength(3);
+    expect(stats.kmPerLiter).toBeCloseTo(expected);
+    expect(stats.km).toBe(154294 - 152639);
+  });
+  it('每筆標出距上次加油的里程與是否可能漏記', () => {
+    const gaps = sinceLastFill([...old, ...year]);
+    expect(gaps.get('fuel-6')).toEqual({ km: 152639 - 96400, missed: true });
+    expect(gaps.get('fuel-13')).toEqual({ km: 288, missed: false });
+    expect(gaps.get('fuel-9')).toEqual({ km: 736, missed: false });
+    expect(gaps.get('fuel-1')).toBeUndefined();
+  });
+  it('累計也略過被判定漏記的那一段', () => {
+    expect(energyStats([...old, ...year]).kmPerLiter).toBeCloseTo(expected);
+  });
+  it('剛好兩倍不算，超過才算；少於三段無從比較就不判斷', () => {
+    // 10、10、20 km/L：20 等於其他兩段中位數 10 的兩倍，不算漏記。
+    const even = [fuel(1, 0, 10), fuel(2, 100, 10), fuel(3, 200, 10), fuel(4, 400, 10)];
+    expect(sinceLastFill(even).get('fuel-4')?.missed).toBe(false);
+    const high = [fuel(1, 0, 10), fuel(2, 100, 10), fuel(3, 200, 10), fuel(4, 410, 10)];
+    expect(sinceLastFill(high).get('fuel-4')?.missed).toBe(true);
+    expect(sinceLastFill([fuel(1, 0, 10), fuel(2, 100, 10), fuel(3, 1000, 10)]).get('fuel-3')?.missed).toBe(false);
+  });
+  it('插電油電一樣跟自己其他區段比，不會因為用電跑得多就被擋', () => {
+    const logs = [fuel(1, 1000, 10), fuel(2, 1600, 10), fuel(3, 2100, 10), fuel(4, 2650, 10)];
+    expect(energyStats(logs).kmPerLiter).toBeCloseTo((60 + 50 + 55) / 3);
+  });
+  it('電車：充電到充電的電耗是其他段兩倍以上，標示漏記且不算電耗', () => {
+    const logs = [charge(1, 1000, 30, 100), charge(2, 1200, 30, 100), charge(3, 1400, 30, 100), charge(4, 2400, 30, 100)];
+    expect(sinceLastFill(logs).get('fuel-2')).toEqual({ km: 200, missed: false });
+    expect(sinceLastFill(logs).get('fuel-4')).toEqual({ km: 1000, missed: true });
+    expect(energyStats(logs).kmPerKwh).toBeCloseTo(400 / 60);
   });
 });
 

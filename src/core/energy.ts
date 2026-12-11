@@ -62,11 +62,43 @@ export function distance(rows: readonly Mileage[]): number {
   return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
 }
 
+/** 某一段算出的油耗／電耗是這台車其他區段中位數的幾倍以上，就視為中間漏記了補給。 */
+export const MISSED_RATIO = 2;
+
+const median = (values: readonly number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+/** 數值超過「其他區段中位數 × 2」的區段結尾紀錄；至少要有另外兩段可以比較才判斷。 */
+function outliers(segments: readonly { to: EnergyLog; value: number }[]) {
+  const ids = new Set<string>();
+  segments.forEach((segment, index) => {
+    const others = segments.filter((_, other) => other !== index).map(other => other.value);
+    if (others.length >= 2 && segment.value > median(others) * MISSED_RATIO) ids.add(segment.to.id);
+  });
+  return ids;
+}
+
+/**
+ * 用整台車的全部紀錄找出「可能漏記」的區段：加滿到加滿的油耗、或充電到充電的電耗，
+ * 是其他區段中位數的兩倍以上。漏記補給只會讓算出來的數字變大，所以只看偏高的一邊。
+ */
+export function missedSegments(logs: readonly EnergyLog[]) {
+  const raw = summarizeEnergy(logs);
+  return new Set([
+    ...outliers(raw.fuelSegments.map(segment => ({ to: segment.to, value: segment.kmPerLiter }))),
+    ...outliers(raw.chargeSegments.map(segment => ({ to: segment.to, value: segment.kmPerKwh }))),
+  ]);
+}
+
 export function energyStats(logs: readonly EnergyLog[]) {
-  return summarizeEnergy(logs);
+  return summarizeEnergy(logs, new Map(), missedSegments(logs));
 }
 
 export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRange) {
+  const missed = missedSegments(logs);
   const rows = chronological(logs.filter(row => !row.deletedAt));
   const selected = rows.filter(row => inPeriod(row.at, range));
   const anchors = new Map<EnergyLog, Anchor>();
@@ -85,21 +117,28 @@ export function energyStatsInRange(logs: readonly EnergyLog[], range: PeriodRang
     // 期初前最後一次加滿之後、期初之前的未加滿補油，也要算進跨期間那一段的公升數。
     const carried = reset || !anchor ? [] : rows.filter(row => row.kind === 'fuel' && !automaticSwap(row) &&
       recordTime(row.at) > recordTime(anchor.at) && recordTime(row.at) < timestamp);
+    const liters = carried.reduce((sum, row) => sum + (row.liters ?? 0), 0);
+    // 期初前的起點到期間內第一次加滿若被判定為漏記，不拿它當起點，
+    // 否則整段缺漏的里程會灌進本期的油耗與每公里花費。
+    const closing = selected.find(row => row.kind === 'fuel' && row.full && !row.odometerMissing &&
+      recordTime(row.at) >= timestamp && (!next || recordTime(row.at) < recordTime(next)));
+    const gap = !!closing && missed.has(closing.id);
     anchors.set(first, {
-      row: reset ? undefined : anchor,
-      liters: carried.reduce((sum, row) => sum + (row.liters ?? 0), 0),
-      missingLiters: carried.some(row => !row.liters),
+      row: reset || gap ? undefined : anchor,
+      liters: gap ? 0 : liters,
+      missingLiters: !gap && carried.some(row => !row.liters),
     });
   }
-  return summarizeEnergy(selected, anchors);
+  return summarizeEnergy(selected, anchors, missed);
 }
 
 type Anchor = { row: EnergyLog | undefined; liters: number; missingLiters: boolean };
 
 /** 一段「上次加滿 → 這次加滿」：里程差 ÷ 這段期間加進去的全部公升數（含中途未加滿的補油）。 */
 export type FullSegment = { from: EnergyLog; to: EnergyLog; km: number; liters: number; kmPerLiter: number; days: number };
+export type ChargeSegment = { from: EnergyLog; to: EnergyLog; km: number; kwh: number; kmPerKwh: number };
 
-function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>()) {
+function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog, Anchor>(), missed = new Set<string>()) {
   const rows = chronological(logs.filter(row => !row.deletedAt));
   let anchor: EnergyLog | undefined;
   let liters = 0;
@@ -110,6 +149,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
   let lastCharge: EnergyLog | undefined;
   let lastRow: EnergyLog | undefined;
   const segments: FullSegment[] = [];
+  const chargeSegments: ChargeSegment[] = [];
   for (const record of rows) {
     if (anchors.has(record)) {
       const start = anchors.get(record);
@@ -148,9 +188,12 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
         pendingKwh = 0;
         continue;
       }
-      if (lastCharge && record.odometer > lastCharge.odometer) {
-        chargeDistance += record.odometer - lastCharge.odometer;
-        chargeKwh += pendingKwh + record.kwh;
+      if (lastCharge && record.odometer > lastCharge.odometer && !missed.has(record.id)) {
+        const km = record.odometer - lastCharge.odometer;
+        const kwh = pendingKwh + record.kwh;
+        chargeDistance += km;
+        chargeKwh += kwh;
+        chargeSegments.push({ from: lastCharge, to: record, km, kwh, kmPerKwh: km / kwh });
       }
       lastCharge = record;
       pendingKwh = 0;
@@ -160,7 +203,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
     if (!record.liters) missingLiters = true;
     // 未加滿：只把公升數累積到這一段，自己不算油耗。
     if (!record.full) continue;
-    if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0) {
+    if (!missingLiters && anchor && record.odometer > anchor.odometer && liters > 0 && !missed.has(record.id)) {
       const km = record.odometer - anchor.odometer;
       segments.push({
         from: anchor, to: record, km, liters, kmPerLiter: km / liters,
@@ -209,7 +252,7 @@ function summarizeEnergy(logs: readonly EnergyLog[], anchors = new Map<EnergyLog
     dashDiffPercent: dashDiffPercent ?? dashChargeDiffPercent,
     dashFuelDiffPercent: dashDiffPercent, dashChargeDiffPercent,
     perKm: km ? intervalCost / km : undefined,
-    fullIntervals, fuelSegments: segments,
+    fullIntervals, fuelSegments: segments, chargeSegments,
   };
 }
 
@@ -236,4 +279,24 @@ export function homeChargeKwh(kwh?: number, before?: number, after?: number, cap
   if (kwh !== undefined) return kwh;
   if (before === undefined || after === undefined || !capacity || after < before) return;
   return (after - before) * capacity / 100;
+}
+
+export type SinceLastFill = { km: number; missed: boolean };
+
+/**
+ * 每筆加油／充電距上一次同類補給的里程，以及這一段是否可能漏記
+ * （算出的油耗或電耗是其他區段中位數的兩倍以上）。
+ */
+export function sinceLastFill(logs: readonly EnergyLog[]) {
+  const missed = missedSegments(logs);
+  const result = new Map<string, SinceLastFill>();
+  for (const kind of ['fuel', 'charge'] as const) {
+    const rows = chronological(logs.filter(row => !row.deletedAt && row.kind === kind && !row.odometerMissing && !automaticSwap(row)));
+    rows.forEach((row, index) => {
+      const previous = rows[index - 1];
+      if (!previous || row.odometer < previous.odometer) return;
+      result.set(row.id, { km: row.odometer - previous.odometer, missed: missed.has(row.id) });
+    });
+  }
+  return result;
 }
