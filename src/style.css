@@ -665,3 +665,24 @@ main:has(.fuel-entry) {
 .fuel-import-upload:has(input:disabled) { opacity: .55; cursor: default; }
 
 .app-version { text-align: center; color: #6b7280; font-size: .8rem; margin: 1rem 0 2rem; }
+
+.history-comparison {
+  --comparison-current: var(--ink);
+  --comparison-prior: #929caa;
+  --comparison-grid: var(--line);
+  color: var(--ink);
+}
+.comparison-chart { margin: 0; min-width: 0; }
+.comparison-chart figcaption, .comparison-table caption { font-weight: 700; text-align: start; }
+.comparison-chart svg { display: block; width: 100%; height: auto; }
+.comparison-chart text { fill: currentColor; font-size: 10px; }
+.comparison-chart line { stroke: var(--comparison-grid); }
+.comparison-current { fill: var(--comparison-current); background: var(--comparison-current); }
+.comparison-prior { fill: var(--comparison-prior); background: var(--comparison-prior); }
+.comparison-legend { display: flex; gap: 14px; font-size: 0.85rem; }
+.comparison-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.comparison-legend i { width: 10px; height: 10px; border-radius: 2px; }
+.comparison-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.75rem; }
+.comparison-table :is(th, td) { padding: 5px 3px; border-bottom: 1px solid var(--comparison-grid); text-align: end; }
+.comparison-table th:first-child { width: 15%; text-align: start; }
+.comparison-table th:nth-child(4) { width: 25%; }

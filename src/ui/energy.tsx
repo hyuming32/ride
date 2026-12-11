@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { fuelDiscount } from '../core/discount';
 import { chronological, energyStatsInRange, fuelSavings, homeChargeKwh, lastFuelGrade, sinceLastFill, type SinceLastFill, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
+import { comparisonTotals } from '../core/yearly';
 import { inPeriod, periodRange, periods, type PeriodKind } from '../core/period';
 import { DAY, fromInput, localInput, recordTime, taipei, today } from '../core/time';
 import { chargeModes, type Bundle, type EnergyLog, type OcrSample } from '../data/model';
@@ -654,6 +655,123 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
   </Card>;
 }
 
+type CompareMode = 'months' | 'years';
+const comparePreference = 'ride.history.compare';
+
+function ComparisonChart({ title, unit, labels, series }: {
+  title: string; unit: string; labels: string[]; series: { label: string; values: number[] }[];
+}) {
+  const width = 360;
+  const left = 56;
+  const top = 10;
+  const baseline = 100;
+  const slot = (width - left - 5) / labels.length;
+  const barWidth = Math.min(24, (slot - Math.min(slot * 0.22, 7)) / series.length);
+  const max = Math.max(0, ...series.flatMap(item => item.values));
+  const magnitude = 10 ** Math.floor(Math.log10((max || 3) / 3));
+  const step = Math.ceil((max || 3) / (3 * magnitude)) * magnitude;
+  const scale = (baseline - top) / (step * 3);
+  const labelEvery = Math.max(1, Math.ceil(labels.length / 9));
+
+  return <figure className="comparison-chart">
+    <figcaption>{title}（{unit}）</figcaption>
+    <svg viewBox={`0 0 ${width} 122`} role="img" aria-label={title + '（' + unit + '）'}>
+      {[0, 1, 2, 3].map(tick => {
+        const y = baseline - tick * (baseline - top) / 3;
+        return <g key={tick}>
+          <line x1={left} x2={width - 5} y1={y} y2={y} />
+          <text x={left - 4} y={y + 3} textAnchor="end">{num(tick * step, 2)}</text>
+        </g>;
+      })}
+      {labels.map((label, index) => {
+        const center = left + (index + 0.5) * slot;
+        const showLabel = series.length === 2 || index % labelEvery === 0;
+        return <g key={label}>
+          {showLabel && <text x={center} y={115} textAnchor="middle">{label}</text>}
+          {series.map(({ label: year, values }, seriesIndex) => {
+            const value = values[index];
+            if (value <= 0) return null;
+            const height = value * scale;
+            const description = (series.length === 2 ? year + ' 年 ' + label + ' 月' : label + ' 年') +
+              '，' + num(value, 2) + ' ' + unit;
+            return <rect key={year} className={seriesIndex ? 'comparison-prior' : 'comparison-current'}
+              x={center + (seriesIndex - series.length / 2) * barWidth + barWidth * 0.08}
+              y={baseline - height} width={barWidth * 0.84} height={height} rx={Math.min(2, barWidth / 3)}
+              tabIndex={0} aria-label={description}>
+              <title>{description}</title>
+            </rect>;
+          })}
+        </g>;
+      })}
+    </svg>
+  </figure>;
+}
+
+function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
+  logs: readonly EnergyLog[]; statsLogs: readonly EnergyLog[]; currentDay: string; availableYears: number[];
+}) {
+  const { vehicle } = useRide();
+  const [mode, setMode] = useState<CompareMode>(() => {
+    try {
+      return localStorage.getItem(comparePreference) === 'years' ? 'years' : 'months';
+    } catch {
+      return 'months';
+    }
+  });
+  function selectMode(next: CompareMode) {
+    setMode(next);
+    try {
+      localStorage.setItem(comparePreference, next);
+    } catch {
+      // Keep the current selection for this visit.
+    }
+  }
+  const year = Number(currentDay.slice(0, 4));
+  const electric = vehicle.powertrain === 'ev';
+  const unit = electric ? 'kWh' : 'L';
+  const totals = comparisonTotals(logs, electric ? 'charge' : 'fuel', vehicle.meterResetAt);
+  const labels = mode === 'months'
+    ? Array.from({ length: 12 }, (_, index) => String(index + 1))
+    : [...availableYears].reverse().map(String);
+  const metrics = [
+    { field: 'km', title: '行駛里程', unit: 'km' },
+    { field: 'quantity', title: electric ? '充電度數' : '加油公升數', unit },
+    { field: 'amount', title: electric ? '電費' : '油錢', unit: '元' },
+  ] as const;
+
+  return <Card className="history-comparison">
+    <h2>歷年比較</h2>
+    <div className="history-periods" role="group" aria-label="比較方式">
+      <button type="button" aria-pressed={mode === 'months'} onClick={() => selectMode('months')}>今年 vs 去年</button>
+      <button type="button" aria-pressed={mode === 'years'} onClick={() => selectMode('years')}>歷年</button>
+    </div>
+    {mode === 'months' && <div className="comparison-legend">
+      <span><i className="comparison-current" />{year} 年</span>
+      <span><i className="comparison-prior" />{year - 1} 年</span>
+    </div>}
+    {metrics.map(metric => <ComparisonChart key={metric.field} title={metric.title} unit={metric.unit} labels={labels}
+      series={mode === 'months' ? [year, year - 1].map(y => ({
+        label: String(y), values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
+      })) : [{ label: '歷年', values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
+    <table className="comparison-table">
+      <caption>年度合計</caption>
+      <thead><tr>
+        <th scope="col">年份</th><th scope="col">里程<br />km</th>
+        <th scope="col">{electric ? '度數' : '公升'}<br />{unit}</th><th scope="col">金額</th>
+        <th scope="col">{electric ? '平均電耗' : '平均油耗'}<br />km/{unit}</th>
+      </tr></thead>
+      <tbody>{availableYears.map(y => {
+        const total = totals.years.get(y);
+        const stats = energyStatsInRange(statsLogs, periodRange('years', currentDay, [y]));
+        return <tr key={y}>
+          <th scope="row">{y}</th><td>{num(total?.km ?? 0)}</td><td>{num(total?.quantity ?? 0, 2)}</td>
+          <td>{money(total?.amount ?? 0)}</td><td>{num(electric ? stats.kmPerKwh : stats.kmPerLiter, 2)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </Card>;
+}
+
 function History() {
   const { vehicle, root, data } = useRide();
   const location = useLocation();
@@ -740,6 +858,7 @@ function History() {
         <div>平均每公升省 <strong>{savings.perLiter?.toFixed(2) ?? '—'} 元</strong></div>
       </div>}
     </Card>
+    <HistoryComparison logs={data.energy_logs} statsLogs={logs} currentDay={currentDay} availableYears={availableYears} />
     <Segments options={{ energy: energyLabel, service: '保養', all: '全部' }} current={filter} change={setFilter} />
     {!rows.length && <Card>尚無紀錄</Card>}
     {[...months].map(([month, group]) => <section key={month} className="history-month">

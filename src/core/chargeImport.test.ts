@@ -42,13 +42,14 @@ describe('充電匯入', () => {
       { amount: 100, kwh: undefined, calculated: [], errors: [] },
       { warnings: ['金額與度數×每度單價不符'], errors: [] },
     ]);
-    expect(rows[5].errors[0]).toContain('請填寫金額');
-    expect(rows[6].errors[0]).toContain('請填寫金額');
+    expect(rows[5]).toMatchObject({ errors: [], warnings: ['缺度數，不算電耗', '缺金額'] });
+    expect(rows[6]).toMatchObject({ errors: [], warnings: ['缺金額'] });
     expect(rows[7]).toMatchObject({ amount: 0, errors: [] });
     const { logs } = toChargeLogs(rows, { ...options, existing: [], duplicates: 'skip' });
     expect(logs[3]).toMatchObject({ kind: 'charge', amount: 100, chargeMode: 'ac', note: '批次匯入', photoPaths: [] });
     expect(logs[3].at).toBe('2024-03-15T12:03:00.000+08:00');
     expect(logs[1]).not.toHaveProperty('unitPrice');
+    expect(logs[6]).toMatchObject({ kwh: 10, amount: 0, amountMissing: true });
   });
 
   it('用表頭別名讀取充電方式並以車輛電池容量估算度數', () => {
@@ -58,7 +59,7 @@ describe('充電匯入', () => {
       ...modes.map((mode, index) => [mode, 315, 113, 0.5, index + 1, '30%', 75, 4, '家', 6.3, '充電備註']),
     ], [], vehicle);
     expect(rows.map(row => row.chargeMode)).toEqual(['dc', 'dc', 'ac', 'ac', 'home', 'home', 'home', 'swap', 'swap', undefined]);
-    expect(rows.at(-1)?.errors[0]).toContain('充電方式請填');
+    expect(rows.at(-1)).toMatchObject({ errors: [], warnings: ['充電方式無法辨識，已略過'] });
     expect(rows[4]).toMatchObject({ kwh: 27, amount: 108, calculated: ['kwh', 'amount'], errors: [] });
     const { logs } = toChargeLogs(rows, { ...options, existing: [], duplicates: 'skip' });
     expect(logs[4]).toMatchObject({
@@ -74,8 +75,10 @@ describe('充電匯入', () => {
       [20240315, 2, 100, '-1%', '101%'],
       [20240315, 3, 100, 0, '100%'],
     ], [], vehicle);
-    expect(rows[0].errors).toEqual(['充電後電量須大於或等於充電前電量']);
-    expect(rows[1].errors).toEqual(['充電前電量須為 0 至 100 的數字', '充電後電量須為 0 至 100 的數字']);
+    expect(rows[0]).toMatchObject({ errors: [], socBefore: undefined, socAfter: undefined,
+      warnings: ['充電後電量低於充電前電量，已略過電量欄位', '缺度數，不算電耗'] });
+    expect(rows[1]).toMatchObject({ errors: [], socBefore: undefined, socAfter: undefined,
+      warnings: ['充電前電量無法辨識，已略過', '充電後電量無法辨識，已略過', '缺度數，不算電耗'] });
     expect(rows[2]).toMatchObject({ kwh: 60, calculated: ['kwh', 'unitPrice'], errors: [] });
   });
 
@@ -101,18 +104,29 @@ describe('充電匯入', () => {
       id: original.id, at: '2024-03-15T20:15:00.000+08:00', amount: 225, place: '新站', kwh: 40,
       chargeMode: 'dc', socBefore: 20, socAfter: 80, note: '原備註', dashEfficiency: 5, photoPaths: ['old.jpg'],
     });
-    expect(result.logs[0]).not.toHaveProperty('unitPrice');
+    expect(result.logs[0].unitPrice).toBe(8);
   });
 
-  it('提示里程倒退，且不覆蓋會造成電量前後倒退的紀錄', () => {
+  it('接受只有日期與金額的充電紀錄並辨識缺里程的重複紀錄', () => {
+    const existing = [{ ...original, odometer: 0, odometerMissing: true }];
+    const rows = buildChargeImportRows([['日期', '金額'], [20240315, 320], [20240316, 400]], existing, vehicle);
+    expect(rows[0].duplicateOf).toBe(original.id);
+    const result = toChargeLogs(rows, { ...options, existing, duplicates: 'skip' });
+    expect(result).toMatchObject({ added: 1, skipped: 1 });
+    expect(result.logs[0]).toMatchObject({ odometer: 0, odometerMissing: true, kwh: undefined, amount: 400 });
+  });
+
+  it('提示里程倒退，且覆蓋時忽略會造成電量倒退的欄位', () => {
     const existing = [original];
     const rows = buildChargeImportRows([
       ['日期', '里程', '金額', '充電後%'],
       [20240315, 35210, 200, 10],
       [20240316, 34000, 100],
     ], existing, vehicle);
-    expect(rows[0].overwriteErrors).toEqual(['充電後電量須大於或等於充電前電量']);
-    expect(rows[1].warnings[0]).toContain('里程低於上一筆');
-    expect(toChargeLogs(rows, { ...options, existing, duplicates: 'overwrite' })).toMatchObject({ added: 1, overwritten: 0 });
+    expect(rows[0].warnings).toContain('充電後電量低於充電前電量，已略過電量欄位');
+    expect(rows[1].warnings).toEqual(expect.arrayContaining([expect.stringContaining('里程低於上一筆')]));
+    const result = toChargeLogs(rows, { ...options, existing, duplicates: 'overwrite' });
+    expect(result).toMatchObject({ added: 1, overwritten: 1 });
+    expect(result.logs[0]).toMatchObject({ id: original.id, amount: 200, socBefore: 20, socAfter: 80 });
   });
 });

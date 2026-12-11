@@ -2,8 +2,8 @@ import type { EnergyLog, Vehicle } from '../data/model';
 import { newRow, touch } from '../data/repo';
 import { lastFuelGrade } from './energy';
 import {
-  convertEnergyImportRows, dateAliases, exampleNote, importDataRows, importRow, matchEnergyImportRows, noteAliases,
-  odometerAliases, optionalPositive, parseFull, parseImportNumber, timeAliases, yearAliases,
+  convertEnergyImportRows, dateAliases, energyImportMeasurements, energyImportRow, exampleNote, importDataRows, matchEnergyImportRows, noteAliases,
+  odometerAliases, optionalPositive, parseFull, timeAliases, yearAliases,
   type DuplicateChoice, type ImportCell, type ImportRow, type ImportTable,
 } from './importTable';
 
@@ -46,16 +46,19 @@ function parseFuel(value: ImportCell) {
 }
 
 export function buildImportRows(table: ImportTable, existing: readonly EnergyLog[], vehicle: Vehicle, defaultYear?: number): FuelImportRow[] {
-  const rows = importDataRows(table, aliases, [0, 3]).map(({ line, cells, entered }) => {
+  const rows = importDataRows(table, aliases, [0]).map(({ line, cells, entered }) => {
     const [date, year, time, odometer, litersCell, price, amountCell, fuel, full, place, listPrice, pumpAmount, dashEfficiency, note] = cells;
     const row: FuelImportRow = {
-      ...importRow(line, date, odometer, { year, time, defaultYear }), entered,
-      liters: parseImportNumber(litersCell), unitPrice: parseImportNumber(price),
-      amount: parseImportNumber(amountCell), full: String(full).trim() ? parseFull(full) : undefined,
+      ...energyImportRow(line, date, odometer, entered, { year, time, defaultYear }),
+      liters: undefined, unitPrice: undefined,
+      amount: undefined, full: String(full).trim() ? parseFull(full) : undefined,
       fuel: parseFuel(fuel), place: String(place).trim() || undefined, note: String(note).trim() || undefined,
     };
-    if (String(full).trim() && row.full === undefined) row.errors.push('無法辨識是否加滿');
-    if (String(fuel).trim() && row.fuel === undefined) row.errors.push('油品請填 92、95、98 或柴油');
+    if (String(full).trim() && row.full === undefined) row.warnings.push('是否加滿無法辨識，已略過');
+    if (String(fuel).trim() && row.fuel === undefined) row.warnings.push('油品無法辨識，已略過');
+    row.liters = optionalPositive(row, litersCell, '公升數');
+    row.unitPrice = optionalPositive(row, price, '單價');
+    row.amount = optionalPositive(row, amountCell, '金額');
     row.listPrice = optionalPositive(row, listPrice, '中油牌價');
     row.pumpAmount = optionalPositive(row, pumpAmount, '加油機金額');
     row.dashEfficiency = optionalPositive(row, dashEfficiency, '車上顯示油耗');
@@ -63,29 +66,26 @@ export function buildImportRows(table: ImportTable, existing: readonly EnergyLog
     const values = [row.liters, row.unitPrice, row.amount];
     const labels = ['公升數', '單價', '金額'];
     const filled = values.filter(value => value !== undefined).length;
-    if (filled < 2) row.errors.push('公升數、單價、金額至少填兩項');
     const invalid = (value: number) => !Number.isFinite(value) || value <= 0;
-    for (const [index, value] of values.entries()) {
-      if (value !== undefined && invalid(value)) row.errors.push(labels[index] + '須為大於 0 的數字');
-    }
     const { liters, unitPrice, amount } = row;
-    if (filled === 2 && !values.some(value => value !== undefined && invalid(value))) {
+    if (filled === 2) {
       const missing = values.indexOf(undefined);
       const field = fields[missing];
       const computed = liters === undefined && amount !== undefined && unitPrice !== undefined ? Math.round(amount / unitPrice * 100) / 100 :
         unitPrice === undefined && amount !== undefined && liters !== undefined ? Math.round(amount / liters * 100) / 100 :
         Math.round((liters ?? 0) * (unitPrice ?? 0));
-      if (invalid(computed)) row.errors.push('推算的' + labels[missing] + '須為大於 0 的有限數字');
+      if (invalid(computed)) row.warnings.push('無法推算' + labels[missing]);
       else {
         row[field] = computed;
         row.calculated = field;
       }
     }
     if (filled === 3 && liters !== undefined && unitPrice !== undefined && amount !== undefined &&
-        ![liters, unitPrice, amount].some(invalid) &&
         Math.abs(liters * unitPrice - amount) > Math.max(3, amount * 0.02)) {
       row.warnings.push('金額與公升×單價不符');
     }
+    if (row.liters === undefined) row.warnings.push('缺公升數，不算油耗');
+    if (row.amount === undefined) row.warnings.push('缺金額');
     return row;
   });
   matchEnergyImportRows(rows, existing, vehicle, 'fuel');
@@ -96,15 +96,13 @@ export function toEnergyLogs(rows: readonly FuelImportRow[], options: {
   vehicle: Vehicle; existing: readonly EnergyLog[]; fuel: string; duplicates: DuplicateChoice; now?: Date;
 }) {
   const { vehicle, existing, fuel, duplicates, now = new Date() } = options;
-  const fields = (row: FuelImportRow) => ({
-    odometer: row.odometer!, liters: row.liters!, unitPrice: row.unitPrice!, amount: row.amount!,
-  });
   return convertEnergyImportRows(rows, existing, vehicle, 'fuel', duplicates, (row, at) => ({
-    ...newRow(vehicle.id, undefined, now), ...fields(row), at, kind: 'fuel', fuel: row.fuel ?? fuel,
+    ...newRow(vehicle.id, undefined, now), ...energyImportMeasurements(row), liters: row.liters, unitPrice: row.unitPrice, at, kind: 'fuel', fuel: row.fuel ?? fuel,
     full: row.full ?? true, place: row.place ?? '', note: row.note ?? '批次匯入', photoPaths: [],
     listPrice: row.listPrice, pumpAmount: row.pumpAmount, dashEfficiency: row.dashEfficiency,
   }), (original, row, at) => ({
-    ...touch(original, now), ...fields(row), at, odometerMissing: undefined, amountMissing: undefined,
+    ...touch(original, now), ...energyImportMeasurements(row, original), at,
+    liters: row.liters ?? original.liters, unitPrice: row.unitPrice ?? original.unitPrice,
     full: row.full ?? original.full, fuel: row.fuel ?? original.fuel,
     place: row.place ?? original.place, note: row.note ?? original.note, listPrice: row.listPrice ?? original.listPrice,
     pumpAmount: row.pumpAmount ?? original.pumpAmount, dashEfficiency: row.dashEfficiency ?? original.dashEfficiency,

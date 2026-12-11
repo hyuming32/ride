@@ -2,8 +2,8 @@ import type { EnergyLog, Vehicle } from '../data/model';
 import { newRow, touch } from '../data/repo';
 import { homeChargeKwh } from './energy';
 import {
-  convertEnergyImportRows, dateAliases, exampleNote, importDataRows, importRow, matchEnergyImportRows, noteAliases,
-  odometerAliases, optionalPositive, parseImportNumber, timeAliases, yearAliases,
+  convertEnergyImportRows, dateAliases, energyImportMeasurements, energyImportRow, exampleNote, importDataRows, matchEnergyImportRows, noteAliases,
+  odometerAliases, optionalPositive, timeAliases, yearAliases,
   type DuplicateChoice, type ImportCell, type ImportRow, type ImportTable,
 } from './importTable';
 
@@ -33,7 +33,6 @@ export interface ChargeImportRow extends ImportRow {
   dashEfficiency?: number;
   note?: string;
   calculated: ChargeField[];
-  overwriteErrors: string[];
 }
 
 function parseMode(value: ImportCell): EnergyLog['chargeMode'] {
@@ -50,46 +49,51 @@ function parseSoc(row: ImportRow, value: ImportCell, label: string) {
   if (!input) return;
   const parsed = /^(?:\d+(?:\.\d+)?|\.\d+)\s*%?$/.test(input)
     ? Number(input.replace('%', '').trim()) : NaN;
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) row.errors.push(label + '須為 0 至 100 的數字');
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    row.warnings.push(label + '無法辨識，已略過');
+    return undefined;
+  }
   return parsed;
 }
 
-const socOrderError = '充電後電量須大於或等於充電前電量';
+const socOrderWarning = '充電後電量低於充電前電量，已略過電量欄位';
+function conflictingSoc(row: ChargeImportRow, original: EnergyLog) {
+  const before = row.socBefore ?? original.socBefore;
+  const after = row.socAfter ?? original.socAfter;
+  return before !== undefined && after !== undefined && after < before &&
+    (row.socBefore !== undefined || row.socAfter !== undefined);
+}
+
 const roundTwo = (value: number) => Math.round(value * 100) / 100;
 
 export function buildChargeImportRows(
   table: ImportTable, existing: readonly EnergyLog[], vehicle: Vehicle, defaultYear?: number,
 ): ChargeImportRow[] {
-  const rows = importDataRows(table, aliases, [0, 3]).map(({ line, cells, entered }) => {
+  const rows = importDataRows(table, aliases, [0]).map(({ line, cells, entered }) => {
     const [date, year, time, odometer, kwh, price, amount, mode, before, after, place, dashEfficiency, note] = cells;
     const row: ChargeImportRow = {
-      ...importRow(line, date, odometer, { year, time, defaultYear }), entered,
-      kwh: parseImportNumber(kwh), unitPrice: parseImportNumber(price), amount: parseImportNumber(amount),
+      ...energyImportRow(line, date, odometer, entered, { year, time, defaultYear }),
       chargeMode: parseMode(mode), place: String(place).trim() || undefined, note: String(note).trim() || undefined,
-      calculated: [], overwriteErrors: [],
+      calculated: [],
     };
-    if (String(mode).trim() && row.chargeMode === undefined) row.errors.push('充電方式請填 快充（DC）、慢充（AC）、家用或換電');
+    if (String(mode).trim() && row.chargeMode === undefined) row.warnings.push('充電方式無法辨識，已略過');
     row.socBefore = parseSoc(row, before, '充電前電量');
     row.socAfter = parseSoc(row, after, '充電後電量');
     if (row.socBefore !== undefined && row.socAfter !== undefined && row.socAfter < row.socBefore) {
-      row.errors.push(socOrderError);
+      row.warnings.push(socOrderWarning);
+      row.socBefore = row.socAfter = undefined;
     }
     row.dashEfficiency = optionalPositive(row, dashEfficiency, '車上顯示電耗');
 
-    const fields = [
-      ['kwh', '度數'], ['unitPrice', '每度單價'], ['amount', '金額'],
-    ] as const;
-    const invalid = (value: number) => !Number.isFinite(value) || value < 0;
-    for (const [field, label] of fields) {
-      const value = row[field];
-      if (value !== undefined && invalid(value)) row.errors.push(label + '須為大於或等於 0 的數字');
-    }
+    row.kwh = optionalPositive(row, kwh, '度數', true);
+    row.unitPrice = optionalPositive(row, price, '每度單價', true);
+    row.amount = optionalPositive(row, amount, '金額', true);
+    const labels = { kwh: '度數', unitPrice: '每度單價', amount: '金額' };
     if (row.errors.length) return row;
 
     function calculate(field: ChargeField, value: number) {
-      if (invalid(value)) {
-        const label = fields.find(([key]) => key === field)?.[1];
-        row.errors.push('無法推算' + label);
+      if (!Number.isFinite(value) || value < 0) {
+        row.warnings.push('無法推算' + labels[field]);
       } else {
         row[field] = value;
         row.calculated.push(field);
@@ -114,7 +118,8 @@ export function buildChargeImportRows(
         Math.abs(quantity * unitPrice - paid) > Math.max(3, paid * 0.02)) {
       row.warnings.push('金額與度數×每度單價不符');
     }
-    if (row.amount === undefined) row.errors.push('請填寫金額，或提供可推算金額的度數和每度單價');
+    if (row.kwh === undefined) row.warnings.push('缺度數，不算電耗');
+    if (row.amount === undefined) row.warnings.push('缺金額');
     return row;
   });
 
@@ -123,12 +128,7 @@ export function buildChargeImportRows(
   for (const row of rows) {
     if (row.errors.length || row.duplicateOf === undefined) continue;
     const original = byId.get(row.duplicateOf);
-    const before = row.socBefore ?? original?.socBefore;
-    const after = row.socAfter ?? original?.socAfter;
-    if (before !== undefined && after !== undefined && after < before &&
-        (row.socBefore !== undefined || row.socAfter !== undefined)) {
-      row.overwriteErrors.push(socOrderError);
-    }
+    if (original && conflictingSoc(row, original)) row.warnings.push(socOrderWarning);
   }
   return rows;
 }
@@ -137,20 +137,19 @@ export function toChargeLogs(rows: readonly ChargeImportRow[], options: {
   vehicle: Vehicle; existing: readonly EnergyLog[]; duplicates: DuplicateChoice; now?: Date;
 }) {
   const { vehicle, existing, duplicates, now = new Date() } = options;
-  const eligible = duplicates === 'overwrite' ? rows.filter(row => !row.overwriteErrors.length) : rows;
-  return convertEnergyImportRows(eligible, existing, vehicle, 'charge', duplicates, (row, at) => ({
-    ...newRow(vehicle.id, undefined, now), at, kind: 'charge', odometer: row.odometer!, amount: row.amount!,
+  return convertEnergyImportRows(rows, existing, vehicle, 'charge', duplicates, (row, at) => ({
+    ...newRow(vehicle.id, undefined, now), at, kind: 'charge', ...energyImportMeasurements(row),
     chargeMode: row.chargeMode ?? 'ac', kwh: row.kwh, socBefore: row.socBefore, socAfter: row.socAfter,
     place: row.place ?? '', note: row.note ?? '批次匯入', dashEfficiency: row.dashEfficiency, photoPaths: [],
   }), (original, row, at) => {
     const updated = touch(original, now);
-    delete updated.unitPrice;
+    const ignoreSoc = conflictingSoc(row, original);
     return {
-      ...updated, at, odometer: row.odometer!, amount: row.amount!,
-      odometerMissing: undefined, amountMissing: undefined,
+      ...updated, at, ...energyImportMeasurements(row, original),
       chargeMode: row.chargeMode ?? original.chargeMode,
-      kwh: row.calculated.includes('kwh') ? original.kwh : row.kwh ?? original.kwh,
-      socBefore: row.socBefore ?? original.socBefore, socAfter: row.socAfter ?? original.socAfter,
+      kwh: row.calculated.includes('kwh') ? original.kwh ?? row.kwh : row.kwh ?? original.kwh,
+      socBefore: ignoreSoc ? original.socBefore : row.socBefore ?? original.socBefore,
+      socAfter: ignoreSoc ? original.socAfter : row.socAfter ?? original.socAfter,
       place: row.place ?? original.place, note: row.note ?? original.note, dashEfficiency: row.dashEfficiency ?? original.dashEfficiency,
     };
   });

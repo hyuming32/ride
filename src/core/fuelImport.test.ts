@@ -122,9 +122,11 @@ describe('加油匯入', () => {
     ], [{ ...original, odometerMissing: false }], vehicle);
     expect(rows[0].warnings).toEqual(['金額與公升×單價不符', expect.stringContaining('里程低於上一筆')]);
     expect(rows[1].errors).toContain('與第 1 列重複');
-    expect(rows[2].errors).toHaveLength(5);
-    expect(rows[2].errors).toContain('日期不能在未來');
-    expect(rows[3].errors).toHaveLength(3);
+    expect(rows[2].errors).toEqual(['日期不能在未來']);
+    expect(rows[2].warnings).toEqual(expect.arrayContaining([
+      '里程無法辨識，已略過', '公升數無法辨識，已略過', '單價無法辨識，已略過', '是否加滿無法辨識，已略過',
+    ]));
+    expect(rows[3].errors).toEqual(['日期格式錯誤']);
   });
 
   it('以台北日期找既有重複並略過或覆蓋，保留原始資料及照片', () => {
@@ -158,12 +160,13 @@ describe('加油匯入', () => {
     expect(rows.map(row => row.date)).toEqual([
       '2024-03-15', '1912-03-16', '1912-03-17', '2024-03-15', '1912-12-31',
     ]);
-    expect(rows.map(row => row.errors)).toEqual([[], [], ['年度格式錯誤', '時間格式錯誤'], [], []]);
+    expect(rows.every(row => !row.errors.length)).toBe(true);
+    expect(rows[2].warnings).toEqual(expect.arrayContaining(['年度格式錯誤', '時間格式錯誤']));
     const future = buildImportRows([['12/31', '', '', 2000, 10, 30]], [], vehicle, 2999);
     expect(future[0].errors).toContain('日期不能在未來');
   });
 
-  it('辨識油品別名並拒絕其他油品', () => {
+  it('辨識油品別名並警告無法辨識的油品', () => {
     const grades = [92, '92無鉛', '九二', 95, '95無鉛', '九五', 98, '98無鉛', '九八', '柴油', '超級柴油', 'DiEsEl', '其他'];
     const rows = buildImportRows([
       ['油種', '日期', '里程', '公升數', '單價'],
@@ -172,7 +175,7 @@ describe('加油匯入', () => {
     expect(rows.map(row => row.fuel)).toEqual([
       '92', '92', '92', '95', '95', '95', '98', '98', '98', 'diesel', 'diesel', 'diesel', undefined,
     ]);
-    expect(rows.at(-1)?.errors).toEqual(['油品請填 92、95、98 或柴油']);
+    expect(rows.at(-1)).toMatchObject({ errors: [], warnings: ['油品無法辨識，已略過'] });
   });
 
   it('寫入加油選填欄，覆蓋時保留未填欄位及原始時間', () => {
@@ -194,6 +197,42 @@ describe('加油匯入', () => {
       at: original.at, fuel: original.fuel, place: original.place, note: original.note, full: false,
       listPrice: 31, pumpAmount: 910, dashEfficiency: 9,
     });
+  });
+
+  it('接受只有日期與金額的紀錄，跳過沒有日期和只有日期的列', () => {
+    const rows = buildImportRows([
+      ['日期', '金額', '里程', '備註'],
+      [20240315, 900],
+      ['', 100],
+      [20240316],
+      [20240317, '', '不詳', '補登'],
+    ], [], vehicle);
+    expect(rows[1].errors).toEqual(['沒有日期，這列略過']);
+    expect(rows[2].errors).toEqual(['只有日期，沒有其他資料']);
+    expect(rows[3].warnings).toContain('里程無法辨識，已略過');
+    const { logs, added } = toEnergyLogs(rows, { vehicle, existing: [], duplicates: 'skip', fuel: '95', now });
+    expect(added).toBe(2);
+    expect(logs[0]).toMatchObject({ odometer: 0, odometerMissing: true, liters: undefined, amount: 900 });
+    expect(logs[1]).toMatchObject({ odometer: 0, odometerMissing: true, amount: 0, amountMissing: true });
+  });
+
+  it('比對缺里程的重複紀錄並保留覆蓋時未填的欄位', () => {
+    const partial = { ...original, odometer: 0, amountMissing: undefined, unitPrice: 90 };
+    const existing = [partial, { ...original, id: 'complete', odometerMissing: false, amountMissing: false }];
+    const rows = buildImportRows([
+      ['日期', '金額', '里程', '公升數'],
+      [20240315, 900],
+      [20240315, 900],
+      [20240315, '', '', 10],
+      [20240315, '', 35210],
+    ], existing, vehicle);
+    expect(rows[0].duplicateOf).toBe(partial.id);
+    expect(rows[1].errors).toEqual(['與第 2 列重複']);
+    expect(rows[2].duplicateOf).toBe(partial.id);
+    expect(rows[3].duplicateOf).toBe('complete');
+    const { logs } = toEnergyLogs(rows, { vehicle, existing, duplicates: 'overwrite', fuel: '95', now });
+    expect(logs[0]).toMatchObject({ id: partial.id, odometerMissing: true, liters: 10, unitPrice: 90, amount: 900 });
+    expect(logs.at(-1)).toMatchObject({ id: 'complete', odometer: 35210, amount: 900, amountMissing: false });
   });
 
   it('新增同日資料依里程由中午起逐分鐘排列', () => {
