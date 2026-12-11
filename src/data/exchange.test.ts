@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
 import { readCsv, writeCsv } from '../core/csv';
 import { exportZip, importZip } from './exchange';
-import type { Bundle, Due, Row } from './model';
+import type { Bundle, Due, DueSeries, Row } from './model';
 import type { Repository } from './repo';
 import { fromSheets, sheetConflicts, toSheets } from '../sync/sheets';
 
@@ -70,7 +70,7 @@ describe('車險欄位', () => {
     for (const key of optional) expect(imported).not.toHaveProperty(key);
 
     const path = 'ride-v/dues.csv';
-    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -7))));
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -9))));
     await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
     expect(mock.merge.mock.calls[1][0].dues?.find(due => due.id === policy.id)).not.toHaveProperty('coverages');
 
@@ -78,8 +78,59 @@ describe('車險欄位', () => {
     expect(fromSheets(sheet).dues?.[0]).toMatchObject(policy);
     for (const key of optional) expect(fromSheets(sheet).dues?.[1]).not.toHaveProperty(key);
     const tab = sheet.tabs.find(item => item.title === 'dues')!;
-    tab.values = tab.values.map(cells => cells.slice(0, -7));
+    tab.values = tab.values.map(cells => cells.slice(0, -9));
     expect(fromSheets(sheet).dues?.[0]).not.toHaveProperty('coverages');
+  });
+});
+
+describe('每年固定費用欄位', () => {
+  const series: DueSeries = { id: 'annual-tax', kind: 'license', amount: 3920, monthDay: '04-30', fromYear: 2022, untilYear: 2026 };
+  const due: Due = { ...row, id: 'annual-tax-2026', kind: 'license', amount: 3920, dueOn: '2026-04-30',
+    seriesId: series.id, estimated: true };
+  const bundle: Bundle = {
+    ...records, dues: [due], settings: [{ ...row, advanced: false,
+      colors: { energy: '#fff', maintenance: '#fff', dues: '#fff', cost: '#fff', calendar: '#fff' },
+      palette: [], include: { parking: true, etc: true, fine: true, other: true },
+      learning: false, reminders: true, reminderDays: [7], dueSeries: [series],
+    }],
+  };
+
+  function backupRepo() {
+    const mock = mockRepo();
+    mock.list.mockImplementation(name => Promise.resolve(bundle[name] ?? []));
+    return { mock, repo: mock as unknown as Repository };
+  }
+
+  it('ZIP 與 Sheets 往返保留每年固定設定及預估紀錄', async () => {
+    const { mock, repo } = backupRepo();
+    const zip = await exportZip(repo, 'v');
+    await importZip(repo, new Blob([Uint8Array.from(zip).buffer]));
+    const sheet = toSheets('v', '車輛', bundle);
+    for (const imported of [mock.merge.mock.calls[0][0], fromSheets(sheet)]) {
+      expect(imported.dues?.[0]).toMatchObject(due);
+      expect(imported.settings?.[0].dueSeries).toEqual([series]);
+    }
+  });
+
+  it('ZIP 與 Sheets 可以匯入缺少每年固定欄位的舊格式', async () => {
+    const { mock, repo } = backupRepo();
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    const sheet = toSheets('v', '車輛', bundle);
+    for (const [name, count] of [['dues', 2], ['settings', 1]] as const) {
+      const path = 'ride-v/' + name + '.csv';
+      const trim = (cells: string[]) => cells.slice(0, -count);
+      contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(trim)));
+      const tab = sheet.tabs.find(item => item.title === name)!;
+      tab.values = tab.values.map(trim);
+    }
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    for (const imported of [mock.merge.mock.calls[0][0], fromSheets(sheet)]) {
+      expect(imported.dues?.[0]).toMatchObject({ id: due.id, amount: due.amount });
+      expect(imported.dues?.[0]).not.toHaveProperty('seriesId');
+      expect(imported.dues?.[0]).not.toHaveProperty('estimated');
+      expect(imported.settings?.[0]).toMatchObject({ id: row.id, reminders: true });
+      expect(imported.settings?.[0]).not.toHaveProperty('dueSeries');
+    }
   });
 });
 

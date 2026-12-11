@@ -88,6 +88,7 @@ input[type="color"] { cursor: pointer; padding: 4px; }
 .upload:focus-within { outline: 3px solid #b45309; outline-offset: 2px; }
 .rule, .report-item, .check-item { display: grid; gap: 6px; }
 .rule button { justify-content: start; }
+.badge { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: .75rem; background: #fef3c7; color: #78350f; }
 .report-item, .check-item { border-top: 1px solid #8893a5; padding: 10px 0 0; }
 details.card > * + * { margin-top: 10px; }
 summary { display: list-item; text-align: left; }

@@ -4,10 +4,11 @@ import { costs, expenseShares, maxSpreadMonths, spreadMonths } from '../core/cos
 import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
 import { chronological, distance, energyStats, nextFuel } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
+import { planSeries, seriesRowId, stopSeriesRows } from '../core/recurringDues';
 import { addMonths, DAY, taipei, today, uuid7 } from '../core/time';
 import { describeDays, occurrences, upcoming } from '../core/reminders';
 import { carValue, depreciation, monthsLabel } from '../core/vehicleValue';
-import { coveragePresets, dueTypes, expenseTypes, valuationSources, type Coverage, type Due, type Expense, type Reminder, type Valuation, type Vehicle } from '../data/model';
+import { coveragePresets, dueTypes, expenseTypes, valuationSources, type Coverage, type Due, type DueSeries, type Expense, type Reminder, type Valuation, type Vehicle } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide, type RideContext } from './context';
 import { shortDate } from './reminders';
@@ -137,10 +138,15 @@ function tone(background: string, ink: string) {
 }
 
 export function Dues() {
-  const { root, vehicle, data, settings } = useRide();
+  const { root, vehicle, data, settings, saveSettings } = useRide();
   const [draft, setDraft] = useState<{ key: string; kind: Due['kind']; edit?: Due }>();
+  const [editingSeries, setEditingSeries] = useState<string>();
+  const [seriesBusy, setSeriesBusy] = useState(false);
+  const series = settings.dueSeries ?? [];
+  const currentDate = today();
+  const currentYear = Number(currentDate.slice(0, 4));
   const [status, setStatus] = useState('');
-  const rules = dueRules(vehicle, today());
+  const rules = dueRules(vehicle, currentDate);
   const types = Object.fromEntries(rules.map(rule => [rule.kind, dueTypes[rule.kind]])) as Record<Due['kind'], string>;
   if (draft?.edit) types[draft.edit.kind] = dueTypes[draft.edit.kind];
   const rows = [...data.dues].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
@@ -154,23 +160,65 @@ export function Dues() {
     setDraft(current => current === draft ? undefined : current);
     if (message) setStatus(message);
   }
+  async function changeSeries(item: DueSeries) {
+    const removing = item.untilYear !== undefined;
+    if (!removing && !window.confirm('停止每年固定？已產生的紀錄會保留，尚未到期的預估會刪除。')) return;
+    setSeriesBusy(true);
+    setStatus('');
+    try {
+      if (removing) {
+        await saveSettings({ ...settings, dueSeries: series.filter(entry => entry.id !== item.id) });
+      } else {
+        const existing = await repo.list('dues', vehicle.id, true);
+        const ids = stopSeriesRows(item.id, existing, currentDate);
+        const untilYear = ids.includes(seriesRowId(item.id, currentYear)) ? currentYear - 1 : currentYear;
+        await saveSettings({ ...settings, dueSeries: series.map(entry => entry.id === item.id ? { ...entry, untilYear } : entry) });
+        await Promise.all(ids.map(id => repo.remove('dues', id)));
+      }
+      setEditingSeries(undefined);
+      setStatus(removing ? '已刪除設定' : '已停止每年固定');
+    } catch {
+      setStatus(removing ? '無法刪除設定，請重試' : '無法完成停止，請重新開啟頁面確認紀錄');
+    } finally { setSeriesBusy(false); }
+  }
+
   return <Page title="驗車・稅金・保險" back={root} layout="card-list-page">
     <Card className="dues-tone"><h2>金額與繳費期限</h2>
       {rules.filter(rule => rule.kind !== 'other').map(rule => <div key={rule.kind} className="rule">
         <button type="button" onClick={() => start(rule.kind)}>{dueTypes[rule.kind]}　＋</button>
         <small>{rule.detail}</small>
       </div>)}
-      {vehicle.powertrain === 'ev' && Number(today().slice(0, 4)) <= 2030 && <small>純電車免牌照稅與公路養管費至 2030/12/31，牌照稅依地方公告。</small>}
+      {vehicle.powertrain === 'ev' && currentYear <= 2030 && <small>純電車免牌照稅與公路養管費至 2030/12/31，牌照稅依地方公告。</small>}
       {vehicle.powertrain === 'ev' && <small>純電車免排氣檢驗。</small>}
     </Card>
     <button className="primary" onClick={() => draft ? close() : start('insurance')}>{draft ? '收起表單' : '＋ 新增驗車、稅費或保險'}</button>
-    {draft && <DueForm key={draft.key} initialKind={draft.kind} edit={draft.edit} types={types} rules={rules} close={close} />}
+    {draft && <DueForm key={draft.key} seriesId={draft.key} initialKind={draft.kind} edit={draft.edit} types={types} rules={rules} close={close} />}
     {status && <small role="status">{status}</small>}
+    {series.length > 0 && <Card>
+      <h2>每年固定</h2>
+      {series.map(item => <div className="rule" key={item.id}>
+        <strong>{dueTypes[item.kind]}・每年 {item.monthDay.split('-').map(Number).join('/')}・{num(item.amount)} 元・自 {item.fromYear} 年起{item.untilYear !== undefined && '・至 ' + item.untilYear + ' 年'}</strong>
+        <div className="wrap">
+          <button disabled={seriesBusy} onClick={() => {
+            setEditingSeries(item.id);
+            setStatus('');
+          }}>編輯</button>
+          <button disabled={seriesBusy} onClick={() => void changeSeries(item)}>
+            {item.untilYear === undefined ? '停止' : '刪除設定'}
+          </button>
+        </div>
+        {editingSeries === item.id && <SeriesForm series={item} disabled={seriesBusy} close={message => {
+          setEditingSeries(undefined);
+          if (message) setStatus(message);
+        }} />}
+      </div>)}
+    </Card>}
     {rows.map(row => {
       const windowDates = row.kind === 'inspection' ? inspectionWindow(row.dueOn) : undefined;
       const warning = windowDates && !row.paidOn ? insuranceWarning(row.dueOn, insurance) : undefined;
       return <Card key={row.id} className="list-card">
-        <div className="between"><strong>{dueTypes[row.kind]}</strong><strong>{row.amount === undefined ? '未填金額' : money(row.amount)}</strong></div>
+        <div className="between"><strong>{dueTypes[row.kind]}{row.estimated === true && <span className="badge">預估</span>}</strong><strong>{row.amount === undefined ? '未填金額' : money(row.amount)}</strong></div>
+        {row.seriesId && row.estimated !== true && <small>每年固定・已調整</small>}
         {(row.insurer || row.policyNo) && <small>{[row.insurer, row.policyNo && '保單 ' + row.policyNo].filter(Boolean).join('・')}</small>}
         <small>{row.startsOn ? '保期 ' + row.startsOn + ' ～ ' + row.dueOn : '到期 ' + row.dueOn}{row.paidOn && '・完成 ' + row.paidOn}</small>
         {row.coverages?.map((coverage, index) => <small key={index}>{coverage.item}{coverage.limit && '　' + coverage.limit}
@@ -178,7 +226,8 @@ export function Dues() {
           {coverage.premium !== undefined && '・保費 ' + money(coverage.premium)}{coverage.note && '・' + coverage.note}</small>)}
         {row.note && <small>{row.note}</small>}
         {spreadMonths(row) > 1 && <small>{spreadLabel(row)}</small>}
-        {!row.paidOn && row.amount !== undefined && <small>未填已繳日，尚未計入養車成本</small>}
+        {!row.paidOn && row.amount !== undefined && <small>{row.estimated === true && row.dueOn > currentDate
+          ? '預估，繳費日當天自動計入養車成本' : '未填已繳日，尚未計入養車成本'}</small>}
         {windowDates && <small>可驗車 {windowDates.from} 至 {windowDates.to}</small>}
         {warning && <p className="warning">{warning}</p>}
         {windowDates && !row.paidOn && <small>驗車前請確認養管費與交通罰單已清繳。</small>}
@@ -191,14 +240,69 @@ export function Dues() {
   </Page>;
 }
 
+async function saveDueSeries(ride: RideContext, item: DueSeries) {
+  const { vehicle, settings, saveSettings } = ride;
+  const series = settings.dueSeries ?? [];
+  const dueSeries = series.some(entry => entry.id === item.id)
+    ? series.map(entry => entry.id === item.id ? item : entry) : [...series, item];
+  await saveSettings({ ...settings, dueSeries });
+  const existing = await repo.list('dues', vehicle.id, true);
+  const dues = planSeries([item], existing, vehicle.id, today(), { newRow, touch });
+  if (dues.length) await repo.save({ dues });
+  return dues.length;
+}
+
+function readSeriesFields(form: FormData) {
+  const amount = number(form, 'amount');
+  const fromYear = number(form, 'fromYear');
+  if (amount === undefined || fromYear === undefined) throw new Error('請填寫金額與起始年度');
+  const months = spreadMonths({ months: number(form, 'months') });
+  const note = value(form, 'note').trim();
+  return { amount, fromYear, monthDay: value(form, 'dueOn').slice(5, 10),
+    months: months > 1 ? months : undefined, note: note || undefined };
+}
+
+function SeriesFields({ series, defaultMonths }: { series?: DueSeries; defaultMonths?: number }) {
+  const year = Number(today().slice(0, 4));
+  return <>
+    <Text label="金額（元）" name="amount" type="number" initial={series?.amount} required />
+    <Field label="起始年度">
+      <input name="fromYear" type="number" min={1990} max={year} step={1} defaultValue={series?.fromYear ?? year} required />
+    </Field>
+    <small>填過去年份可一次補齊</small>
+    <SpreadFields months={series?.months} defaultMonths={defaultMonths} fixedStart />
+    <Text label="備註" name="note" initial={series?.note} />
+  </>;
+}
+
+function SeriesForm({ series, disabled, close }: { series: DueSeries; disabled: boolean; close: (message?: string) => void }) {
+  const ride = useRide();
+  const dateYear = series.monthDay === '02-29' ? '2000' : today().slice(0, 4);
+  return <Form disabled={disabled} save={async form => {
+    await saveDueSeries(ride, { ...series, ...readSeriesFields(form) });
+    close('已儲存每年固定設定');
+  }}>
+    <small>只會更新標示「預估」的年份，你調整過的年份不會被改動</small>
+    <Field label="每年繳費日">
+      <input type="date" name="dueOn" defaultValue={dateYear + '-' + series.monthDay} required />
+    </Field>
+    <small>每年繳費日只取月、日</small>
+    <SeriesFields series={series} />
+    <button type="button" disabled={disabled} onClick={() => close()}>取消</button>
+  </Form>;
+}
+
 type CoverageDraft = Coverage & { id: string; preset?: string };
 
-function DueForm({ initialKind, edit, types, rules, close }: {
-  initialKind: Due['kind']; edit?: Due; types: Record<Due['kind'], string>;
+function DueForm({ seriesId, initialKind, edit, types, rules, close }: {
+  seriesId: string; initialKind: Due['kind']; edit?: Due; types: Record<Due['kind'], string>;
   rules: ReturnType<typeof dueRules>; close: (message?: string) => void;
 }) {
-  const { vehicle } = useRide();
+  const ride = useRide();
+  const { vehicle } = ride;
   const [kind, setKind] = useState(initialKind);
+  const [yearly, setYearly] = useState(false);
+  const recurring = !edit && kind !== 'other' && yearly;
   const [startsOn, setStartsOn] = useState(edit?.startsOn ?? (edit ? '' : today()));
   const [dueDate, setDueDate] = useState<string>();
   const [paidOn, setPaidOn] = useState(edit?.paidOn ?? '');
@@ -226,7 +330,16 @@ function DueForm({ initialKind, edit, types, rules, close }: {
     setDrafts(current => current.filter(row => row.id !== id));
   }
   async function save(form: FormData) {
+    if (recurring) {
+      setBusy(true);
+      try {
+        const count = await saveDueSeries(ride, { id: seriesId, kind, ...readSeriesFields(form) });
+        close('已建立每年固定，產生 ' + count + ' 筆紀錄');
+      } finally { setBusy(false); }
+      return;
+    }
     const row: Due = { ...(edit ? touch(edit) : newRow(vehicle.id)), kind, dueOn };
+    if (edit?.seriesId) delete row.estimated;
     const amount = number(form, 'amount') ?? (insured ? premiumTotal : undefined);
     if (amount !== undefined) row.amount = amount; else delete row.amount;
     const texts = {
@@ -259,48 +372,56 @@ function DueForm({ initialKind, edit, types, rules, close }: {
   }
   return <Form key={edit?.id ?? 'new'} save={save} disabled={busy}>
     <Card>
+      {edit?.estimated === true && <small>這筆是每年固定自動產生的預估，儲存後會保留你的修改，不會再被自動覆蓋</small>}
       <Select<Due['kind']> label="類型" name="kind" options={types} current={kind} onChange={next => {
         setKind(next);
+        if (next === 'other') setYearly(false);
         if (!insured || !isInsurance(next)) setDueDate(undefined);
       }} />
-      {insured && <>
+      {!edit && kind !== 'other' && <Toggle label="每年固定（自動產生每年紀錄）" checked={yearly} onChange={setYearly} />}
+      {insured && !recurring && <>
         <Text label="保險公司" name="insurer" initial={edit?.insurer} />
         <Text label="保單號碼" name="policyNo" initial={edit?.policyNo} />
         <Field label="保期起"><input type="date" name="startsOn" value={startsOn} onChange={event => setStartsOn(event.target.value)} /></Field>
       </>}
-      <Field label={insured ? '保期迄（到期日）' : kind === 'inspection' ? '行照指定檢驗日' : '到期日'}>
+      <Field label={recurring ? '每年繳費日' : insured ? '保期迄（到期日）' : kind === 'inspection' ? '行照指定檢驗日' : '到期日'}>
         <input type="date" name="dueOn" value={dueOn} required onChange={event => setDueDate(event.target.value)} />
       </Field>
-      <Text label={insured ? '保費（元）' : '金額（元）'} name="amount" type="number" initial={edit?.amount} />
-      {kind === 'insurance' && <small>強制險法定保額：每人死亡 200 萬、失能最高 200 萬、傷害醫療 20 萬</small>}
-      {insured && <>
-        <h2>保障項目</h2>
-        <div className="wrap">{coveragePresets.map(({ item }) => {
-          const selected = drafts.find(row => row.preset === item);
-          return <label className="chip" key={item}><input type="checkbox" checked={!!selected}
-            onChange={() => selected ? removeCoverage(selected.id) : addCoverage(item)} />{item}</label>;
-        })}</div>
-        {drafts.map(row => <div className="check-item" key={row.id}>
-          {row.preset ? <strong>{row.item}</strong> : <Field label="項目名稱"><input value={row.item}
-            onChange={event => updateCoverage(row.id, { item: event.target.value })} /></Field>}
-          <Field label="保額"><input value={row.limit ?? ''} placeholder={coveragePresets.find(preset => preset.item === row.preset)?.hint}
-            onChange={event => updateCoverage(row.id, { limit: event.target.value })} /></Field>
-          <Field label="自負額"><input value={row.deductible ?? ''}
-            onChange={event => updateCoverage(row.id, { deductible: event.target.value })} /></Field>
-          <Field label="該項保費（元）"><input type="number" min={0} step="any" value={row.premium ?? ''}
-            onChange={event => updateCoverage(row.id, { premium: Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : undefined })} /></Field>
-          <button type="button" onClick={() => removeCoverage(row.id)}>移除</button>
-        </div>)}
-        <button type="button" onClick={() => addCoverage()}>＋ 自訂保障項目</button>
-        {premiumTotal !== undefined && <small>各項保費合計 {num(premiumTotal)} 元</small>}
+      {recurring ? <>
+        <small>每年繳費日只取月、日</small>
+        <SeriesFields defaultMonths={insured ? 12 : 1} />
+      </> : <>
+        <Text label={insured ? '保費（元）' : '金額（元）'} name="amount" type="number" initial={edit?.amount} />
+        {kind === 'insurance' && <small>強制險法定保額：每人死亡 200 萬、失能最高 200 萬、傷害醫療 20 萬</small>}
+        {insured && <>
+          <h2>保障項目</h2>
+          <div className="wrap">{coveragePresets.map(({ item }) => {
+            const selected = drafts.find(row => row.preset === item);
+            return <label className="chip" key={item}><input type="checkbox" checked={!!selected}
+              onChange={() => selected ? removeCoverage(selected.id) : addCoverage(item)} />{item}</label>;
+          })}</div>
+          {drafts.map(row => <div className="check-item" key={row.id}>
+            {row.preset ? <strong>{row.item}</strong> : <Field label="項目名稱"><input value={row.item}
+              onChange={event => updateCoverage(row.id, { item: event.target.value })} /></Field>}
+            <Field label="保額"><input value={row.limit ?? ''} placeholder={coveragePresets.find(preset => preset.item === row.preset)?.hint}
+              onChange={event => updateCoverage(row.id, { limit: event.target.value })} /></Field>
+            <Field label="自負額"><input value={row.deductible ?? ''}
+              onChange={event => updateCoverage(row.id, { deductible: event.target.value })} /></Field>
+            <Field label="該項保費（元）"><input type="number" min={0} step="any" value={row.premium ?? ''}
+              onChange={event => updateCoverage(row.id, { premium: Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : undefined })} /></Field>
+            <button type="button" onClick={() => removeCoverage(row.id)}>移除</button>
+          </div>)}
+          <button type="button" onClick={() => addCoverage()}>＋ 自訂保障項目</button>
+          {premiumTotal !== undefined && <small>各項保費合計 {num(premiumTotal)} 元</small>}
+        </>}
+        <Field label={kind === 'inspection' || kind === 'emission' ? '已驗日' : '已繳日'}>
+          <input name="paidOn" type="date" value={paidOn} onChange={event => setPaidOn(event.target.value)} />
+        </Field>
+        <small>填了已繳（驗）日才會計入養車成本</small>
+        <Text label="備註" name="note" initial={edit?.note} />
+        <SpreadFields key={insured ? 'insurance' : 'other'} months={edit?.months} startMonth={edit?.startMonth}
+          at={at || undefined} defaultMonths={!edit && insured ? 12 : 1} />
       </>}
-      <Field label={kind === 'inspection' || kind === 'emission' ? '已驗日' : '已繳日'}>
-        <input name="paidOn" type="date" value={paidOn} onChange={event => setPaidOn(event.target.value)} />
-      </Field>
-      <small>填了已繳（驗）日才會計入養車成本</small>
-      <Text label="備註" name="note" initial={edit?.note} />
-      <SpreadFields key={insured ? 'insurance' : 'other'} months={edit?.months} startMonth={edit?.startMonth}
-        at={at || undefined} defaultMonths={!edit && insured ? 12 : 1} />
       {edit && <button type="button" disabled={busy} onClick={() => void remove()}>刪除這筆</button>}
       <button type="button" disabled={busy} onClick={() => close()}>取消</button>
     </Card>
@@ -470,8 +591,8 @@ function spreadLabel(row: Expense | Due) {
   return '分 ' + shares.length + ' 個月攤提（' + month(shares[0].month) + '～' + month(shares.at(-1)!.month) + '），' + each;
 }
 
-function SpreadFields({ months: initialMonths, startMonth, at, defaultMonths = 1 }: {
-  months?: number; startMonth?: string; at?: string; defaultMonths?: number;
+function SpreadFields({ months: initialMonths, startMonth, at, defaultMonths = 1, fixedStart = false }: {
+  months?: number; startMonth?: string; at?: string; defaultMonths?: number; fixedStart?: boolean;
 }) {
   const [text, setText] = useState(String(spreadMonths({ months: initialMonths ?? defaultMonths })));
   const months = spreadMonths({ months: Number(text) });
@@ -487,7 +608,8 @@ function SpreadFields({ months: initialMonths, startMonth, at, defaultMonths = 1
     <div className="spread-presets" role="group" aria-label="常用攤提月數">{[1, 3, 6, 12, 24, 36].map(count =>
       <button key={count} type="button" aria-pressed={months === count} className={months === count ? 'primary' : ''}
         onClick={() => setMonths(count)}>{count === 1 ? '不攤提' : count + ' 個月'}</button>)}</div>
-    {months > 1 && <>
+    {months > 1 && fixedStart && <small>從每年繳費日所在月份開始攤提</small>}
+    {months > 1 && !fixedStart && <>
       <Field label="從哪個月開始攤"><input name="startMonth" type="month" value={start} required
         onChange={event => setStart(event.target.value)} /></Field>
       <small>{/^\d{4}-\d{2}$/.test(start) ? '金額會平均分到 ' + start.replace('-', '/') + '～' + end.replace('-', '/') + '，共 ' + months + ' 個月；紀錄仍是一筆，保留實際繳費日與總額。' : '請選起始月份'}</small>
