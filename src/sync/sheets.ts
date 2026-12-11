@@ -37,6 +37,7 @@ export function toSheets(vehicleId: string, name: string, data: Bundle): SheetVe
 // Columns added later; older sheets end before them.
 const laterKeys: Partial<Record<string, readonly string[]>> = {
   energy_logs: ['listPrice'], vehicles: ['purchasePrice', 'valuations'], expenses: ['title', 'months', 'startMonth'],
+  dues: ['insurer', 'policyNo', 'startsOn', 'coverages', 'note', 'months', 'startMonth'],
 };
 
 export function fromSheets(sheet: SheetVehicle): Bundle {

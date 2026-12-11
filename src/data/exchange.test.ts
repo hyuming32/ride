@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
 import { readCsv, writeCsv } from '../core/csv';
 import { exportZip, importZip } from './exchange';
-import type { Bundle, Row } from './model';
+import type { Bundle, Due, Row } from './model';
 import type { Repository } from './repo';
 import { fromSheets, sheetConflicts, toSheets } from '../sync/sheets';
 
@@ -44,6 +44,42 @@ describe('停車費攤提欄位', () => {
     const tab = sheet.tabs.find(item => item.title === 'expenses')!;
     tab.values = tab.values.map(cells => cells.slice(0, -3));
     expect(fromSheets(sheet).expenses?.[0]).toMatchObject({ id: 'park', amount: 6000 });
+  });
+});
+
+describe('車險欄位', () => {
+  it('ZIP 與 Sheets 保留保障項目和攤提，並可讀取舊版或留空的欄位', async () => {
+    const legacy: Due = { ...row, id: 'tax', kind: 'license', dueOn: '2026-04-30' };
+    const policy: Due = {
+      ...row, id: 'policy', kind: 'voluntary', insurer: '測試產險', policyNo: '001234',
+      startsOn: '2026-07-01', dueOn: '2027-07-01', paidOn: '2026-06-30', amount: 12000,
+      coverages: [{ item: '第三人責任險－傷害', limit: '每人 300 萬', deductible: '免自負額', premium: 12000, note: '依條款' }],
+      note: '年度保單', months: 12, startMonth: '2026-07',
+    };
+    const bundle = { ...records, dues: [policy, legacy] };
+    const mock = mockRepo();
+    mock.list.mockImplementation(name => Promise.resolve(bundle[name] ?? []));
+    const repo = mock as unknown as Repository;
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(mock.merge.mock.calls[0][0].dues).toEqual(expect.arrayContaining([
+      expect.objectContaining(policy), expect.objectContaining(legacy),
+    ]));
+    const optional = ['paidOn', 'insurer', 'policyNo', 'startsOn', 'coverages', 'note', 'months', 'startMonth'] as const;
+    const imported = mock.merge.mock.calls[0][0].dues?.find(due => due.id === legacy.id);
+    for (const key of optional) expect(imported).not.toHaveProperty(key);
+
+    const path = 'ride-v/dues.csv';
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -7))));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(mock.merge.mock.calls[1][0].dues?.find(due => due.id === policy.id)).not.toHaveProperty('coverages');
+
+    const sheet = toSheets('v', '車輛', bundle);
+    expect(fromSheets(sheet).dues?.[0]).toMatchObject(policy);
+    for (const key of optional) expect(fromSheets(sheet).dues?.[1]).not.toHaveProperty(key);
+    const tab = sheet.tabs.find(item => item.title === 'dues')!;
+    tab.values = tab.values.map(cells => cells.slice(0, -7));
+    expect(fromSheets(sheet).dues?.[0]).not.toHaveProperty('coverages');
   });
 });
 

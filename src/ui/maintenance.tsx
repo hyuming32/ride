@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { chronological, mileageWarning } from '../core/energy';
+import { chronological, mileageWarning, previousMileage } from '../core/energy';
 import { maintenanceRules, preTripItems } from '../core/maintenance';
-import { addMonths, fromInput, localInput, recordTime, today } from '../core/time';
+import { splitServiceTitle } from '../core/serviceTitle';
+import { addMonths, fromInput, localInput, today } from '../core/time';
 import { archiveCsv, download } from '../data/exchange';
-import { actions, entryTypes, type CheckItem, type Note, type Service } from '../data/model';
+import { actions, entryTypes, type Check, type CheckItem, type Note, type Service } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, money, num, number, Page, pairs, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, Toggle, value } from './shared';
 
 const serviceItems = ['機油', '機油芯', '輪胎', '電瓶', '煞車', '濾芯', '冷氣', '雨刷'];
-function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odometer: number }) {
-  const previous = mileageRecords(ride.data, ride.vehicle).filter(item => recordTime(item.at) <= recordTime(row.at)).at(-1);
+function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odometer: number }, excludeId?: string) {
+  const previous = previousMileage(mileageRecords(ride.data, ride.vehicle), row.at, excludeId);
   const warning = mileageWarning(row, previous, ride.vehicle.type);
   return !warning || window.confirm(warning + '\n仍要儲存？');
 }
@@ -41,48 +42,79 @@ export function ServicePage() {
 }
 
 function ServiceContent() {
+  const { data, root } = useRide();
+  const [editing, setEditing] = useState<{ edit?: Service }>();
+  const rows = chronological(data.services).reverse();
+  return <>
+    <button className="primary" onClick={() => setEditing(editing ? undefined : {})}>{editing ? '收起表單' : '＋ 新增保養維修'}</button>
+    <Link className="fuel-import-link" to={root + '/maintenance/import'}>📥 批次匯入過去保養紀錄</Link>
+    {editing && <ServiceForm key={editing.edit?.id ?? 'new'} edit={editing.edit}
+      close={() => setEditing(current => current === editing ? undefined : current)} />}
+    {!rows.length && !editing && <Card>尚無保養維修紀錄</Card>}
+    {rows.length > 0 && <><h2 className="section-title">保養維修紀錄</h2><small>點一下可修改</small></>}
+    {rows.map(row => <button type="button" key={row.id} className="card expense-row list-card" onClick={() => {
+      setEditing({ edit: row });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }}>
+      <span className="between"><strong>{row.title}</strong><strong>{money(row.amount)}</strong></span>
+      <small>{[row.at.slice(0, 10), num(row.odometer, 0) + ' km', row.shop].filter(Boolean).join('・')}</small>
+      {row.note && <small>{row.note}</small>}
+      <StoredImage blob={data.photos.find(photo => photo.path === row.photoPath)?.blob} alt="保養單據" />
+    </button>)}
+  </>;
+}
+
+function ServiceForm({ edit, close }: { edit?: Service; close: () => void }) {
   const ride = useRide();
-  const { data, vehicle, odometer, root } = ride;
-  const [editing, setEditing] = useState(false);
+  const { data, vehicle, odometer } = ride;
   const [image, setImage] = useState<ImageData>();
+  const [removed, setRemoved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { picked, other } = splitServiceTitle(edit?.title ?? '', serviceItems);
+  const originalPath = removed ? undefined : edit?.photoPath;
+  const blob = image?.blob ?? data.photos.find(photo => photo.path === originalPath)?.blob;
   async function save(form: FormData) {
     const title = [...form.getAll('preset').map(String), value(form, 'title')].filter(Boolean).join('、');
     if (!title) throw new Error('請選擇或輸入保養項目');
-    const photo = image && photoRow(vehicle.id, image.blob);
+    const photo = image && photoRow(edit?.vehicleId ?? vehicle.id, image.blob);
+    const date = value(form, 'at');
     const row: Service = {
-      ...newRow(vehicle.id), title, at: value(form, 'at'), odometer: number(form, 'odometer') ?? odometer,
-      amount: number(form, 'amount') ?? 0, shop: value(form, 'shop'), note: value(form, 'note'), photoPath: photo?.path,
+      ...(edit ? touch(edit) : newRow(vehicle.id)), title, at: edit && edit.at.slice(0, 10) === date ? edit.at : date,
+      odometer: number(form, 'odometer') ?? odometer,
+      amount: number(form, 'amount') ?? 0, shop: value(form, 'shop'), note: value(form, 'note'), photoPath: photo?.path ?? originalPath,
     };
-    if (!confirmMileage(ride, row)) return;
-    await repo.save({ services: [row], photos: photo ? [photo] : [] });
-    setEditing(false);
-    setImage(undefined);
+    if (!confirmMileage(ride, row, edit?.id)) return;
+    setBusy(true);
+    try {
+      await repo.save({ services: [row], photos: photo ? [photo] : [] });
+      close();
+    } finally { setBusy(false); }
   }
-  const rows = chronological(data.services).reverse();
-  return <>
-    <button className="primary" onClick={() => setEditing(!editing)}>{editing ? '收起新增表單' : '＋ 新增保養維修'}</button>
-    <Link className="fuel-import-link" to={root + '/maintenance/import'}>📥 批次匯入過去保養紀錄</Link>
-    {editing && <Form save={save}>
-      <Card><h2>這次做了什麼？</h2>
-        <div className="wrap">{serviceItems.filter(item => vehicle.powertrain !== 'ev' || !item.startsWith('機油')).map(item =>
-          <label className="chip" key={item}><input type="checkbox" name="preset" value={item} />{item}</label>)}</div>
-        <Text label="其他項目" name="title" />
-        <Text label="日期" name="at" type="date" initial={today()} required />
-        <Text label="里程（km）" name="odometer" type="number" initial={odometer} required />
-        <Text label="花費（元）" name="amount" type="number" />
-        <Text label="店家" name="shop" />
-        <Field label="備註"><textarea name="note" /></Field>
-        <PhotoPick compact blob={image?.blob} onPick={setImage} />
-      </Card>
-    </Form>}
-    {!rows.length && !editing && <Card>尚無保養維修紀錄</Card>}
-    {rows.map(row => <Card key={row.id} className="list-card">
-      <div className="between"><strong>{row.title}</strong><strong>{money(row.amount)}</strong></div>
-      <small>{[row.at.slice(0, 10), num(row.odometer, 0) + ' km', row.shop].filter(Boolean).join('・')}</small>
-      {row.note && <p>{row.note}</p>}
-      <StoredImage blob={data.photos.find(photo => photo.path === row.photoPath)?.blob} alt="保養單據" />
-    </Card>)}
-  </>;
+  async function remove() {
+    if (!edit || busy || !window.confirm('刪除這筆保養維修紀錄？')) return;
+    setBusy(true);
+    try {
+      await repo.remove('services', edit.id);
+      close();
+    } catch { window.alert('刪除失敗，請重試'); }
+    finally { setBusy(false); }
+  }
+  return <Form key={edit?.id ?? 'new'} save={save} disabled={busy}>
+    <Card><h2>{edit ? '編輯保養維修' : '這次做了什麼？'}</h2>
+      <div className="wrap">{serviceItems.filter(item => picked.includes(item) || vehicle.powertrain !== 'ev' || !item.startsWith('機油')).map(item =>
+        <label className="chip" key={item}><input type="checkbox" name="preset" value={item} defaultChecked={picked.includes(item)} />{item}</label>)}</div>
+      <Text label="其他項目" name="title" initial={other} />
+      <Text label="日期" name="at" type="date" initial={edit?.at.slice(0, 10) ?? today()} required />
+      <Text label="里程（km）" name="odometer" type="number" initial={edit?.odometer ?? odometer} required />
+      <Text label="花費（元）" name="amount" type="number" initial={edit?.amount} />
+      <Text label="店家" name="shop" initial={edit?.shop} />
+      <Field label="備註"><textarea name="note" defaultValue={edit?.note} /></Field>
+      <PhotoPick compact blob={blob} onPick={setImage} />
+      {(image || originalPath) && <button type="button" onClick={() => { setImage(undefined); setRemoved(true); }}>移除照片</button>}
+      {edit && <button type="button" disabled={busy} onClick={() => void remove()}>刪除這筆紀錄</button>}
+      <button type="button" disabled={busy} onClick={close}>取消</button>
+    </Card>
+  </Form>;
 }
 
 export function NotesPage() {
@@ -244,13 +276,45 @@ export function Advanced() {
 }
 
 export function Report() {
-  const { root, vehicle, settings, data } = useRide();
+  const ride = useRide();
+  const { root, vehicle, settings, data } = ride;
   const [view, setView] = useState<'latest' | 'year' | 'item'>('latest');
   const [item, setItem] = useState('');
+  const [edit, setEdit] = useState<Check>();
+  const [busy, setBusy] = useState(false);
+  async function save(form: FormData) {
+    if (!edit) return;
+    const date = value(form, 'at');
+    const row: Check = {
+      ...touch(edit), at: edit.at.slice(0, 10) === date ? edit.at : date,
+      odometer: number(form, 'odometer') ?? edit.odometer,
+      amount: number(form, 'amount') ?? 0, shop: value(form, 'shop'), note: value(form, 'note'),
+    };
+    if (!confirmMileage(ride, row, edit.id)) return;
+    setBusy(true);
+    try {
+      await repo.save({ adv_checks: [row] });
+      setEdit(undefined);
+    } finally { setBusy(false); }
+  }
+  async function remove(row: Check) {
+    if (busy || !window.confirm('刪除這次保養？')) return;
+    setBusy(true);
+    try {
+      const markDeleted = <T extends Check | CheckItem,>(record: T) => {
+        const next = touch(record);
+        return { ...next, deletedAt: next.updatedAt };
+      };
+      const details = (await repo.list('adv_items', row.vehicleId)).filter(detail => detail.checkId === row.id);
+      await repo.save({ adv_checks: [markDeleted(row)], adv_items: details.map(markDeleted) });
+      if (edit?.id === row.id) setEdit(undefined);
+    } catch { window.alert('刪除失敗，請重試'); }
+    finally { setBusy(false); }
+  }
   if (!settings.advanced) return <Navigate to={root + '/maintenance'} replace />;
   const checks = chronological(data.adv_checks).reverse();
   const options = [...new Set(data.adv_items.map(row => row.item))];
-  const selected = item || options[0];
+  const selected = options.includes(item) ? item : options[0];
   const shown = view === 'latest' ? checks.slice(0, 1) : view === 'year'
     ? checks.filter(row => row.at.startsWith(today().slice(0, 4))) :
     checks.filter(row => data.adv_items.some(detail => detail.checkId === row.id && detail.item === selected));
@@ -263,6 +327,18 @@ export function Report() {
     {shown.map(row => <Card className="dark list-card" key={row.id}>
       <h2>{vehicle.name}</h2><small>{row.at.slice(0, 10)}・{num(row.odometer, 0)} km・{money(row.amount)}{row.shop ? '・' + row.shop : ''}</small>
       {row.note && <p>{row.note}</p>}
+      <div className="wrap">
+        <button type="button" disabled={busy} onClick={() => setEdit(row)}>編輯</button>
+        <button type="button" disabled={busy} onClick={() => void remove(row)}>刪除這次保養</button>
+      </div>
+      {edit?.id === row.id && <Form key={row.id} save={save} disabled={busy}>
+        <Text label="日期" name="at" type="date" initial={edit.at.slice(0, 10)} required />
+        <Text label="里程（km）" name="odometer" type="number" initial={edit.odometer} required />
+        <Text label="總金額（元）" name="amount" type="number" initial={edit.amount} />
+        <Text label="店家" name="shop" initial={edit.shop} />
+        <Field label="備註"><textarea name="note" defaultValue={edit.note} /></Field>
+        <button type="button" disabled={busy} onClick={() => setEdit(undefined)}>取消</button>
+      </Form>}
       {data.adv_items.filter(detail => detail.checkId === row.id && (view !== 'item' || detail.item === selected)).map(detail => {
         const rule = rules.get(detail.ruleId ?? '');
         return <div className="report-item" key={detail.id}>
