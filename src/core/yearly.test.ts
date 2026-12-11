@@ -43,4 +43,23 @@ describe('歷年比較', () => {
     ], 'fuel', '2025-02-01');
     expect(years.get(2025)).toEqual({ km: 20, quantity: 40, amount: 1200 });
   });
+
+  it('中間好幾年沒紀錄時，跨年那一大段不算進當月里程', () => {
+    const logs = [
+      entry('2022-10-01', 100000), entry('2022-11-01', 100400), entry('2022-12-01', 100800),
+      entry('2026-01-10', 134000), entry('2026-01-25', 134450), entry('2026-02-10', 134900),
+    ];
+    const { months, years } = comparisonTotals(logs, 'fuel');
+    expect(months.get('2026-01')?.km).toBe(450);
+    expect(years.get(2026)?.km).toBe(900);
+    expect(years.get(2022)?.km).toBe(800);
+  });
+
+  it('單段里程遠超過平常（漏記加油）也不算', () => {
+    const logs = [
+      entry('2025-01-01', 1000), entry('2025-01-10', 1400), entry('2025-01-20', 1800),
+      entry('2025-02-01', 2200), entry('2025-02-15', 9000), entry('2025-03-01', 9400),
+    ];
+    expect(comparisonTotals(logs, 'fuel').years.get(2025)?.km).toBe(1600);
+  });
 });
