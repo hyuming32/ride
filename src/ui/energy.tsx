@@ -686,8 +686,8 @@ function History() {
   const years = selectedYears.filter(year => availableYears.includes(year));
   const range = periodRange(selection.kind, currentDay, years);
   const periodLogs = logs.filter(row => inPeriod(row.at, range));
-  const stats = energyStatsInRange(logs, range, vehicle);
-  const gaps = sinceLastFill(logs, vehicle);
+  const stats = energyStatsInRange(logs, range);
+  const gaps = sinceLastFill(logs);
   const savings = fuelSavings(logs, range);
   const liters = periodLogs.reduce((sum, row) => sum + (row.kind === 'fuel' ? row.liters ?? 0 : 0), 0);
   const energyLabel = vehicle.powertrain === 'ev' ? '充電' : vehicle.powertrain === 'phev' ? '加油/充電' : '加油';

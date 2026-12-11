@@ -59,8 +59,8 @@ export function Dashboard() {
   const now = taipei();
   const month = now.slice(0, 7);
   const logs = data.energy_logs.filter(row => !vehicle.meterResetAt || row.at >= vehicle.meterResetAt);
-  const stats = energyStats(logs, vehicle);
-  const fuel = nextFuel(logs, odometer, vehicle.tankLiters, new Date(), vehicle);
+  const stats = energyStats(logs);
+  const fuel = nextFuel(logs, odometer, vehicle.tankLiters);
   const lastFuel = chronological(data.energy_logs.filter(row => row.kind === 'fuel')).at(-1);
   const lastCharge = chronological(data.energy_logs.filter(row => row.kind === 'charge')).at(-1);
   const maintenance = maintenanceReminders(vehicle, data.services, logs, now, odometer, settings, data.adv_checks, data.adv_items);
