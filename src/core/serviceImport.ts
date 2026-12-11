@@ -2,23 +2,24 @@ import type { Service, Vehicle } from '../data/model';
 import { newRow, touch } from '../data/repo';
 import {
   convertImportRows, dateAliases, exampleNote, importDataRows, importKey, importRow, matchImportRows, odometerAliases,
-  parseImportNumber, type DuplicateChoice, type ImportRow, type ImportTable,
+  noteAliases, parseFull, parseImportNumber, yearAliases, type DuplicateChoice, type ImportRow, type ImportTable,
 } from './importTable';
 
 const aliases = [
-  [...dateAliases, '保養日期', '維修日期'], odometerAliases, ['項目', '保養項目', '維修項目', '內容', 'title'],
-  ['金額', '花費', '費用', 'amount'], ['店家', '保養廠', '車行', 'shop'], ['備註', '說明', 'note'],
+  [...dateAliases, '保養日期', '維修日期'], yearAliases, odometerAliases, ['項目', '保養項目', '維修項目', '內容', 'title'],
+  ['金額', '花費', '費用', 'amount'], ['店家', '保養廠', '車行', 'shop'], ['行前檢查', 'preTrip'], noteAliases,
 ];
 
 export const serviceTemplate: ImportTable = [
-  ['日期', '里程', '項目', '金額', '店家', '備註'],
-  ['20240310', 35000, '機油、機油芯', 1800, '某某車業', exampleNote],
-  ['20240620', 40100, '輪胎x4', 12000, '', exampleNote],
+  ['日期', '年度', '里程', '項目', '金額', '店家', '行前檢查', '備註'],
+  ['20240310', '', 35000, '機油、機油芯', 1800, '某某車業', '是', exampleNote],
+  ['0620', 2024, 40100, '輪胎x4', 12000, '', '', exampleNote],
 ];
 
 export interface ServiceImportRow extends ImportRow {
   title: string;
   amount: number;
+  preTrip?: boolean;
   shop: string;
   note: string;
 }
@@ -32,12 +33,16 @@ function serviceKey(date: string | undefined, odometer: number | undefined, titl
   return normalized ? importKey(date, odometer, normalized) : undefined;
 }
 
-export function buildServiceImportRows(table: ImportTable, existing: readonly Service[], vehicle: Vehicle): ServiceImportRow[] {
-  const rows = importDataRows(table, aliases, [0, 1]).map(({ line, cells }) => {
-    const row = {
-      ...importRow(line, cells[0], cells[1]), title: normalizeServiceTitle(String(cells[2])),
-      amount: parseImportNumber(cells[3]) ?? 0, shop: String(cells[4]).trim(), note: String(cells[5]).trim(),
+export function buildServiceImportRows(table: ImportTable, existing: readonly Service[], vehicle: Vehicle, defaultYear?: number): ServiceImportRow[] {
+  const rows = importDataRows(table, aliases, [0, 2]).map(({ line, cells, entered }) => {
+    const [date, year, odometer, title, amount, shop, preTrip, note] = cells;
+    const hasPreTrip = Boolean(String(preTrip).trim());
+    const row: ServiceImportRow = {
+      ...importRow(line, date, odometer, { year, defaultYear }), entered, title: normalizeServiceTitle(String(title)),
+      amount: parseImportNumber(amount) ?? 0,
+      shop: String(shop).trim(), preTrip: hasPreTrip ? parseFull(preTrip) : undefined, note: String(note).trim(),
     };
+    if (hasPreTrip && row.preTrip === undefined) row.errors.push('無法辨識行前檢查');
     if (!row.title) row.errors.push('請填寫保養項目');
     if (!Number.isFinite(row.amount) || row.amount < 0) row.errors.push('金額須為大於或等於 0 的數字');
     return row;
@@ -57,7 +62,9 @@ export function toServices(rows: readonly ServiceImportRow[], options: {
   return convertImportRows(rows, existing.filter(log => log.vehicleId === vehicle.id), duplicates, row => ({
     ...newRow(vehicle.id, undefined, now), at: row.date!, odometer: row.odometer!, title: row.title,
     amount: row.amount, shop: row.shop, note: row.note || '批次匯入',
+    ...(row.preTrip === undefined ? {} : { preTrip: row.preTrip }),
   }), (original, row) => ({
     ...touch(original, now), amount: row.amount, shop: row.shop, note: row.note || original.note,
+    ...(row.preTrip === undefined ? {} : { preTrip: row.preTrip }),
   }));
 }

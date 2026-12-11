@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EnergyLog, Vehicle } from '../data/model';
 import { buildImportRows, fuelTemplate, importFuelGrade, parseFull, parseImportDate, parseImportNumber, toEnergyLogs } from './fuelImport';
-import { readImportFile } from './importTable';
+import { parseImportTime, readImportFile } from './importTable';
 import { readXlsx, writeXlsx } from './xlsx';
 
 const stamp = '2024-03-15T12:00:00.000+08:00';
@@ -40,6 +40,29 @@ describe('匯入共用解析', () => {
     expect(parseImportDate(59)).toBe('1900-02-28');
     expect(parseImportDate(60)).toBeUndefined();
     expect(parseImportDate(61)).toBe('1900-03-01');
+  });
+
+  it.each(['0315', '315', 315, '3/15', '03-15', '3.15'])('以指定年度解析月日 %s', input => {
+    expect(parseImportDate(input, 2024)).toBe('2024-03-15');
+  });
+
+  it('驗證月日的日期範圍並保留 Excel 完整日期', () => {
+    expect(parseImportDate(1231, 2024)).toBe('2024-12-31');
+    expect(parseImportDate('0230', 2024)).toBeUndefined();
+    expect(parseImportDate('0229', 2023)).toBeUndefined();
+    expect(parseImportDate(45366, 2023)).toBe('2024-03-15');
+  });
+
+  it.each(['0830', '830', 830, '8:30', '08:30', 8.5 / 24])('解析時間 %s', input => {
+    expect(parseImportTime(input)).toBe('08:30');
+  });
+
+  it('支援晚間和零點時間並拒絕無效值', () => {
+    expect(parseImportTime('20:15')).toBe('20:15');
+    expect(parseImportTime(0)).toBe('00:00');
+    for (const input of ['24:00', '08:60', '2460', '晚上', -0.5, 1]) {
+      expect(parseImportTime(input)).toBeUndefined();
+    }
   });
 
   it('清理數字、單位及幣別', () => {
@@ -79,12 +102,12 @@ describe('加油匯入', () => {
 
   it('無表頭時依序讀取，分別計算三個可留空的欄位', () => {
     const rows = buildImportRows([
-      ['20240315', 35000, 30.5, 29.8, '', ''],
-      ['20240316', 35001, '', 30.1, 1000, '否'],
-      ['20240317', 35002, 23, '', 640, '是'],
+      ['20240315', '', '', 35000, 30.5, 29.8],
+      ['20240316', '', '', 35001, '', 30.1, 1000, '', '否'],
+      ['20240317', '', '', 35002, 23, '', 640, '', '是'],
     ], [], vehicle);
     expect(rows).toMatchObject([
-      { line: 1, amount: 909, calculated: 'amount', full: true, errors: [] },
+      { line: 1, amount: 909, calculated: 'amount', full: undefined, errors: [] },
       { line: 2, liters: 33.22, calculated: 'liters', full: false, errors: [] },
       { line: 3, unitPrice: 27.83, calculated: 'unitPrice', errors: [] },
     ]);
@@ -92,10 +115,10 @@ describe('加油匯入', () => {
 
   it('標示金額偏差、里程倒退、檔內重複及無效資料', () => {
     const rows = buildImportRows([
-      ['20240316', 33000, 30, 30, 950],
-      ['20240316', 33000, 30, 30, 900],
-      ['29990101', 0, -1, '錯', '', '不明'],
-      ['20240230', '', 30],
+      ['20240316', '', '', 33000, 30, 30, 950],
+      ['20240316', '', '', 33000, 30, 30, 900],
+      ['29990101', '', '', 0, -1, '錯', '', '', '不明'],
+      ['20240230', '', '', '', 30],
     ], [{ ...original, odometerMissing: false }], vehicle);
     expect(rows[0].warnings).toEqual(['金額與公升×單價不符', expect.stringContaining('里程低於上一筆')]);
     expect(rows[1].errors).toContain('與第 1 列重複');
@@ -109,9 +132,9 @@ describe('加油匯入', () => {
       { ...original, id: 'charge', kind: 'charge' }, { ...original, id: 'deleted', deletedAt: stamp },
       { ...original, id: 'other-car', vehicleId: 'other' }, original,
     ];
-    const rows = buildImportRows([['20240315', 35210, 30.5, 29.8, '', '是']], existing, vehicle);
+    const rows = buildImportRows([['20240315', '', '', 35210, 30.5, 29.8, '', '', '是']], existing, vehicle);
     expect(rows[0].duplicateOf).toBe(original.id);
-    expect(buildImportRows([['20240315', 35210, 30.5, 29.8]], existing.slice(0, 3), vehicle)[0].duplicateOf).toBeUndefined();
+    expect(buildImportRows([['20240315', '', '', 35210, 30.5, 29.8]], existing.slice(0, 3), vehicle)[0].duplicateOf).toBeUndefined();
     const options = { existing, vehicle, fuel: '95', now };
     expect(toEnergyLogs(rows, { ...options, duplicates: 'skip' })).toEqual({ logs: [], added: 0, overwritten: 0, skipped: 1 });
     const result = toEnergyLogs(rows, { ...options, duplicates: 'overwrite' });
@@ -123,9 +146,59 @@ describe('加油匯入', () => {
     });
   });
 
+  it('依列年度或畫面年度解析月日，完整日期忽略年度', () => {
+    const rows = buildImportRows([
+      ['日期', 'Year', 'time', '里程', '單價', '金額'],
+      [315, 113, '08:30', 1000, 30, 300],
+      ['03-16', '', '', 1100, 30, 300],
+      ['3.17', '未填', '08:99', 1200, 30, 300],
+      [45366, '未填', '', 1300, 30, 300],
+      [1231, '', '', 1400, 30, 300],
+    ], [], vehicle, 1912);
+    expect(rows.map(row => row.date)).toEqual([
+      '2024-03-15', '1912-03-16', '1912-03-17', '2024-03-15', '1912-12-31',
+    ]);
+    expect(rows.map(row => row.errors)).toEqual([[], [], ['年度格式錯誤', '時間格式錯誤'], [], []]);
+    const future = buildImportRows([['12/31', '', '', 2000, 10, 30]], [], vehicle, 2999);
+    expect(future[0].errors).toContain('日期不能在未來');
+  });
+
+  it('辨識油品別名並拒絕其他油品', () => {
+    const grades = [92, '92無鉛', '九二', 95, '95無鉛', '九五', 98, '98無鉛', '九八', '柴油', '超級柴油', 'DiEsEl', '其他'];
+    const rows = buildImportRows([
+      ['油種', '日期', '里程', '公升數', '單價'],
+      ...grades.map((grade, index) => [grade, 20240315, index + 1, 10, 30]),
+    ], [], vehicle);
+    expect(rows.map(row => row.fuel)).toEqual([
+      '92', '92', '92', '95', '95', '95', '98', '98', '98', 'diesel', 'diesel', 'diesel', undefined,
+    ]);
+    expect(rows.at(-1)?.errors).toEqual(['油品請填 92、95、98 或柴油']);
+  });
+
+  it('寫入加油選填欄，覆蓋時保留未填欄位及原始時間', () => {
+    const table = [
+      ['日期', '里程', '公升數', '金額', 'Fuel', '加油站', 'listPrice', 'pumpAmount', 'dashEfficiency', 'note', '時間', '是否加滿'],
+      [20240315, 35210, 20, 580, '95無鉛', '新站', 30, 600, 13.5, '新備註', '0830', '否'],
+    ];
+    const fields = { fuel: '95', place: '新站', listPrice: 30, pumpAmount: 600, dashEfficiency: 13.5, note: '新備註',
+      at: '2024-03-15T08:30:00.000+08:00', full: false };
+    for (const existing of [[], [original]]) {
+      const rows = buildImportRows(table, existing, vehicle);
+      const result = toEnergyLogs(rows, { vehicle, existing, duplicates: 'overwrite', fuel: '92', now });
+      expect(result.logs[0]).toMatchObject(fields);
+    }
+    const existing = [{ ...original, listPrice: 31, pumpAmount: 910, dashEfficiency: 9 }];
+    const rows = buildImportRows([[20240315, '', '', 35210, 20, 29]], existing, vehicle);
+    const result = toEnergyLogs(rows, { vehicle, existing, duplicates: 'overwrite', fuel: '92', now });
+    expect(result.logs[0]).toMatchObject({
+      at: original.at, fuel: original.fuel, place: original.place, note: original.note, full: false,
+      listPrice: 31, pumpAmount: 910, dashEfficiency: 9,
+    });
+  });
+
   it('新增同日資料依里程由中午起逐分鐘排列', () => {
     const rows = buildImportRows([
-      [20240315, 36000, 20, 30], [20240315, 35000, 30, 29], [20240316, 36100, 10, 30],
+      [20240315, '', '', 36000, 20, 30], [20240315, '', '', 35000, 30, 29], [20240316, '', '', 36100, 10, 30],
     ], [], vehicle);
     const existing = [original];
     expect(importFuelGrade([], vehicle)).toBe('92');
@@ -134,7 +207,7 @@ describe('加油匯入', () => {
     expect(result.logs.map(row => [row.odometer, row.at])).toEqual([
       [35000, stamp], [36000, '2024-03-15T12:01:00.000+08:00'], [36100, '2024-03-16T12:00:00.000+08:00'],
     ]);
-    expect(result.logs[0]).toMatchObject({ fuel: '98', note: '批次匯入', photoPaths: [], deviceId: 'test-device', createdAt: '2024-05-01T08:00:00.000+08:00' });
+    expect(result.logs[0]).toMatchObject({ fuel: '98', full: true, note: '批次匯入', photoPaths: [], deviceId: 'test-device', createdAt: '2024-05-01T08:00:00.000+08:00' });
   });
 });
 

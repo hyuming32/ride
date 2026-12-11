@@ -24,17 +24,17 @@ afterEach(() => vi.unstubAllGlobals());
 describe('保養匯入', () => {
   it('統一項目分隔符，略過範例列，金額留空為零', () => {
     expect(normalizeServiceTitle(' 機油 、 機油芯,輪胎，電瓶/煞車；濾芯 ; 冷氣 ')).toBe('機油、機油芯、輪胎、電瓶、煞車、濾芯、冷氣');
-    const rows = buildServiceImportRows([...serviceTemplate, ['20240315', 36000, '輪胎 / 煞車', '', ' 某某車業 ']], [], vehicle);
+    const rows = buildServiceImportRows([...serviceTemplate, ['20240315', '', 36000, '輪胎 / 煞車', '', ' 某某車業 ']], [], vehicle);
     expect(rows).toMatchObject([{ line: 4, title: '輪胎、煞車', amount: 0, shop: '某某車業', errors: [] }]);
     const result = toServices(rows, { vehicle, existing: [], duplicates: 'skip', now });
     expect(result).toMatchObject({ added: 1, skipped: 0, overwritten: 0 });
     expect(result.logs[0]).toMatchObject({ at: '2024-03-15', note: '批次匯入', amount: 0, vehicleId: vehicle.id });
-    const withNote = buildServiceImportRows([['20240315', 36000, '輪胎', 1, '', '已換四輪']], [], vehicle);
+    const withNote = buildServiceImportRows([['20240315', '', 36000, '輪胎', 1, '', '', '已換四輪']], [], vehicle);
     expect(toServices(withNote, { vehicle, existing: [], duplicates: 'skip', now }).logs[0].note).toBe('已換四輪');
   });
 
   it('提示缺少必填資料、無效金額與未來日期', () => {
-    const rows = buildServiceImportRows([[' ', '', '； ,', '-1'], ['29990101', 'xx', '電瓶', '未知']], [], vehicle);
+    const rows = buildServiceImportRows([[' ', '', '', '； ,', '-1'], ['29990101', '', 'xx', '電瓶', '未知']], [], vehicle);
     expect(rows[0].errors).toEqual(['日期格式錯誤', '里程須為大於 0 的數字', '請填寫保養項目', '金額須為大於或等於 0 的數字']);
     expect(rows[1].errors).toEqual(['日期不能在未來', '里程須為大於 0 的數字', '金額須為大於或等於 0 的數字']);
   });
@@ -55,8 +55,24 @@ describe('保養匯入', () => {
       id: original.id, at: original.at, photoPath: original.photoPath, preTrip: true,
       title: original.title, note: original.note, shop: '新店家', amount: 1000, syncState: 'dirty',
     });
-    const withNote = buildServiceImportRows([['20240310', 35000, '煞車、濾芯', 1000, '', '新備註']], existing, vehicle);
+    const withNote = buildServiceImportRows([['20240310', '', 35000, '煞車、濾芯', 1000, '', '', '新備註']], existing, vehicle);
     expect(toServices(withNote, { vehicle, existing, duplicates: 'overwrite', now }).logs[0].note).toBe('新備註');
+  });
+
+  it('解析月日與行前檢查，留空時不設定行前檢查', () => {
+    const rows = buildServiceImportRows([
+      ['PreTrip', '年份', '日期', '里程', '項目'],
+      ['是', 113, '03/15', 36000, '輪胎'],
+      ['否', '', '0316', 36100, '機油'],
+      ['', '', 317, 36200, '煞車'],
+      ['未知', '', 318, 36300, '電瓶'],
+    ], [], vehicle, 2023);
+    const result = toServices(rows, { vehicle, existing: [], duplicates: 'skip', now });
+    expect(result.logs.map(row => [row.at, row.preTrip])).toEqual([
+      ['2024-03-15', true], ['2023-03-16', false], ['2023-03-17', undefined],
+    ]);
+    expect(result.logs[2]).not.toHaveProperty('preTrip');
+    expect(rows[3].errors).toContain('無法辨識行前檢查');
   });
 
   it('以日期加里程排序，標出里程倒退，忽略已刪除及其他車的紀錄', () => {
@@ -65,10 +81,10 @@ describe('保養匯入', () => {
       { ...original, id: 'other', vehicleId: 'other-car', at: '2024-03-17', odometer: 50000 },
     ];
     const rows = buildServiceImportRows([
-      ['20240318', 35100, '電瓶'], ['20240315', 34000, '輪胎'], ['20240315', 36000, '煞車'],
+      ['20240318', '', 35100, '電瓶'], ['20240315', '', 34000, '輪胎'], ['20240315', '', 36000, '煞車'],
     ], existing, vehicle);
     expect(rows.map(row => row.warnings.some(warning => warning.includes('里程低於上一筆'))))
       .toEqual([true, true, false]);
-    expect(buildServiceImportRows([['20240318', 35100, '電瓶']], existing, vehicle)[0].warnings).toEqual([]);
+    expect(buildServiceImportRows([['20240318', '', 35100, '電瓶']], existing, vehicle)[0].warnings).toEqual([]);
   });
 });

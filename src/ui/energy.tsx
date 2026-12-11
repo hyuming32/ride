@@ -12,6 +12,7 @@ import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
 import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
+import { ChargeImport } from './chargeImport';
 import { FuelImport } from './fuelImport';
 import { NumberPadField, SignNumber } from './sign';
 
@@ -49,6 +50,7 @@ export function EnergyRoutes() {
       <EnergyEntry key={JSON.stringify([vehicle.id, editId, search.get('mode')])} record={record} />} />
     <Route path="confirm" element={<Navigate replace to={root + '/energy' + (search.toString() ? '?' + search.toString() : '')} />} />
     <Route path="import" element={<FuelImport />} />
+    <Route path="import-charge" element={<ChargeImport />} />
     <Route path="history" element={<History />} />
   </Routes>;
 }
@@ -579,6 +581,8 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     </Form>
     {!record && kind === 'fuel' && vehicle.powertrain !== 'ev' &&
       <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
+    {!record && kind === 'charge' && vehicle.powertrain !== 'gas' &&
+      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>📥 批次匯入過去充電紀錄</Link>}
     {record && <button type="button" disabled={saving || deleting || Boolean(progress || picking)}
       onClick={() => void removeRecord()}>刪除這筆紀錄</button>}
   </Page>;
@@ -704,6 +708,8 @@ function History() {
     <SaveNotice />
     {vehicle.powertrain !== 'ev' &&
       <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
+    {vehicle.powertrain !== 'gas' &&
+      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>📥 批次匯入過去充電紀錄</Link>}
     <div className="history-periods" role="group" aria-label="統計期間">
       {(Object.keys(periods) as PeriodKind[]).map(kind => <button type="button" key={kind}
         aria-pressed={selection.kind === kind} onClick={() => selectPeriod({ ...selection, kind })}>{periods[kind]}</button>)}

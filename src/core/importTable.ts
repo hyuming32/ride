@@ -1,6 +1,6 @@
-import type { Row } from '../data/model';
+import type { EnergyLog, Row, Vehicle } from '../data/model';
 import { readCsv } from './csv';
-import { DAY, today } from './time';
+import { DAY, recordTime, taipei, today } from './time';
 import { readXlsx } from './xlsx';
 
 export type ImportCell = string | number;
@@ -15,20 +15,38 @@ export interface ImportRow {
   errors: string[];
   warnings: string[];
   duplicateOf?: string;
+  overwriteErrors?: string[];
+  year?: number;
+  time?: string;
+  entered?: Readonly<Record<string, ImportCell>>;
 }
 
-export function parseImportDate(value: ImportCell): string | undefined {
+function calendarDate(year: number, month: string, day: string): string | undefined {
+  const date = [String(year).padStart(4, '0'), month.padStart(2, '0'), day.padStart(2, '0')].join('-');
+  const time = Date.parse(date + 'T00:00:00Z');
+  if (Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date) return date;
+}
+
+function monthDay(value: string) {
+  const separated = /^(\d{1,2})[/.-](\d{1,2})$/.exec(value);
+  if (separated) return [separated[1], separated[2]];
+  return /^(\d{1,2})(\d{2})$/.exec(value)?.slice(1);
+}
+
+export function parseImportDate(value: ImportCell, defaultYear?: number): string | undefined {
   const input = String(value).normalize('NFKC').trim();
   const compact = /^(\d{3,4})(\d{2})(\d{2})$/.exec(input);
   const parts = compact ?? /^(\d{3,4})([/.-])(\d{1,2})\2(\d{1,2})$/.exec(input);
   if (parts) {
     const year = Number(parts[1]) + (parts[1].length === 3 ? 1911 : 0);
     if (!year || Number(parts[1]) === 0) return;
-    const date = [String(year).padStart(4, '0'), (parts[compact ? 2 : 3]).padStart(2, '0'),
-      (parts[compact ? 3 : 4]).padStart(2, '0')].join('-');
-    const time = Date.parse(date + 'T00:00:00Z');
-    if (Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date) return date;
-    return;
+    return calendarDate(year, parts[compact ? 2 : 3], parts[compact ? 3 : 4]);
+  }
+  const short = monthDay(input);
+  if (short) {
+    const [month, day] = short;
+    if (calendarDate(2000, month, day)) return defaultYear ? calendarDate(defaultYear, month, day) : undefined;
+    if (typeof value === 'string' && (/[/.-]/.test(input) || input.startsWith('0'))) return;
   }
   if (!/^\d+(?:\.\d+)?$/.test(input)) return;
   const serial = Number(input);
@@ -47,6 +65,27 @@ export function parseImportNumber(value: ImportCell): number | undefined {
     ? Number(cleaned) : NaN;
 }
 
+export function parseImportTime(value: ImportCell): string | undefined {
+  const input = String(value).normalize('NFKC').trim();
+  const parts = /^(\d{1,2}):([0-5]\d)$/.exec(input) ?? /^(\d{1,2})([0-5]\d)$/.exec(input);
+  let minutes: number;
+  if (parts) minutes = Number(parts[1]) * 60 + Number(parts[2]);
+  else if (/^(?:0?(?:\.\d+)|0)$/.test(input)) {
+    minutes = Math.min(1439, Math.round(Number(input) * 1440));
+  } else return;
+  if (minutes >= 1440) return;
+  return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+}
+
+export function parseFull(value: ImportCell): boolean | undefined {
+  const input = String(value).normalize('NFKC').trim().toLowerCase();
+  if (['', '是', 'y', 'yes', '1', 'true', 'v', '✓', '○', '加滿'].includes(input)) return true;
+  if (['否', 'n', 'no', '0', 'false', 'x', '未加滿'].includes(input)) return false;
+}
+
+export const yearAliases = ['年度', '年份', '年', 'year'];
+export const timeAliases = ['時間', 'time'];
+export const noteAliases = ['備註', '說明', 'note'];
 export const dateAliases = ['日期', 'date'];
 export const odometerAliases = ['里程', '總里程', '公里數', 'odometer'];
 
@@ -54,25 +93,85 @@ export function importDataRows(table: ImportTable, aliases: readonly (readonly s
   const clean = (value: ImportCell) => String(value).normalize('NFKC').replace(/\([^)]*\)|\s/g, '').toLowerCase();
   const headings = table.slice(0, 5).map(row => {
     const cells = Array.from(row, clean);
-    return aliases.map(names => cells.findIndex(cell => names.includes(cell)));
+    return aliases.map(names => cells.findIndex(cell => names.some(name => name.toLowerCase() === cell)));
   });
   const header = headings.findIndex(columns => required.every(field => columns[field] >= 0));
   const columns = headings[header] ?? aliases.map((_, index) => index);
   return table.flatMap((row, index) => {
     if (index <= header || row.every(cell => !String(cell).trim()) ||
         String(row[0] ?? '').trim().startsWith('範例') || row.some(cell => String(cell).trim() === exampleNote)) return [];
-    return [{ line: index + 1, cells: columns.map(column => row[column] ?? '') }];
+    const cells = columns.map(column => row[column] ?? '');
+    const entered: Record<string, ImportCell> = Object.fromEntries(cells.flatMap((cell, field) =>
+      String(cell).trim() ? [[aliases[field][0], cell] as const] : []));
+    return [{ line: index + 1, cells, entered }];
   });
 }
 
-export function importRow(line: number, dateCell: ImportCell, odometerCell: ImportCell, currentDay = today()): ImportRow {
-  const date = parseImportDate(dateCell);
+export function importRow(
+  line: number, dateCell: ImportCell, odometerCell: ImportCell,
+  { year: yearCell = '', time: timeCell = '', defaultYear, currentDay = today() }: {
+    year?: ImportCell; time?: ImportCell; defaultYear?: number; currentDay?: string;
+  } = {},
+): ImportRow {
+  const input = String(yearCell).normalize('NFKC').trim();
+  const suppliedYear = /^\d{1,4}$/.test(input) ? Number(input) : 0;
+  const year = suppliedYear > 0
+    ? suppliedYear + (input.length === 3 || suppliedYear <= 200 ? 1911 : 0)
+    : undefined;
+  const date = parseImportDate(dateCell, year ?? defaultYear ?? Number(currentDay.slice(0, 4)));
+  const time = parseImportTime(timeCell);
   const odometer = parseImportNumber(odometerCell);
   const errors: string[] = [];
+  if (input && year === undefined && !parseImportDate(dateCell)) errors.push('年度格式錯誤');
   if (!date) errors.push('日期格式錯誤');
   else if (date > currentDay) errors.push('日期不能在未來');
+  if (String(timeCell).trim() && time === undefined) errors.push('時間格式錯誤');
   if (odometer === undefined || !Number.isFinite(odometer) || odometer <= 0) errors.push('里程須為大於 0 的數字');
-  return { line, date, odometer, errors, warnings: [] };
+  return { line, date, odometer, year, time, errors, warnings: [] };
+}
+
+export function optionalPositive(row: ImportRow, value: ImportCell, label: string) {
+  const parsed = parseImportNumber(value);
+  if (parsed !== undefined && (!Number.isFinite(parsed) || parsed <= 0)) {
+    row.errors.push(label + '須為大於 0 的數字');
+  }
+  return parsed;
+}
+
+export function matchEnergyImportRows(
+  rows: readonly ImportRow[], existing: readonly EnergyLog[], vehicle: Vehicle, kind: EnergyLog['kind'],
+) {
+  const mileage = existing.flatMap(log => {
+    const timestamp = recordTime(log.at);
+    if (log.deletedAt || log.vehicleId !== vehicle.id || !Number.isFinite(timestamp) || !Number.isFinite(log.odometer)) return [];
+    const date = taipei(new Date(timestamp)).slice(0, 10);
+    return [{ id: log.id, date, odometer: log.odometer, key: log.kind === kind ? importKey(date, log.odometer) : undefined,
+      odometerMissing: log.odometerMissing }];
+  });
+  matchImportRows(rows, mileage, row => importKey(row.date, row.odometer));
+}
+
+export function convertEnergyImportRows<T extends ImportRow>(
+  rows: readonly T[], existing: readonly EnergyLog[], vehicle: Vehicle, kind: EnergyLog['kind'],
+  duplicates: DuplicateChoice, create: (row: T, at: string) => EnergyLog,
+  overwrite: (original: EnergyLog, row: T, at: string) => EnergyLog,
+) {
+  const dayCounts = new Map<string, number>();
+  const ordered = [...rows].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.odometer ?? 0) - (b.odometer ?? 0));
+  const explicitAt = (row: T) => row.time && row.date + 'T' + row.time + ':00.000+08:00';
+  return convertImportRows(ordered, existing.filter(log => log.vehicleId === vehicle.id && log.kind === kind),
+    duplicates, row => {
+      const entered = explicitAt(row);
+      if (entered) return create(row, entered);
+      const date = row.date!;
+      const offset = dayCounts.get(date) ?? 0;
+      dayCounts.set(date, offset + 1);
+      const noon = Date.parse(date + 'T12:00:00+08:00');
+      // Keep unusually large batches on the entered date.
+      const lastMinute = 12 * 60 - 1;
+      const elapsed = Math.min(offset, lastMinute) * 60_000 + Math.min(Math.max(offset - lastMinute, 0), 59_999);
+      return create(row, taipei(new Date(noon + elapsed)));
+    }, (original, row) => overwrite(original, row, explicitAt(row) ?? original.at));
 }
 
 type ExistingMileage = { id: string; date: string; odometer: number; key?: string; odometerMissing?: boolean };
