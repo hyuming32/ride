@@ -760,7 +760,7 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
         <th scope="col">{electric ? '度數' : '公升'}<br />{unit}</th><th scope="col">金額</th>
         <th scope="col">{electric ? '平均電耗' : '平均油耗'}<br />km/{unit}</th>
       </tr></thead>
-      <tbody>{availableYears.map(y => {
+      <tbody>{availableYears.filter(y => totals.years.has(y)).map(y => {
         const total = totals.years.get(y);
         const stats = energyStatsInRange(statsLogs, periodRange('years', currentDay, [y]));
         return <tr key={y}>
