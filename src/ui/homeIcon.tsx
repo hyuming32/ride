@@ -19,16 +19,20 @@ export function changeStyle(style: Style) {
   try { localStorage.setItem(key, style); return true; } catch { return false; }
 }
 export type Section = 'energy'|'charge'|'maintenance'|'dues'|'cost'|'calendar'|'reminder'|'settings';
+const maintenanceArtworkRevision = '?v=2';
+
 export function Banner({name,style=active}:{name:Section;style?:Style}) {
   if(style==="classic") return null;
-  return <img className="scene" alt="" width="720" height="240" src={'/themes/'+style+'/banner-'+name+'.svg'} />;
+  const revision = name === 'maintenance' ? maintenanceArtworkRevision : '';
+  return <img className="scene" alt="" width="720" height="240" src={'/themes/'+style+'/banner-'+name+'.svg'+revision} />;
 }
 export function HomeIcon({name,style=active}:{name:Section;style?:Style}) {
   return <Glyph id={name==='energy'?'fuel':name} style={style}/>;
 }
 export function Glyph({id,style=active}:{id:string;style?:Style}) {
   if(style==="classic") return null;
-  return <img className="home-icon" alt="" width="52" height="52" src={'/themes/'+style+'/'+id+'.svg'}/>;
+  const revision = id === 'maintenance' || id === 'tools' || id === 'ledger' ? maintenanceArtworkRevision : '';
+  return <img className="home-icon" alt="" width="52" height="52" src={'/themes/'+style+'/'+id+'.svg'+revision}/>;
 }
 const icons: Record<string,string> = {
  'energy/new?kind=fuel':'fuel','energy/new?kind=charge':'plug','energy/history':'history','energy/efficiency':'efficiency','energy/cost':'calculator',

@@ -85,21 +85,18 @@ function maintenanceScene(palette, minimal) {
     path('M136 126V168M148 134H164M65 166H276') +
     path('M36 139H49V151H36Z', minimal ? white : palette?.signal ?? red) +
     path('M288 137L300 141V149H288Z', metal) +
-    // Only the edge of the raised hood is visible in the side elevation.
-    path('M235 119L309 83') +
     [79, 260].map(x => dot(x, 166, 23, tire) + dot(x, 166, 9, hub)).join('');
 
   const screwdriver =
-    path('M392 68H404L404 85L402 90V134H394V90L392 85Z', metal) +
-    path('M394 134H402Q414 134 414 146V177Q414 189 402 189H394Q382 189 382 177V146Q382 134 394 134Z', grip) +
-    path('M398 147V176');
+    path('M387 56H403L405 75L400 85V128H390V85L385 75Z', metal) +
+    path('M391 128H399Q413 128 413 142V175Q413 189 399 189H391Q377 189 377 175V142Q377 128 391 128Z', grip) +
+    path('M390 143V175M400 143V175');
   const wrench =
-    path('M472 68V91Q472 99 480 99H484Q492 99 492 91V68Q508 77 508 94Q508 111 490 118V162Q502 166 502 175Q502 189 489 189H475Q462 189 462 175Q462 166 474 162V118Q456 111 456 94Q456 77 472 68Z', metal) +
-    dot(482, 175, 4.5, 'none');
+    path('M477 56V80Q477 89 486 89H488Q497 89 497 80V56Q517 66 517 84Q517 105 499 112V177A12 12 0 0 1 475 177V112Q457 105 457 84Q457 66 477 56Z', metal) +
+    path('M487 121V163') + dot(487, 177, 3.5, 'none');
   const oilCan =
-    path('M562 144V134Q562 127 569 127H585Q592 127 592 134V144Z', metal) +
-    path('M548 144H606L648 119H673L624 159L615 189H548Z', oil) +
-    path('M670 162Q662 174 662 180A8 8 0 0 0 678 180Q678 174 670 162Z', grip);
+    path('M579 143V133Q579 127 586 127H602Q609 127 609 133V143Z', metal) +
+    path('M560 143H630L668 128H690L654 155L643 189H560Z', oil);
 
   return '<g stroke-width="' + (minimal ? 4.5 : 6.5) + '">' + sideProfile + screwdriver + wrench + oilCan + '</g>';
 }
@@ -117,7 +114,8 @@ for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalet
     return tag;
    }) : base;
    const contrast = solid && ['battery','fuel','charge','plug'].includes(id) ? original.replaceAll('#24CFDE','#FFF9E6') : original;
-   const content=contrast.replace(/fill="(#[a-f0-9]{3}(?:[a-f0-9]{3})?)"/gi,(_,v)=>'fill="'+(palette?themedFill(v,palette):min?white:solid?(/fff|031641|062540/i.test(v)?white:navy):v)+'"');
+   const colors=style==='illustrated' ? contrast.replace(/(<path data-tool="wrench"[^>]*fill=")[^"]+/, '$1'+gold) : contrast;
+   const content=colors.replace(/fill="(#[a-f0-9]{3}(?:[a-f0-9]{3})?)"/gi,(_,v)=>'fill="'+(palette?themedFill(v,palette):min?white:solid?(/fff|031641|062540/i.test(v)?white:navy):v)+'"');
    return '<g stroke-width="'+(min?2.1:style==='tech'?2.8:3.4)+'">'+content+'</g>';
  }
  const icon=(id,x,y,size)=>`<g transform="translate(${x} ${y}) scale(${size/64})">${art(id)}</g>`;
