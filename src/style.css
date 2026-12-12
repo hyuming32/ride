@@ -772,3 +772,139 @@ main:has(.fuel-entry) {
   .month-grid { gap: 5px; }
   .month-grid button { min-height: 56px; }
 }
+
+/* Dashboard illustrations build on the card colors selected by the user. */
+.home-icon { width: 56px; height: 56px; display: block; flex: none; }
+.dashboard-page .tile { align-content: start; gap: 8px; }
+.dashboard-page .tile h2 { line-height: 1.28; overflow-wrap: anywhere; }
+.dashboard-page .tile-heading { min-width: 0; }
+.dashboard-page .tile-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.home-reminder-heading { display: flex; align-items: center; gap: 8px; }
+.home-reminder-heading .home-icon { width: 44px; height: 44px; }
+.top .settings-link { gap: 6px; }
+.top .settings-link .icon { width: 20px; height: 20px; }
+@media (max-width: 370px) {
+  .home-icon { width: 48px; height: 48px; }
+}
+
+/* RideWell next preview navigation */
+header { background: #082640; }
+.dashboard-page .next-home-grid .tile {
+  min-height: 130px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.next-home-grid .tile > :is(.home-icon, .icon) { width: 54px; height: 54px; }
+.next-service { padding-inline: 18px; }
+.section-menu nav { display: grid; gap: 9px; }
+.section-menu nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 55px;
+  padding: 11px 17px;
+  border: 1px solid #d7e2ee;
+  border-radius: 15px;
+  background: #fff;
+  font-weight: 750;
+  box-shadow: 0 2px 5px #0826400d;
+}
+.section-menu nav a > :last-child { color: #365671; font-size: 1.35rem; }
+.section-menu nav a:focus-visible { outline: 3px solid #1677a0; outline-offset: 2px; }
+.month-grid .dots .dot-service, .calendar-legend .dot-service { background: #1688d4; }
+.month-grid .dots .dot-tax, .calendar-legend .dot-tax { background: #e4a600; }
+.month-grid .dots .dot-insurance, .calendar-legend .dot-insurance { background: #008642; }
+
+/* Themed navigation. The graphics have no embedded text. */
+#root { --paper:#f2f6fc; color:#09233b }
+header h1:has(.home-icon) { display:flex;gap:12px;align-items:center;font-size:1.45rem }
+header h1 .home-icon {width:46px;height:46px;background:white;border-radius:13px;padding:4px}
+header:has(+.section-menu),header:has(+ .settings-page > .look-card) {display:grid;grid-template-columns:1fr;align-items:center;padding:14px 18px}
+header:has(+.section-menu) :is(h1,.top),header:has(+ .settings-page > .look-card) :is(h1,.top){grid-area:1/1}
+header:has(+.section-menu) h1,header:has(+ .settings-page > .look-card) h1 {justify-content:center;text-align:center;margin:0 46px;font-size:1.45rem;pointer-events:none}
+header:has(+ .settings-page > .look-card) .home-icon{display:none}
+header:has(+.section-menu) .top a,header:has(+ .settings-page > .look-card) .top a{font-size:0;width:44px}
+header:has(+.section-menu) .top a::before,header:has(+ .settings-page > .look-card) .top a::before{content:'';width:14px;height:14px;border:solid white;border-width:0 0 4px 4px;transform:rotate(45deg);margin-left:7px}
+.dashboard-page {grid-template-columns:1fr;align-content:start}
+.next-home-grid .tile > .home-icon {width:clamp(58px,18vw,80px);height:auto}
+.next-home-grid .tile small {font-size:.79rem}
+.next-service {display:flex;align-items:center;gap:12px}
+.next-service span:first-of-type {flex:1}
+.next-service .home-icon {width:46px;height:46px}
+.scene {display:block;width:100%;height:auto;max-width:660px;justify-self:center;grid-column:1/-1;border-radius:18px}
+.section-menu {padding:0 12px 32px;gap:12px;align-content:start}
+.section-menu>.scene {width:calc(100% + 24px);border-radius:0 0 18px 18px;max-width:none}
+.section-menu nav a {justify-content:flex-start;color:#082640;min-width:0;min-height:62px;padding:7px 14px;font-size:clamp(1rem,4.7vw,1.18rem);gap:14px;box-shadow:0 2px 4px #0b355212}
+.section-menu nav a span:first-of-type {flex:1;overflow-wrap:anywhere}
+.section-menu nav a .home-icon {width:46px;height:46px}
+.section-menu nav a:active,.look-grid button:active {transform:scale(.985)}
+.reminder-open .home-icon {width:32px;height:32px;margin-right:8px}
+.reminder-open .between :is(strong,s) {flex:1}
+.look-card {grid-column:1/-1;width:100%;max-width:540px;justify-self:center}
+.look-grid {display:grid;gap:14px;padding:4px}
+.look-grid button {border:1px solid #d6e0ec;background:white;color:#09233b;display:grid;grid-template-columns:1fr 26px;align-items:center;text-align:center;gap:6px 12px;position:relative;border-radius:18px;padding:10px 14px;box-shadow:0 3px 8px #0b355212;font-size:1.08rem;font-weight:750}
+.look-grid button .scene {grid-column:1;grid-row:1;border-radius:12px}
+.look-grid button span {grid-column:1;grid-row:2}
+.look-grid button::after,.look-grid button b{content:'';grid-column:2;grid-row:1/3;display:grid;place-items:center;border:2px solid #abbacc;width:25px;height:25px;border-radius:50%;line-height:1}
+.look-grid button[aria-pressed=true]{outline:3px solid #137cd5}
+.look-grid button[aria-pressed=true]::after{display:none}
+.look-grid button b{border-color:#137cd5;background:#137cd5;color:white}
+.look-card small {text-align:center}
+[data-look=minimal]:is(.section-menu,.dashboard-page){background:white}
+[data-look=minimal] .tile {background:white!important;border:1px solid #c9d5df;color:#082640!important;box-shadow:none}
+.section-menu[data-look=minimal] nav {gap:0;border:1px solid #d7e2ee;border-radius:16px;overflow:hidden}
+.section-menu[data-look=minimal] nav a {border:0;border-radius:0;box-shadow:none;border-bottom:1px solid #d7e2ee}
+.section-menu[data-look=minimal] nav a:last-child{border-bottom:0}
+main[data-look=minimal] .card {box-shadow:none;border-color:#cfdae5}
+.section-menu[data-look=classic] nav a {border:none;box-shadow:none}
+.section-menu[data-look=classic] nav a:nth-child(6n+1){background:#fff0b7}
+.section-menu[data-look=classic] nav a:nth-child(6n+2){background:#cff5df}
+.section-menu[data-look=classic] nav a:nth-child(6n+3){background:#ffdcdf}
+.section-menu[data-look=classic] nav a:nth-child(6n+4){background:#cfeaff}
+.section-menu[data-look=classic] nav a:nth-child(6n+5){background:#e9dffe}
+.section-menu[data-look=classic] nav a:nth-child(6n){background:#ffe5c7}
+@media(min-width:768px){
+ #root:has(.section-menu,.dashboard-page,.look-card) {max-width:960px}
+ .dashboard-page .next-home-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .dashboard-page .next-home-grid .tile {min-height:188px}
+ .section-menu {grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:20px;padding:24px}
+ .section-menu>.scene {grid-column:1;width:100%;border-radius:18px;position:sticky;top:24px}
+ .section-menu nav {grid-column:2}
+ .look-card {max-width:unset}
+ .look-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .look-grid button {padding:12px;gap:12px;grid-template-columns:1fr 26px}
+ .look-grid button .scene {grid-column:1/-1}
+ .look-grid button::after,.look-grid button b {grid-row:2}
+}
+header:has(+ .dashboard-page){text-align:center;position:relative;padding:18px 12px}
+header:has(+ .dashboard-page) .top {position:absolute;inset:10px 12px auto;pointer-events:none}
+header:has(+ .dashboard-page) .top a {pointer-events:auto;font-size:.9rem;color:white}
+header:has(+ .dashboard-page) h1 {margin:0 84px;font-size:clamp(1.18rem,6vw,1.7rem)}
+header:has(+ .dashboard-page) p {margin-top:16px}
+@media(max-width:370px){header:has(+ .dashboard-page) .top a{font-size:.8rem;padding-inline:4px}}
+
+/* Classic uses text and preset backgrounds only. */
+[data-look=classic] :is(.icon,.home-icon,.scene,.cost-ring,.cost-meter,.summary-sheet td i){display:none}
+.dashboard-page[data-look=classic] .tile {box-shadow:none;color:#10263e!important;min-height:124px}
+.dashboard-page[data-look=classic] .tile:nth-child(1){background:#fff0b7!important}
+.dashboard-page[data-look=classic] .tile:nth-child(2){background:#cff5df!important}
+.dashboard-page[data-look=classic] .tile:nth-child(3){background:#e9dffe!important}
+.dashboard-page[data-look=classic] .tile:nth-child(4){background:#cfeaff!important}
+.dashboard-page[data-look=classic] .tile:nth-child(5){background:#ffe5c7!important}
+.dashboard-page[data-look=classic] .tile:nth-child(6){background:#ffdcdf!important}
+.dashboard-page[data-look=classic] .next-service {background:#cff5df}
+.section-menu[data-look=classic]{padding-top:16px;grid-template-columns:1fr}
+.section-menu[data-look=classic] nav {grid-column:1/-1}
+.section-menu[data-look=classic] nav a span:last-child,.dashboard-page[data-look=classic] .next-service span:last-child{display:none}
+.look-grid button[data-look=classic]{background:#d6ebff;min-height:78px}
+.look-grid button[data-look=classic] span{grid-row:1/3;align-self:center}
+.look-grid button[data-look=classic]::after,.look-grid button[data-look=classic] b {grid-row:1/3}
+.section-menu nav a span,.toggle,.segments button,header h1,.button,.field,.tile strong {overflow-wrap:anywhere;min-width:0}
+header:has(+ .dashboard-page) .top a {max-width:25%;line-height:1.17;overflow-wrap:anywhere;text-align:center}
+header:has(+ .dashboard-page) .top a.settings-link {max-width:30%}
+header:has(+ .dashboard-page) h1 {overflow-wrap:normal}
+html:not([lang="zh-Hant"]) .next-home-grid h2 {font-size:1rem}
+html:not([lang="zh-Hant"]) .next-home-grid .tile {padding:11px}
+html:not([lang="zh-Hant"]) .next-home-grid .tile>div{min-width:0}

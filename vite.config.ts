@@ -11,5 +11,5 @@ export default defineConfig({
   base: '/',
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(version) },
-  build: { rollupOptions: { input: { home: resolve(__dirname, 'index.html'), app: resolve(__dirname, 'app/index.html') } } },
+  build: { rollupOptions: { input: { app: resolve(__dirname, 'app/index.html') } } },
 });

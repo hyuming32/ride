@@ -1,3 +1,7 @@
+import { MeasureInput } from './measureInput';
+import { useDisplayUnits } from './displayUnits';
+import { useLocale as useUILanguage } from './locale';
+import { SectionMenu } from './sectionMenu';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { fuelDiscount } from '../core/discount';
@@ -11,7 +15,7 @@ import { newRow, repo, touch } from '../data/repo';
 import { ocr, type OcrResult } from '../ocr/engine';
 import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
-import { Card, Field, Form, Icon, money, num, number, Page, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
+import { Card, Field, Form, Icon, Toggle, num, number, Page, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
 import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
 import { ChargeImport } from './chargeImport';
 import { FuelImport } from './fuelImport';
@@ -42,17 +46,29 @@ function storedCaptures(row: EnergyLog | undefined, photos: ReturnType<typeof us
 }
 
 export function EnergyRoutes() {
+  const { t: trUI } = useUILanguage();
   const { vehicle, root, data } = useRide();
   const [search] = useSearchParams();
   const editId = search.get('edit');
   const record = data.energy_logs.find(row => row.id === editId);
+  const entry = editId && !record ? <Navigate replace to={root + '/energy/history'} /> :
+    <EnergyEntry key={JSON.stringify([vehicle.id, editId, search.get('mode'), search.get('kind')])} record={record} />;
+  const menu = <SectionMenu title={trUI("加油／充電")} icon={vehicle.powertrain === 'ev' ? 'charge' : 'energy'} items={[
+    ...(vehicle.powertrain !== 'ev' ? [{ label: '新增加油紀錄', path: 'energy/new?kind=fuel' }] : []),
+    ...(vehicle.powertrain !== 'gas' ? [{ label: '新增充電紀錄', path: 'energy/new?kind=charge' }] : []),
+    { label: '加油／充電紀錄', path: 'energy/history' },
+    { label: '油耗／電耗分析', path: 'energy/efficiency' },
+    { label: '費用統計', path: 'energy/cost' },
+  ]} />;
   return <Routes>
-    <Route index element={editId && !record ? <Navigate replace to={root + '/energy/history'} /> :
-      <EnergyEntry key={JSON.stringify([vehicle.id, editId, search.get('mode')])} record={record} />} />
-    <Route path="confirm" element={<Navigate replace to={root + '/energy' + (search.toString() ? '?' + search.toString() : '')} />} />
+    <Route index element={editId || search.has('mode') || search.has('manual') ? entry : menu} />
+    <Route path="new" element={entry} />
+    <Route path="confirm" element={<Navigate replace to={root + '/energy/new' + (search.toString() ? '?' + search.toString() : '')} />} />
     <Route path="import" element={<FuelImport />} />
     <Route path="import-charge" element={<ChargeImport />} />
-    <Route path="history" element={<History />} />
+    <Route path="history" element={<History key="records" view="records" />} />
+    <Route path="efficiency" element={<History key="efficiency" view="efficiency" />} />
+    <Route path="cost" element={<History key="cost" view="cost" />} />
   </Routes>;
 }
 
@@ -61,23 +77,25 @@ const shortAt = (at: string) => showAt(at).slice(5).replace('-', '/');
 function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile, dateMismatch }: {
   source: PhotoSlot; capture?: Capture; expanded: boolean; fuelTile: boolean; disabled: boolean; open: () => void; remove: () => void; dateMismatch: boolean;
 }) {
+  const { t: trUI } = useUILanguage();
   const url = useObjectUrl(capture?.image?.blob);
-  const label = photoLabel(source);
+  const label = trUI(photoLabel(source));
   return <div className="energy-photo-tile" data-stored={source.startsWith('stored:') || undefined}>
     <button type="button" className="energy-thumb" onClick={open} disabled={!capture && disabled}
-      aria-label={capture ? label + '照片' : '加入' + label + '照片'} aria-pressed={capture ? expanded : undefined}>
+      aria-label={capture ? label + trUI("照片") : trUI("加入") + label + trUI("照片")} aria-pressed={capture ? expanded : undefined}>
       {url ? <img src={url} alt="" /> : <Icon name="camera" />}
-      <span>{fuelTile && !capture ? '拍' + label : label}</span>
+      <span>{fuelTile && !capture ? trUI("拍") + label : label}</span>
     </button>
     {fuelTile && capture?.image?.takenAt && <small className={dateMismatch ? 'photo-date warning' : 'photo-date'}>
       📅 {shortAt(capture.image.takenAt)}
     </small>}
-    {capture && <button type="button" className="energy-photo-remove" aria-label={'移除' + label + '照片'}
+    {capture && <button type="button" className="energy-photo-remove" aria-label={trUI("移除") + label + trUI("照片")}
       disabled={disabled} onClick={remove}><span aria-hidden="true">×</span></button>}
   </div>;
 }
 
 function PhotoViewer({ source, blob, close }: { source: PhotoSlot; blob: Blob; close: () => void }) {
+  const { t: trUI } = useUILanguage();
   const url = useObjectUrl(blob);
   const [zoom, setZoom] = useState(false);
   const drag = useRef<{ x: number; y: number; left: number; top: number }>();
@@ -92,14 +110,14 @@ function PhotoViewer({ source, blob, close }: { source: PhotoSlot; blob: Blob; c
     event.currentTarget.scrollLeft = drag.current.left + drag.current.x - event.clientX;
     event.currentTarget.scrollTop = drag.current.top + drag.current.y - event.clientY;
   }
-  return <section className="energy-viewer" aria-label={photoLabel(source) + '照片預覽'}>
+  return <section className="energy-viewer" aria-label={photoLabel(source) + trUI("照片預覽")}>
     <div className={'energy-viewer-image' + (zoom ? ' zoomed' : '')}
       onPointerDown={startDrag} onPointerMove={moveDrag} onLostPointerCapture={() => { drag.current = undefined; }}>
       {url && <img src={url} alt={photoLabel(source)} draggable={false} />}
     </div>
     <div className="energy-viewer-actions">
-      <button type="button" onClick={() => setZoom(!zoom)}>{zoom ? '原始大小' : '放大 2 倍'}</button>
-      <button type="button" onClick={close}>收起</button>
+      <button type="button" onClick={() => setZoom(!zoom)}>{zoom ? trUI("原始大小") : trUI("放大 2 倍")}</button>
+      <button type="button" onClick={close}>{trUI("收起")}</button>
     </div>
   </section>;
 }
@@ -118,12 +136,14 @@ function photoReadings(captures: Captures, kind: EnergyLog['kind']) {
 }
 
 function EnergyEntry({ record }: { record?: EnergyLog }) {
+  const { road, units, money, fuelVolume, perFuelVolume } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
   const { vehicle, root, odometer, settings, data } = useRide();
   const [search] = useSearchParams();
   const mode = search.get('mode');
   const quick = !record && (mode === 'home' || mode === 'swap') ? mode : undefined;
   const [chargeMode, setChargeMode] = useState<keyof typeof chargeModes>(record ? record.chargeMode ?? 'ac' : quick ?? 'dc');
-  const [kind, setKind] = useState<EnergyLog['kind']>(record?.kind ?? (quick || vehicle.powertrain === 'ev' ? 'charge' : 'fuel'));
+  const [kind, setKind] = useState<EnergyLog['kind']>(record?.kind ?? (quick || vehicle.powertrain === 'ev' || (vehicle.powertrain === 'phev' && search.get('kind') === 'charge') ? 'charge' : 'fuel'));
   const showPhotos = kind === 'fuel' || Boolean(record) || !quick && !search.has('manual') && chargeMode !== 'home' && chargeMode !== 'swap';
   const [place, setPlace] = useState(record?.place ?? '');
   const [note, setNote] = useState(record?.note ?? '');
@@ -231,8 +251,9 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const at = record && atValue === originalAt ? record.at : atValue ? atValue + '+08:00' : '';
   const previous = at ? priorMileage(at) : undefined;
   const kmWarning = at && kmValue !== '' ? mileageWarning({ at, odometer: Number(kmValue) }, previous, vehicle.type) : undefined;
-  const litersValue = Math.round(Number(inputs.values.liters ?? 0) * 100) / 100;
-  const priceValue = Math.round(Number(inputs.values.unitPrice ?? lastUnitPrice(data.energy_logs, fuel)) * 10) / 10;
+  const convertedEntry = units.distance !== 'km' || units.volume !== 'L' || units.currency !== 'TWD';
+  const litersValue = Number(inputs.values.liters ?? 0);
+  const priceValue = Number(inputs.values.unitPrice ?? lastUnitPrice(data.energy_logs, fuel));
   const previousPrice = chronological(data.energy_logs.filter(row =>
     !row.deletedAt && row.id !== record?.id && row.kind === 'fuel' && row.fuel === fuel &&
     row.unitPrice !== undefined && row.unitPrice > 0 && (!at || recordTime(row.at) <= recordTime(at)))).at(-1)?.unitPrice;
@@ -272,6 +293,9 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     setFuel(next);
     setInputs(current => current.edited.unitPrice ? current : mergeOcr(current, {}, ['unitPrice']));
   }
+  const measureEdit = (name: 'odometer' | 'amount' | 'unitPrice' | 'liters' | 'listPrice' | 'dashEfficiency', measure: Parameters<typeof MeasureInput>[0]['measure'], label: string, current: string | number, required = false) =>
+    <MeasureInput name={name} measure={measure} label={label} value={current} required={required}
+      onChange={next => setInputs(state => editOcrField(state, name, next))} />;
   const edit = (name: keyof OcrForm['values'], fieldValue: string, type = 'number', required = false, placeholder?: string) =>
     <>
       <input name={name} type={type} required={required} placeholder={placeholder} min={type === 'number' ? 0 : undefined}
@@ -282,7 +306,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
           const next = event.target.value;
           setInputs(current => editOcrField(current, name, next));
         }} />
-      {inputs.filled[name] && <small id={'energy-ocr-' + name}>辨識，請確認</small>}
+      {inputs.filled[name] && <small id={'energy-ocr-' + name}>{trUI("辨識，請確認")}</small>}
     </>;
 
   async function save(form: FormData) {
@@ -315,7 +339,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     if (kind === 'charge' && paid === undefined) throw new Error('請填寫實付金額');
     const amountMissing = kind === 'fuel' && paid === undefined;
     const messages = [warning, kind === 'fuel' && receiptWarning].filter(Boolean);
-    if (messages.length && !window.confirm(messages.join('\n') + '\n仍要儲存這筆紀錄？')) return;
+    if (messages.length && !window.confirm(messages.join('\n') + "\n"+trUI("仍要儲存這筆紀錄？"))) return;
 
     const attached = Object.entries(showPhotos ? captures : {}) as [PhotoSlot, Capture][];
     const photos: NonNullable<Bundle['photos']> = [];
@@ -367,14 +391,14 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   async function removeRecord() {
-    if (!record || saving || deleting || !window.confirm(kind === 'fuel' ? '刪除這筆加油紀錄？' : '刪除這筆充電紀錄？')) return;
+    if (!record || saving || deleting || !window.confirm(kind === 'fuel' ? trUI("刪除這筆加油紀錄？") : trUI("刪除這筆充電紀錄？"))) return;
     setDeleting(true);
     try {
       await repo.remove('energy_logs', record.id);
       navigate(entry + '/history');
     } catch {
       setDeleting(false);
-      window.alert('刪除失敗，請重試');
+      window.alert(trUI("刪除失敗，請重試"));
     }
   }
   const photoTime = (takenAt: string) => recordTime(fromInput(takenAt));
@@ -391,59 +415,59 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
         open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source)}
         remove={() => removePhoto(source)} />)}
       <button type="button" className="energy-recognize" onClick={() => void recognize()}
-        disabled={Boolean(progress || picking) || !Object.values(captures).some(capture => capture?.image)}>辨識</button>
+        disabled={Boolean(progress || picking) || !Object.values(captures).some(capture => capture?.image)}>{trUI("辨識")}</button>
     </div>
     {expanded && displayedPhoto?.image && <>
       <PhotoViewer key={expanded} source={expanded} blob={displayedPhoto.image.blob} close={() => setExpanded(undefined)} />
-      <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(expanded)}>替換照片</button>
+      <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(expanded)}>{trUI("替換照片")}</button>
     </>}
     {picking && <Card>
-      <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>取消</button></div>
+      <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>{trUI("取消")}</button></div>
       <PhotoPick key={picking.source} compact onPick={image => pick(picking, image)} />
     </Card>}
     {kind === 'fuel' && visibleSources.map(source => {
       const image = captures[source]?.image;
       if (!image?.takenAt || !dateMismatch(image) || keptPhotos[source] === image) return null;
       return <div key={source} className="photo-advice warning">
-        <p>「{photoLabel(source)}」照片是 {shortAt(image.takenAt).slice(0, 5)} 拍的，和這筆紀錄的日期（{shortAt(atValue).slice(0, 5)}）不一樣，是不是選錯照片了？</p>
-        <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(source)}>換一張</button>
-        <button type="button" onClick={() => setKeptPhotos(current => ({ ...current, [source]: image }))}>沒錯，保留</button>
+        <p>「{photoLabel(source)}{trUI("」照片是")} {shortAt(image.takenAt).slice(0, 5)} {trUI("拍的，和這筆紀錄的日期（")}{shortAt(atValue).slice(0, 5)}{trUI("）不一樣，是不是選錯照片了？")}</p>
+        <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(source)}>{trUI("換一張")}</button>
+        <button type="button" onClick={() => setKeptPhotos(current => ({ ...current, [source]: image }))}>{trUI("沒錯，保留")}</button>
       </div>;
     })}
     {suggestedAt && <div className="photo-advice">
-      <p>照片拍攝時間是 {shortAt(suggestedAt)}，要把這筆紀錄的日期改成這個時間嗎？</p>
+      <p>{trUI("照片拍攝時間是")} {shortAt(suggestedAt)}{trUI("，要把這筆紀錄的日期改成這個時間嗎？")}</p>
       <button type="button" onClick={() => setInputs(current => editOcrField(current, 'at', suggestedAt))}>
-        改成 {shortAt(suggestedAt)}
+        {trUI("改成")} {shortAt(suggestedAt)}
       </button>
-      <button type="button" onClick={() => setDismissedPhotoTime(true)}>不用</button>
+      <button type="button" onClick={() => setDismissedPhotoTime(true)}>{trUI("不用")}</button>
     </div>}
     <div role="status" className="energy-ocr-status">{progress || ocrMessage}</div>
   </>;
 
-  return <Page title={kind === 'fuel' ? record ? '編輯加油' : '加油' :
-    record ? '編輯能源補給' : vehicle.powertrain === 'ev' ? '充電紀錄' : '能源補給'}
-    layout="energy-entry-page" back={record ? entry + '/history' : root}
-    action={<Link to={entry + '/history'}>紀錄與統計 ›</Link>}>
+  return <Page title={kind === 'fuel' ? record ? trUI("編輯加油") : trUI("加油") :
+    record ? trUI("編輯能源補給") : vehicle.powertrain === 'ev' ? trUI("充電紀錄") : trUI("能源補給")}
+    layout="energy-entry-page" back={record ? entry + '/history' : entry}
+    action={<Link to={entry + '/history'}>{trUI("紀錄與統計 ›")}</Link>}>
     {kind === 'charge' && showPhotos && photoPanel}
-    {!record && (kind === 'charge' || vehicle.powertrain !== 'gas') && <nav className="segments" aria-label="補給輸入方式">
-      {kind === 'charge' && <Link className="button" to={showPhotos ? entry + '?manual=1' : entry} onClick={() => {
+    {!record && (kind === 'charge' || vehicle.powertrain !== 'gas') && <nav className="segments" aria-label={trUI("補給輸入方式")}>
+      {kind === 'charge' && <Link className="button" to={showPhotos ? entry + '/new?kind=charge&manual=1' : entry + '/new?kind=charge'} onClick={() => {
         selectPhoto();
         if (!showPhotos && !quick && (chargeMode === 'home' || chargeMode === 'swap')) setChargeMode('dc');
-      }}>{showPhotos ? '手動輸入' : '照片輸入'}</Link>}
+      }}>{showPhotos ? trUI("手動輸入") : trUI("照片輸入")}</Link>}
       {vehicle.powertrain !== 'gas' && <>
-        <Link className="button" to={entry + '?mode=home'} aria-current={quick === 'home' ? 'page' : undefined}>家用充電</Link>
-        <Link className="button" to={entry + '?mode=swap'} aria-current={quick === 'swap' ? 'page' : undefined}>換電月租</Link>
+        <Link className="button" to={entry + '?mode=home'} aria-current={quick === 'home' ? 'page' : undefined}>{trUI("家用充電")}</Link>
+        <Link className="button" to={entry + '?mode=swap'} aria-current={quick === 'swap' ? 'page' : undefined}>{trUI("換電月租")}</Link>
       </>}
     </nav>}
     {vehicle.powertrain === 'phev' && <Segments options={{ fuel: '這次是加油', charge: '這次是充電' }} current={kind} change={changeKind} />}
     <Form save={save} disabled={deleting || (showPhotos && Boolean(progress || picking))}>
       {kind === 'fuel' ? <div className="fuel-entry">
-        <div className="fuel-signs">
+        {!convertedEntry && <div className="fuel-signs">
           <div className="sign price" data-fuel={fuel}
             onBlur={event => {
               if (!event.currentTarget.contains(event.relatedTarget)) setMenu(current => current === 'fuel' ? undefined : current);
             }}>
-            <button type="button" className="sign-grade" aria-label={'換油品，目前 ' + (fuelOptions.find(option => option.value === fuel)?.label ?? fuel)}
+            <button type="button" className="sign-grade" aria-label={trUI("換油品，目前")+" " + (fuelOptions.find(option => option.value === fuel)?.label ?? fuel)}
               aria-expanded={menu === 'fuel'} onClick={() => setMenu(menu === 'fuel' ? undefined : 'fuel')}
               onKeyDown={event => { if (event.key === 'Escape') setMenu(undefined); }}>
               <b className={numericFuel ? 'sign-segments' : undefined}>{fuel === 'diesel' ? fuels.diesel : fuel === 'other' ? fuels.other : fuel}</b>
@@ -452,49 +476,65 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
             <input type="hidden" name="fuel" value={fuel} />
             <SignNumber label="單據單價" name="unitPrice" value={priceValue} min={15} max={45.9} precision={1}
               filled={inputs.filled.unitPrice} onChange={next => editNumber('unitPrice', next)} />
-            <span className="sign-unit">元/公升</span>
+            <span className="sign-unit">{trUI("元/公升")}</span>
             {menu === 'fuel' && <div className="fuel-menu">
               {fuelOptions.map(option => <button key={option.value} type="button" data-fuel={option.value}
-                onClick={() => { changeFuel(option.value); setMenu(undefined); }}>{option.label}</button>)}
+                onClick={() => { changeFuel(option.value); setMenu(undefined); }}>{trUI(option.label)}</button>)}
             </div>}
           </div>
           <div className="fuel-liter-row">
             <button type="button" className="fuel-previous" disabled={!previousFuel} onClick={applyPreviousFuel}
               aria-label={previousFuel
-                ? '帶入上次加油：' + (previousLiters === undefined ? '' : previousLiters.toFixed(2) + ' 公升，') + previousAmount
+                ? trUI("帶入上次加油：") + (previousLiters === undefined ? '' : previousLiters.toFixed(2) + " "+trUI("公升，")) + previousAmount
                 : undefined}>
-              上次加
+              {trUI("上次加")}
               <small>{previousFuel ? <>
                 {previousLiters !== undefined && <>{previousLiters.toFixed(2)} L<br /></>}
                 {previousAmount}
-              </> : '尚無紀錄'}</small>
+              </> : trUI("尚無紀錄")}</small>
             </button>
             <div className="sign liter">
               <span className="sign-stripe" aria-hidden="true" />
               <SignNumber label="公升數" name="liters" value={litersValue} min={0} max={99.99} precision={2}
                 filled={inputs.filled.liters} onChange={next => editNumber('liters', next)} />
               <div className="sign-unit">
-                <button type="button" className="sign-full" aria-label="加滿" aria-pressed={full} onClick={() => setFull(!full)}>
+                <button type="button" className="sign-full" aria-label={trUI("加滿")} aria-pressed={full} onClick={() => setFull(!full)}>
                   <span aria-hidden="true" />
                 </button>
-                公升
+                {trUI("公升")}
               </div>
               {full && <input type="hidden" name="full" value="on" />}
             </div>
           </div>
         </div>
-        <p className="fuel-hint">紅色是單據上的元/公升，預設上次的數字。點數字跳出鍵盤輸入</p>
+        }
+        {!convertedEntry && <p className="fuel-hint">{trUI("紅色是單據上的元/公升，預設上次的數字。點數字跳出鍵盤輸入")}</p>}
+        {convertedEntry && <Card>
+          <Select label="油品" name="fuel" current={fuel} options={fuels} onChange={changeFuel} />
+          <div className="pair">
+            {measureEdit('unitPrice','unitPrice','單據單價',priceValue)}
+            {measureEdit('liters','volume','油量',inputs.values.liters ?? '')}
+          </div>
+          <Toggle name="full" label="加滿" checked={full} onChange={setFull}/>
+          <button type="button" disabled={!previousFuel} onClick={applyPreviousFuel}>{trUI("帶入上次加油：")}</button>
+        </Card>}
+        {convertedEntry ? <Card className="fuel-pair">
+          {measureEdit('odometer','distance','里程',kmValue)}
+          {measureEdit('amount','money','實付金額',amountValue)}
+          {kmWarning && <small className="warning">{kmWarning}</small>}
+        </Card> :
         <div className="fuel-pair">
           <Field label="里程 km">
-            <NumberPadField name="odometer" label="里程（km）" value={kmValue} hint={previousKm ?? '看儀表上的里程'}
-              placeholder={previousKm ?? '點這裡輸入'} filled={inputs.filled.odometer} onChange={next => editNumber('odometer', next)} />
+            <NumberPadField name="odometer" label="里程（km）" value={kmValue} hint={previousKm ?? trUI("看儀表上的里程")}
+              placeholder={previousKm ?? trUI("點這裡輸入")} filled={inputs.filled.odometer} onChange={next => editNumber('odometer', next)} />
             {kmWarning && <small className="warning">{kmWarning}</small>}
           </Field>
           <Field label="實付金額（單據）">
-            <NumberPadField name="amount" label="實付金額（元）" value={amountValue} hint="看單據上的金額"
-              placeholder="點這裡輸入" filled={inputs.filled.amount} onChange={next => editNumber('amount', next)} />
+            <NumberPadField name="amount" label="實付金額（元）" value={amountValue} hint={trUI("看單據上的金額")}
+              placeholder={trUI("點這裡輸入")} filled={inputs.filled.amount} onChange={next => editNumber('amount', next)} />
           </Field>
         </div>
+        }
         <div className="fuel-pair">
           {customPlace ? <Field label="地點（選填）">
             <input name="place" autoFocus value={place} onChange={event => setPlace(event.target.value)} />
@@ -502,69 +542,68 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
             onBlur={event => {
               if (!event.currentTarget.contains(event.relatedTarget)) setMenu(current => current === 'place' ? undefined : current);
             }}>
-            <span>地點（選填）</span>
-            <button type="button" className="fuel-place-toggle" aria-label={'地點（選填） ' + place}
+            <span>{trUI("地點（選填）")}</span>
+            <button type="button" className="fuel-place-toggle" aria-label={trUI("地點（選填）")+" " + place}
               aria-expanded={menu === 'place'} onClick={() => setMenu(menu === 'place' ? undefined : 'place')}
               onKeyDown={event => { if (event.key === 'Escape') setMenu(undefined); }}>
-              <span>{place || '選擇地點'}</span><span aria-hidden="true">▾</span>
+              <span>{place || trUI("選擇地點")}</span><span aria-hidden="true">▾</span>
             </button>
             <input type="hidden" name="place" value={place} />
             {menu === 'place' && <div className="fuel-menu">
-              {place && <button type="button" onClick={() => { setPlace(''); setMenu(undefined); }}>清除地點</button>}
+              {place && <button type="button" onClick={() => { setPlace(''); setMenu(undefined); }}>{trUI("清除地點")}</button>}
               {places.map(name => <button key={name} type="button"
                 onClick={() => { setPlace(name); setMenu(undefined); }}>{name}</button>)}
-              <button type="button" onClick={() => { setCustomPlace(true); setMenu(undefined); }}>＋ 輸入新地點</button>
+              <button type="button" onClick={() => { setCustomPlace(true); setMenu(undefined); }}>{trUI("＋ 輸入新地點")}</button>
             </div>}
           </div>}
           <Field label="日期時間（自動）">{edit('at', atValue, 'datetime-local', true)}</Field>
         </div>
         <div className="fuel-result">
           {receiptTotal !== undefined && <strong>
-            單據 {priceValue.toFixed(1)} 元/L × {litersValue.toFixed(2)} L = {num(receiptTotal, 0)} 元
-            {paidAmount !== undefined && !mismatch && ' ✓ 和實付相符'}
+            {trUI("單據")} {perFuelVolume(priceValue)} × {fuelVolume(litersValue)} = {money(receiptTotal)}
+            {paidAmount !== undefined && !mismatch && " "+trUI("✓ 和實付相符")}
           </strong>}
           {receiptWarning && <small className="fuel-receipt-warning">{receiptWarning}</small>}
-          {listPrice === undefined ? <small>在「更多」填中油牌價，才會算折扣</small> :
+          {listPrice === undefined ? <small>{trUI("在「更多」填中油牌價，才會算折扣")}</small> :
             discount !== undefined && perLiter !== undefined && <div className="between fuel-discount">
               {perLiter > 0.05 + 1e-10 ? <>
-                <span>比中油牌價 {listPrice.toFixed(1)} 每公升便宜 {perLiter.toFixed(1)} 元</span>
-                <strong>省 {num(discount, 0)} 元</strong>
+                <span>{trUI("比中油牌價")} {listPrice.toFixed(1)} {trUI("每公升便宜")} {perLiter.toFixed(1)} {trUI("元")}</span>
+                <strong>{trUI("省")} {num(discount, 0)} {trUI("元")}</strong>
               </> : <>
-                <span>和中油牌價 {listPrice.toFixed(1)} 相比</span><strong>沒有折扣</strong>
+                <span>{trUI("和中油牌價")} {listPrice.toFixed(1)} {trUI("相比")}</span><strong>{trUI("沒有折扣")}</strong>
               </>}
             </div>}
-          {priceWarning && <small className="warning">單價與上次同油品的紀錄相差超過 20%，請確認單價。</small>}
+          {priceWarning && <small className="warning">{trUI("單價與上次同油品的紀錄相差超過 20%，請確認單價。")}</small>}
         </div>
         <button className="fuel-more" type="button" aria-expanded={more} onClick={() => setMore(!more)}>
-          更多（中油牌價、車上油耗、備註）{more ? '▲' : '▼'}
+          {trUI("更多（中油牌價、車上油耗、備註）")}{more ? '▲' : '▼'}
         </button>
         <div className="fuel-pair fuel-extra" hidden={!more}>
-          <Field label="中油牌價（選填）">
+          {convertedEntry ? measureEdit('listPrice','unitPrice','中油牌價（選填）',listPriceValue) : <Field label="中油牌價（選填）">
             <NumberPadField name="listPrice" label="中油牌價（元/公升）" value={listPriceValue}
-              hint="看中油公告或站外看板" placeholder="選填" precision={1} maxDigits={3}
+              hint={trUI("看中油公告或站外看板")} placeholder={trUI("選填")} precision={1} maxDigits={3}
               onChange={next => editNumber('listPrice', next)} />
-          </Field>
-          <Field label="車上顯示油耗 km/L">{edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}</Field>
+          </Field>}
+          {measureEdit('dashEfficiency','economy','車上顯示油耗',inputs.values.dashEfficiency ?? '')}
           <Field label="備註"><textarea name="note" value={note} onChange={event => setNote(event.target.value)} /></Field>
         </div>
         <section className="fuel-photos">
-          <p>照片（選填，拍了可以按「辨識」自動填數字）</p>
+          <p>{trUI("照片（選填，拍了可以按「辨識」自動填數字）")}</p>
           {photoPanel}
         </section>
       </div> : <>
-        <Card><h2>共用欄位</h2>
+        <Card><h2>{trUI("共用欄位")}</h2>
           <Field label="日期時間">{edit('at', atValue, 'datetime-local', true)}</Field>
-          <Field label="總里程（km）">
-            {edit('odometer', kmValue, 'number', true)}
-            {previous && <small>上次 {num(previous.odometer, 0)} km（{previous.at.slice(0, 10)}）</small>}
+          <div>
+            {measureEdit('odometer','distance','里程',kmValue,true)}
+            {previous && <small>{trUI("上次")} {road(previous.odometer)}（{previous.at.slice(0, 10)}）</small>}
             {kmWarning && <small className="warning">{kmWarning}</small>}
-          </Field>
-          <Field label="實付金額（元）">{edit('amount', amountValue, 'number',
-            !(chargeMode === 'home' && settings.homeRate !== undefined))}</Field>
+          </div>
+          {measureEdit('amount','money','實付金額',amountValue, !(chargeMode === 'home' && settings.homeRate !== undefined))}
           <Field label="地點"><input name="place" value={place} onChange={event => setPlace(event.target.value)} /></Field>
           <Field label="備註"><textarea name="note" value={note} onChange={event => setNote(event.target.value)} /></Field>
         </Card>
-        <Card><h2>充電資料</h2>
+        <Card><h2>{trUI("充電資料")}</h2>
           <Select label="充電方式" name="chargeMode" options={chargeModes} current={chargeMode} onChange={mode => {
             setChargeMode(mode);
             selectPhoto();
@@ -573,28 +612,28 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
             <Text label="度數（kWh）" name="kwh" type="number" initial={record?.kwh} />
             <div className="pair"><Text label="充電前（%）" name="before" type="number" initial={record?.socBefore} max={100} /><Text label="充電後（%）" name="after" type="number" initial={record?.socAfter} max={100} /></div>
           </>}
-          {chargeMode === 'home' && settings.homeRate !== undefined && <small>金額留空時依 {settings.homeRate} 元／度計算；有電池容量時，也可用電量差估算度數。</small>}
+          {chargeMode === 'home' && settings.homeRate !== undefined && <small>{trUI("金額留空時依")} {settings.homeRate} {trUI("元／度計算；有電池容量時，也可用電量差估算度數。")}</small>}
         </Card>
-        <Card><Field label="車上顯示電耗（km/kWh）">
-          {edit('dashEfficiency', inputs.values.dashEfficiency ?? '')}
-        </Field></Card>
+        <Card>{measureEdit('dashEfficiency','electricEconomy','車上顯示電耗',inputs.values.dashEfficiency ?? '')}</Card>
       </>}
     </Form>
     {!record && kind === 'fuel' && vehicle.powertrain !== 'ev' &&
-      <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
+      <Link className="fuel-import-link" to={root + '/energy/import'}>{trUI("📥 批次匯入過去加油紀錄")}</Link>}
     {!record && kind === 'charge' && vehicle.powertrain !== 'gas' &&
-      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>📥 批次匯入過去充電紀錄</Link>}
+      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>{trUI("📥 批次匯入過去充電紀錄")}</Link>}
     {record && <button type="button" disabled={saving || deleting || Boolean(progress || picking)}
-      onClick={() => void removeRecord()}>刪除這筆紀錄</button>}
+      onClick={() => void removeRecord()}>{trUI("刪除這筆紀錄")}</button>}
   </Page>;
 }
 
 function Efficiency({ actual, dash, diff, unit }: { actual?: number; dash?: number; diff?: number; unit: string }) {
+  const { convertEfficiency, efficiencyUnit } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
   const percent = diff === undefined ? undefined : Math.round(Math.abs(diff));
   return <div>
-    <small>實際算出 <strong>{num(actual, 2)} {unit}</strong></small>
-    <small>車上顯示 <strong>{num(dash, 2)} {unit}</strong></small>
-    {percent !== undefined && <small>{percent === 0 ? '車上儀表差異 0%' :
+    <small>{trUI("實際算出")} <strong>{num(actual === undefined ? undefined : convertEfficiency(actual, unit === 'km/kWh'), 2)} {efficiencyUnit(unit === 'km/kWh')}</strong></small>
+    <small>{trUI("車上顯示")} <strong>{num(dash === undefined ? undefined : convertEfficiency(dash, unit === 'km/kWh'), 2)} {efficiencyUnit(unit === 'km/kWh')}</strong></small>
+    {percent !== undefined && <small>{percent === 0 ? trUI("車上儀表差異 0%") :
       '車上儀表' + ((diff ?? 0) < 0 ? '少報 ' : '多報 ') + percent + '%'}</small>}
   </div>;
 }
@@ -620,14 +659,16 @@ const slashDate = (day: string) => day.replaceAll('-', '/');
 function HistoryEnergyRow({ row, editUrl, photos, gap }: {
   row: EnergyLog; editUrl: string; photos: ReturnType<typeof useRide>['data']['photos']; gap?: SinceLastFill;
 }) {
+  const { money, road, fuelVolume, perFuelVolume } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
   const [expanded, setExpanded] = useState(false);
   const paths = row.photoPaths ?? (row.photoPath ? [row.photoPath] : []);
   const fuel = row.kind === 'fuel';
   const details = [
-    !row.odometerMissing && num(row.odometer, 0) + ' km',
-    gap && '距上次 +' + num(gap.km, 0) + ' km',
-    fuel && row.liters && num(row.liters, 2) + ' L',
-    fuel && row.unitPrice !== undefined && num(row.unitPrice, 1) + ' 元/L',
+    !row.odometerMissing && road(row.odometer),
+    gap && trUI("距上次 +") + road(gap.km),
+    fuel && row.liters && fuelVolume(row.liters),
+    fuel && row.unitPrice !== undefined && perFuelVolume(row.unitPrice),
     fuel && row.listPrice !== undefined && '牌價 ' + num(row.listPrice, 1),
     !fuel && row.kwh && num(row.kwh, 2) + ' kWh',
   ].filter(Boolean);
@@ -640,17 +681,17 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
         : [row.place, chargeModes[row.chargeMode ?? 'ac']].filter(Boolean).join('・')}</span>
       <small className="history-details">
         {details.join('・')}
-        {row.odometerMissing && <span className="history-missing">缺里程</span>}
-        {row.amountMissing && <span className="history-missing">缺金額</span>}
-        {fuel && !row.liters && <span className="history-missing">缺公升</span>}
-        {gap?.missed && <span className="history-missing">{fuel ? '可能漏記加油，這段不算油耗' : '可能漏記充電，這段不算電耗'}</span>}
+        {row.odometerMissing && <span className="history-missing">{trUI("缺里程")}</span>}
+        {row.amountMissing && <span className="history-missing">{trUI("缺金額")}</span>}
+        {fuel && !row.liters && <span className="history-missing">{trUI("缺公升")}</span>}
+        {gap?.missed && <span className="history-missing">{fuel ? trUI("可能漏記加油，這段不算油耗") : trUI("可能漏記充電，這段不算電耗")}</span>}
       </small>
       {!fuel && row.note && <p>{row.note}</p>}
     </Link>
     {paths.length > 0 && <button className="history-photos-button" type="button" aria-expanded={expanded}
-      onClick={() => setExpanded(!expanded)}>📷 {paths.length} 張</button>}
+      onClick={() => setExpanded(!expanded)}>📷 {paths.length} {trUI("張")}</button>}
     {expanded && <div className="history-photos">
-      {paths.map(path => <StoredImage key={path} blob={photos.find(photo => photo.path === path)?.blob} alt="補給照片" />)}
+      {paths.map(path => <StoredImage key={path} blob={photos.find(photo => photo.path === path)?.blob} alt={trUI("補給照片")} />)}
     </div>}
   </Card>;
 }
@@ -735,6 +776,8 @@ function ComparisonChart({ title, unit, labels, series }: {
 function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
   logs: readonly EnergyLog[]; statsLogs: readonly EnergyLog[]; currentDay: string; availableYears: number[];
 }) {
+  const { money, units, convertDistance, convertVolume, convertMoney, convertEfficiency, efficiencyUnit } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
   const { vehicle } = useRide();
   const [mode, setMode] = useState<CompareMode>(() => {
     try {
@@ -785,61 +828,64 @@ function HistoryComparison({ logs, statsLogs, currentDay, availableYears }: {
     ? Array.from({ length: 12 }, (_, index) => String(index + 1))
     : [...availableYears].reverse().map(String);
   const metrics = [
-    { field: 'km', title: '行駛里程', unit: 'km' },
-    { field: 'quantity', title: electric ? '充電度數' : '加油公升數', unit },
-    { field: 'amount', title: electric ? '電費' : '油錢', unit: '元' },
+    { field: 'km', title: '行駛里程', unit: units.distance, transform: convertDistance },
+    { field: 'quantity', title: electric ? '充電度數' : '油量', unit: electric ? 'kWh' : units.volume, transform: electric ? (value: number) => value : convertVolume },
+    { field: 'amount', title: electric ? '電費' : '油錢', unit: units.currency, transform: convertMoney },
   ] as const;
   const shown = mode === 'months' ? [0, 1] as const : [0] as const;
 
   return <Card className="history-comparison">
-    <h2>歷年比較</h2>
-    <div className="history-periods" role="group" aria-label="比較方式">
-      <button type="button" aria-pressed={mode === 'months'} onClick={() => selectMode('months')}>兩年逐月比較</button>
-      <button type="button" aria-pressed={mode === 'years'} onClick={() => selectMode('years')}>歷年</button>
+    <h2>{trUI("歷年比較")}</h2>
+    <div className="history-periods" role="group" aria-label={trUI("比較方式")}>
+      <button type="button" aria-pressed={mode === 'months'} onClick={() => selectMode('months')}>{trUI("兩年逐月比較")}</button>
+      <button type="button" aria-pressed={mode === 'years'} onClick={() => selectMode('years')}>{trUI("歷年")}</button>
     </div>
     <div className="comparison-pickers">
       {shown.map(index => <div key={index} className="comparison-picker">
-        <input type="color" value={colors[index]} aria-label={(index ? '第二個' : '第一個') + '顏色'}
+        <input type="color" value={colors[index]} aria-label={(index ? '第二個' : '第一個') + trUI("顏色")}
           onChange={event => pickColor(index, event.target.value)} />
         {mode === 'months'
-          ? <select value={pair[index]} aria-label={index ? '比較年份' : '年份'}
+          ? <select value={pair[index]} aria-label={index ? trUI("比較年份") : trUI("年份")}
             onChange={event => pickYear(index, Number(event.target.value))}>
-            {dataYears.length ? dataYears.map(y => <option key={y} value={y}>{y} 年</option>)
-              : <option value={pair[index]}>{pair[index]} 年</option>}
+            {dataYears.length ? dataYears.map(y => <option key={y} value={y}>{y} {trUI("年")}</option>)
+              : <option value={pair[index]}>{pair[index]} {trUI("年")}</option>}
           </select>
-          : <span>每年合計</span>}
+          : <span>{trUI("每年合計")}</span>}
         {mode === 'months' && index === 0 && <span className="comparison-vs">vs</span>}
       </div>)}
       {(colors[0] !== defaultCompareColors[0] || colors[1] !== defaultCompareColors[1]) &&
-        <button type="button" className="comparison-reset" onClick={resetColors}>恢復預設顏色</button>}
+        <button type="button" className="comparison-reset" onClick={resetColors}>{trUI("恢復預設顏色")}</button>}
     </div>
     <div className="comparison-charts">
-      {metrics.map(metric => <ComparisonChart key={metric.field} title={metric.title} unit={metric.unit} labels={labels}
+      {metrics.map(metric => <ComparisonChart key={metric.field} title={trUI(metric.title)} unit={trUI(metric.unit)} labels={labels}
         series={mode === 'months' ? pair.map((y, index) => ({
           label: String(y), color: colors[index],
-          values: labels.map(month => totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0),
-        })) : [{ label: '歷年', color: colors[0], values: labels.map(label => totals.years.get(Number(label))?.[metric.field] ?? 0) }]} />)}
+          values: labels.map(month => metric.transform(totals.months.get(y + '-' + month.padStart(2, '0'))?.[metric.field] ?? 0)),
+        })) : [{ label: trUI('歷年'), color: colors[0], values: labels.map(label => metric.transform(totals.years.get(Number(label))?.[metric.field] ?? 0)) }]} />)}
     </div>
     <table className="comparison-table">
-      <caption>年度合計</caption>
+      <caption>{trUI("年度合計")}</caption>
       <thead><tr>
-        <th scope="col">年份</th><th scope="col">里程<br />km</th>
-        <th scope="col">{electric ? '度數' : '公升'}<br />{unit}</th><th scope="col">金額</th>
-        <th scope="col">{electric ? '平均電耗' : '平均油耗'}<br />km/{unit}</th>
+        <th scope="col">{trUI("年份")}</th><th scope="col">{trUI("里程")}<br />{units.distance}</th>
+        <th scope="col">{electric ? trUI("度數") : trUI("油量")}<br />{electric ? unit : units.volume}</th><th scope="col">{trUI("金額")}</th>
+        <th scope="col">{electric ? trUI("平均電耗") : trUI("平均油耗")}<br />{efficiencyUnit(electric)}</th>
       </tr></thead>
       <tbody>{dataYears.map(y => {
         const total = totals.years.get(y);
         const stats = energyStatsInRange(statsLogs, periodRange('years', currentDay, [y]));
+        const meanEfficiency = electric ? stats.kmPerKwh : stats.kmPerLiter;
         return <tr key={y}>
-          <th scope="row">{y}</th><td>{num(total?.km ?? 0)}</td><td>{num(total?.quantity ?? 0, 2)}</td>
-          <td>{money(total?.amount ?? 0)}</td><td>{num(electric ? stats.kmPerKwh : stats.kmPerLiter, 2)}</td>
+          <th scope="row">{y}</th><td>{num(convertDistance(total?.km ?? 0))}</td><td>{num(electric ? total?.quantity ?? 0 : convertVolume(total?.quantity ?? 0), 2)}</td>
+          <td>{money(total?.amount ?? 0)}</td><td>{num(meanEfficiency === undefined ? undefined : convertEfficiency(meanEfficiency, electric), 2)}</td>
         </tr>;
       })}</tbody>
     </table>
   </Card>;
 }
 
-function History() {
+function History({ view }: { view: 'records' | 'efficiency' | 'cost' }) {
+  const { money, road, fuelVolume, perDistance, perFuelVolume } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
   const { vehicle, root, data } = useRide();
   const location = useLocation();
   const [filter, setFilter] = useState<'energy' | 'service' | 'all'>('energy');
@@ -892,54 +938,55 @@ function History() {
     ? slashDate(range.start) + ' – ' + slashDate(range.end.slice(range.start.slice(0, 4) === range.end.slice(0, 4) ? 5 : 0))
     : firstLog ? slashDate(taipeiAt(firstLog.at).slice(0, 10)) + ' 起' : '—';
 
-  return <Page title="紀錄與統計" back={root + '/energy'}>
+  return <Page title={{ records: '加油／充電紀錄', efficiency: '油耗／電耗分析', cost: '費用統計' }[view]} back={root + '/energy'}>
     <SaveNotice />
     {vehicle.powertrain !== 'ev' &&
-      <Link className="fuel-import-link" to={root + '/energy/import'}>📥 批次匯入過去加油紀錄</Link>}
+      <Link className="fuel-import-link" to={root + '/energy/import'}>{trUI("📥 批次匯入過去加油紀錄")}</Link>}
     {vehicle.powertrain !== 'gas' &&
-      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>📥 批次匯入過去充電紀錄</Link>}
-    <div className="history-periods" role="group" aria-label="統計期間">
+      <Link className="fuel-import-link" to={root + '/energy/import-charge'}>{trUI("📥 批次匯入過去充電紀錄")}</Link>}
+    <div className="history-periods" role="group" aria-label={trUI("統計期間")}>
       {(Object.keys(periods) as PeriodKind[]).map(kind => <button type="button" key={kind}
-        aria-pressed={selection.kind === kind} onClick={() => selectPeriod({ ...selection, kind })}>{periods[kind]}</button>)}
+        aria-pressed={selection.kind === kind} onClick={() => selectPeriod({ ...selection, kind })}>{trUI(periods[kind])}</button>)}
     </div>
-    {selection.kind === 'years' && <div className="history-periods" role="group" aria-label="選擇年份">
+    {selection.kind === 'years' && <div className="history-periods" role="group" aria-label={trUI("選擇年份")}>
       {availableYears.map(year => <button type="button" key={year} aria-pressed={years.includes(year)}
         onClick={() => selectPeriod({ kind: 'years', years: years.includes(year)
           ? years.filter(selected => selected !== year) : [...years, year] })}>{year}</button>)}
     </div>}
-    <Card className="energy-tone">
-      <small>{range.label}{selection.kind === 'years' && years.length > 1 ? ' ' : ''}{costLabel}花費</small>
+    {view !== 'records' && <><Card className="energy-tone">
+      <small>{trUI(range.label)}{selection.kind === 'years' && years.length > 1 ? ' ' : ''}{trUI(costLabel)} {trUI("花費")}</small>
       <strong className="big">{money(stats.cost)}</strong>
-      <small>{dateRange}・{periodLogs.length} 次{energyLabel}</small>
-      {vehicle.powertrain === 'phev' && <p>每公里綜合能源花費　<strong>{num(stats.perKm, 2)} 元/km</strong></p>}
-      <div className="pair">
+      <small>{dateRange}・{periodLogs.length} {trUI("次")}{trUI(energyLabel)}</small>
+      {vehicle.powertrain === 'phev' && <p>{trUI("每單位距離")}　<strong>{perDistance(stats.perKm)}</strong></p>}
+      {view === 'efficiency' && <div className="pair">
         {vehicle.powertrain !== 'ev' && <Efficiency actual={stats.kmPerLiter} dash={stats.dashKmPerLiter}
           diff={stats.dashFuelDiffPercent} unit="km/L" />}
         {vehicle.powertrain !== 'gas' && <Efficiency actual={stats.kmPerKwh} dash={stats.dashKmPerKwh}
           diff={stats.dashChargeDiffPercent} unit="km/kWh" />}
-        {vehicle.powertrain !== 'phev' && <div><small>每公里花費</small><strong>{num(stats.perKm, 2)} 元</strong></div>}
-      </div>
-      {vehicle.powertrain !== 'ev' && <div className="pair">
-        <div>加了 <strong>{num(liters, 2)} L</strong></div>
-        <div>自助共省 <strong>{money(savings.total)}</strong></div>
-        <div>平均每公升省 <strong>{savings.perLiter?.toFixed(2) ?? '—'} 元</strong></div>
+        {vehicle.powertrain !== 'phev' && <div><small>{trUI("每單位距離")}</small><strong>{perDistance(stats.perKm)}</strong></div>}
+      </div>}
+      {view === 'cost' && vehicle.powertrain !== 'ev' && <div className="pair">
+        <div>{trUI("加了")} <strong>{fuelVolume(liters)}</strong></div>
+        <div>{trUI("自助共省")} <strong>{money(savings.total)}</strong></div>
+        <div>{trUI("平均每單位油量省")} <strong>{savings.perLiter === undefined ? '—' : perFuelVolume(savings.perLiter)}</strong></div>
       </div>}
     </Card>
-    <HistoryComparison logs={data.energy_logs} statsLogs={logs} currentDay={currentDay} availableYears={availableYears} />
+    <HistoryComparison logs={data.energy_logs} statsLogs={logs} currentDay={currentDay} availableYears={availableYears} /></>}
+    {view === 'records' && <>
     <Segments options={{ energy: energyLabel, service: '保養', all: '全部' }} current={filter} change={setFilter} />
-    {!rows.length && <Card>尚無紀錄</Card>}
+    {!rows.length && <Card>{trUI("尚無紀錄")}</Card>}
     {months.size > 0 && <div className="history-months">
       {[...months].map(([month, group]) => <section key={month} className="history-month">
-        <h2>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h2>
+        <h2>{new Intl.DateTimeFormat(document.documentElement.lang||'zh-Hant',{month:'long',year:'numeric'}).format(new Date(month+'-01T12:00:00'))}</h2>
         {group.map(row => 'kind' in row
           ? <HistoryEnergyRow key={row.id} row={row} photos={data.photos} gap={gaps.get(row.id)} editUrl={root + '/energy?edit=' + encodeURIComponent(row.id)} />
           : <Card key={row.id}>
             <div className="between"><strong>{showAt(taipeiAt(row.at))}</strong><strong>{money(row.amount)}</strong></div>
             <span>{row.title}</span>
-            <small>{num(row.odometer, 0)} km</small>
+            <small>{road(row.odometer)}</small>
             {row.note && <p>{row.note}</p>}
           </Card>)}
       </section>)}
-    </div>}
+    </div>}</>}
   </Page>;
 }

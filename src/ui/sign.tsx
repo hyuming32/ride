@@ -1,3 +1,4 @@
+import { useLocale as useUILanguage } from './locale';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 
 export function stepValue(value: number, delta: number, precision: number, min: number, max: number) {
@@ -25,6 +26,7 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
   label: string; name: string; value: number; precision: number; min: number; max: number;
   filled?: boolean; onChange: (value: number) => void;
 }) {
+  const { t: trUI } = useUILanguage();
   const id = useId();
   const [padOpen, setPadOpen] = useState(false);
   const part = useRef<Part>('fraction');
@@ -94,11 +96,11 @@ export function SignNumber({ label, name, value, precision, min, max, filled, on
       onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
       onLostPointerCapture={cancelDrag} onPointerCancel={cancelDrag}>
       <input type="hidden" name={name} value={value} />
-      {filled && <span id={id} className="sign-sr-only">辨識，請確認</span>}
+      {filled && <span id={id} className="sign-sr-only">{trUI("辨識，請確認")}</span>}
       <div className="sign-number">{digit(whole, 'whole')}{digit('.' + fraction, 'fraction')}</div>
       <div className="sign-arrows">
-        <button type="button" aria-label={'增加' + label} onClick={() => onChange(step(value, 1))}>▲</button>
-        <button type="button" aria-label={'減少' + label} onClick={() => onChange(step(value, -1))}>▼</button>
+        <button type="button" aria-label={trUI("增加") + label} onClick={() => onChange(step(value, 1))}>▲</button>
+        <button type="button" aria-label={trUI("減少") + label} onClick={() => onChange(step(value, -1))}>▼</button>
       </div>
     </div>
     {padOpen && <NumberPad label={name === 'unitPrice' ? '單據單價（元/公升）' : label}
@@ -111,6 +113,7 @@ function NumberPad({ label, hint = '直接按數字，小數點自動補', preci
   label: string; hint?: string; precision: number; maxDigits: number; tone: 'red' | 'green' | 'amber';
   onChange: (value: number) => void; onClose: () => void; onClear?: () => void;
 }) {
+  const { t: trUI } = useUILanguage();
   const [draft, setDraft] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -125,23 +128,23 @@ function NumberPad({ label, hint = '直接按數字，小數點自動補', preci
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="sign-keypad-panel">
         <div className="sign-keypad-heading">
-          <strong>{label}</strong><small>{hint}</small>
+          <strong>{trUI(label)}</strong><small>{trUI(hint)}</small>
         </div>
-        <output className="sign-keypad-preview" data-tone={tone} aria-label="輸入預覽">
+        <output className="sign-keypad-preview" data-tone={tone} aria-label={trUI("輸入預覽")}>
           {digitsValue(draft, precision).toFixed(precision)}
         </output>
         <div className="sign-keypad-keys">
-          {keypadKeys.map(key => <button key={key} type="button" aria-label={key === '⌫' ? '刪除最後一位' : undefined}
+          {keypadKeys.map(key => <button key={key} type="button" aria-label={key === '⌫' ? trUI("刪除最後一位") : undefined}
             onClick={() => setDraft(current => pushDigit(current, key, maxDigits))}>{key}</button>)}
           <button type="button" className="sign-keypad-confirm" onClick={() => {
             if (draft) onChange(digitsValue(draft, precision));
             onClose();
-          }}>確定</button>
+          }}>{trUI("確定")}</button>
         </div>
         {onClear && <button className="number-pad-clear" type="button" onClick={() => {
           onClear();
           onClose();
-        }}>清除欄位</button>}
+        }}>{trUI("清除欄位")}</button>}
       </div>
     </dialog>, document.body
   );
@@ -151,6 +154,7 @@ export function NumberPadField({ label, hint, name, value, placeholder, precisio
   label: string; hint: string; name: string; value: string; placeholder: string; precision?: number;
   maxDigits?: number; filled?: boolean; onChange: (value: string) => void;
 }) {
+  const { t: trUI } = useUILanguage();
   const [open, setOpen] = useState(false);
   const id = useId();
   return <>
@@ -160,7 +164,7 @@ export function NumberPadField({ label, hint, name, value, placeholder, precisio
         Number(value).toLocaleString('zh-TW', { minimumFractionDigits: precision, maximumFractionDigits: Math.max(precision, 2) })}
     </button>
     <input type="hidden" name={name} value={value} />
-    {filled && <small id={id}>辨識，請確認</small>}
+    {filled && <small id={id}>{trUI("辨識，請確認")}</small>}
     {open && <NumberPad label={label} hint={hint} precision={precision} maxDigits={maxDigits} tone="amber"
       onClose={() => setOpen(false)} onChange={next => onChange(String(next))}
       onClear={value !== '' ? () => onChange('') : undefined} />}

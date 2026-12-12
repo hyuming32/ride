@@ -208,6 +208,9 @@ describe('4・保養分流', () => {
   it('汽機車機油週期與上次保養加六個月', () => {
     expect(maintenanceRules(vehicle).find(rule => rule.id === 'engine_oil_car')?.intervalKm).toBe(5000);
     expect(maintenanceRules({ ...vehicle, type: 'moto' }).find(rule => rule.id === 'engine_oil_motorcycle')?.intervalKm).toBe(3000);
+    const noPurchaseDate = { ...vehicle, purchasedOn: '' };
+    expect(maintenanceReminders(noPurchaseDate, [], [], '2026-04-01T00:00:00+08:00', 800).reminders.length)
+      .toBeGreaterThan(0);
     const result = maintenanceReminders(vehicle, [service], [], '2026-04-01T00:00:00+08:00', 800);
     expect(result.nextService).toBe('2026-07-31');
     expect(result.reminders.join(' ')).toMatch('5,100 km');

@@ -21,17 +21,57 @@ export function expenseShares(row: Pick<Expense, 'amount' | 'at' | 'months' | 's
   }));
 }
 
-export function costs(data: Bundle, include: Record<Expense['kind'], boolean>, year?: number) {
-  const entries = [
-    ...(data.energy_logs ?? []).filter(row => !row.deletedAt).map(row => ({ at: row.at, value: row.amount, group: 'energy' as const })),
-    ...[...(data.services ?? []), ...(data.adv_checks ?? [])].filter(row => !row.deletedAt).map(row => ({ at: row.at, value: row.amount, group: 'service' as const })),
-    ...(data.dues ?? []).flatMap(row => !row.deletedAt && row.paidOn
-      ? expenseShares({ ...row, amount: row.amount ?? 0, at: row.paidOn, startMonth: spreadMonths(row) > 1 ? row.startMonth : undefined })
-        .map(share => ({ at: share.month, value: share.value, group: 'dues' as const }))
-      : []),
-    ...(data.expenses ?? []).filter(row => !row.deletedAt && include[row.kind]).flatMap(row =>
-      expenseShares(row).map(share => ({ at: share.month, value: share.value, group: 'extra' as const }))),
-  ];
+type Include = Record<Expense['kind'], boolean>;
+type CostGroup = 'energy'|'service'|'dues'|'extra';
+interface CostEntry { at: string; value: number; group: CostGroup; kind: string; spread?: boolean }
+
+function costEntries(data: Bundle, include: Include): CostEntry[] {
+  const result: CostEntry[] = [];
+  function add(group: CostGroup, kind: string, at: string, amount: number, row?: Pick<Expense,'months'|'startMonth'>) {
+    if (!row || spreadMonths(row) === 1) {
+      result.push({group,kind,at:at.slice(0,10),value:amount});
+      return;
+    }
+    for (const part of expenseShares({...row,at,amount})) {
+      result.push({group,kind,at:part.month+'-01',value:part.value,spread:true});
+    }
+  }
+  for (const r of data.energy_logs ?? []) if (!r.deletedAt) add('energy',r.kind,r.at,r.amount);
+  for (const r of data.services ?? []) if (!r.deletedAt) add('service','services',r.at,r.amount);
+  for (const r of data.adv_checks ?? []) if (!r.deletedAt) add('service','advanced',r.at,r.amount);
+  for (const r of data.dues ?? []) if (!r.deletedAt && r.paidOn) add('dues',r.kind,r.paidOn,r.amount ?? 0,r);
+  for (const r of data.expenses ?? []) if (!r.deletedAt && include[r.kind]) add('extra',r.kind,r.at,r.amount,r);
+  return result;
+}
+
+export function costSummary(data: Bundle, include: Include, start='', end='9999-12-31') {
+  const groups = { energy: 0, service: 0, dues: 0, extra: 0 };
+  const details: Record<CostGroup,Record<string,number>> = {energy:{},service:{},dues:{},extra:{}};
+  const years = new Set<string>();
+  for (const row of costEntries(data,include)) {
+    const {at,group,kind} = row;
+    years.add(at.slice(0,4));
+    if (at>end) continue;
+    let value=row.value;
+    if (row.spread) {
+      const month=at.slice(0,7);
+      if (month<start.slice(0,7)) continue;
+      const days=new Date(Date.UTC(+at.slice(0,4),+at.slice(5,7),0)).getUTCDate();
+      const first=month===start.slice(0,7) ? +start.slice(8) : 1;
+      const last=month===end.slice(0,7) ? +end.slice(8) : days;
+      // Round cumulative shares so adjacent ranges sum to the full month.
+      const cents=(day:number)=>Math.round(row.value*100*day/days);
+      value=(cents(last)-cents(first-1))/100;
+    } else if (at<start) continue;
+    groups[group]+=value;
+    details[group][kind]=(details[group][kind]??0)+value;
+  }
+  const total=Object.values(groups).reduce((a,b)=>a+b,0);
+  return {groups,details,total,years:[...years].sort().reverse()};
+}
+
+export function costs(data: Bundle, include: Include, year?: number) {
+  const entries=costEntries(data,include);
   const groups = { energy: 0, service: 0, dues: 0, extra: 0 };
   const history: Record<number, number> = {};
   const monthly: Record<string, number> = {};

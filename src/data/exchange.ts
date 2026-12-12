@@ -225,9 +225,21 @@ export function reviveBundle(bundle: Bundle, localVehicle: Vehicle | undefined, 
   ]));
 }
 
+function vehicleFolders(contents: Record<string, Uint8Array>) {
+  return Object.keys(contents).filter(path => /^(?:[^/]+\/)?vehicle\.csv$/.test(path)).map(path => path.slice(0, -11));
+}
+
 export async function importZip(repo: Repository, file: Blob) {
-  const contents = unzipSync(new Uint8Array(await file.arrayBuffer()));
-  const folders = Object.keys(contents).filter(path => /^(?:[^/]+\/)?vehicle\.csv$/.test(path)).map(path => path.slice(0, -11));
+  let contents = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  let folders = vehicleFolders(contents);
+  if (!folders.length) {
+    const packed = Object.keys(contents).filter(path => path.split('/').at(-1) === 'ridewell-backup.zip');
+    if (packed.length > 1) throw new Error('壓縮檔中有多份 RideWell 備份，請分別匯入');
+    if (packed.length === 1) {
+      contents = unzipSync(contents[packed[0]]);
+      folders = vehicleFolders(contents);
+    }
+  }
   if (!folders.length) throw new Error('找不到車輛 CSV');
   const all: Partial<Record<TableName, Row[]>> = {};
   for (const folder of folders) {

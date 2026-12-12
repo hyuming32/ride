@@ -1,0 +1,3622 @@
+{
+ "逾期": [
+  "Overdue",
+  "期限切れ"
+ ],
+ "待處理": [
+  "Pending",
+  "未完了"
+ ],
+ "新增提醒": [
+  "Add reminder",
+  "リマインダーを追加"
+ ],
+ "關於 RideWell": [
+  "About RideWell",
+  "RideWell について"
+ ],
+ "進階設定": [
+  "Advanced settings",
+  "詳細設定"
+ ],
+ "匯出／匯入資料": [
+  "Export / Import",
+  "エクスポート・インポート"
+ ],
+ "雲端同步": [
+  "Cloud sync",
+  "クラウド同期"
+ ],
+ "單位設定": [
+  "Units",
+  "単位設定"
+ ],
+ "介面配色": [
+  "Appearance",
+  "配色"
+ ],
+ "語系／Language": [
+  "Language",
+  "言語"
+ ],
+ "車輛資訊管理": [
+  "Vehicle details",
+  "車両情報"
+ ],
+ "長期成本分析": [
+  "Long-term cost trends",
+  "長期費用分析"
+ ],
+ "車輛折舊估算": [
+  "Depreciation estimate",
+  "減価償却の試算"
+ ],
+ "年度費用統計": [
+  "Yearly costs",
+  "年間費用"
+ ],
+ "支出分類統計": [
+  "Costs by category",
+  "費目別集計"
+ ],
+ "支出紀錄": [
+  "Expenses",
+  "支出記録"
+ ],
+ "歷史紀錄": [
+  "History",
+  "履歴"
+ ],
+ "保險管理": [
+  "Insurance",
+  "保険管理"
+ ],
+ "燃料費": [
+  "Road usage fee",
+  "道路使用料"
+ ],
+ "驗車紀錄": [
+  "Inspection records",
+  "車検記録"
+ ],
+ "全部保養維修紀錄": [
+  "All service records",
+  "すべての整備記録"
+ ],
+ "維修／其他保養": [
+  "Repairs and other services",
+  "修理・その他の整備"
+ ],
+ "濾芯更換": [
+  "Filter changes",
+  "フィルター交換"
+ ],
+ "電瓶紀錄": [
+  "Battery records",
+  "バッテリー履歴"
+ ],
+ "煞車系統": [
+  "Brakes",
+  "ブレーキ"
+ ],
+ "輪胎管理": [
+  "Tires",
+  "タイヤ管理"
+ ],
+ "機油／保養紀錄": [
+  "Oil and service history",
+  "オイル・整備履歴"
+ ],
+ "費用統計": [
+  "Cost summary",
+  "費用集計"
+ ],
+ "油耗／電耗分析": [
+  "Efficiency analysis",
+  "燃費・電費分析"
+ ],
+ "加油／充電紀錄": [
+  "Fuel and charging history",
+  "給油・充電履歴"
+ ],
+ "新增充電紀錄": [
+  "Add charging session",
+  "充電を記録"
+ ],
+ "新增加油紀錄": [
+  "Add fuel stop",
+  "給油を記録"
+ ],
+ "停車": [
+  "Parking",
+  "駐車料金"
+ ],
+ "罰單": [
+  "Fines",
+  "違反金"
+ ],
+ "自訂項目": [
+  "Custom",
+  "カスタム"
+ ],
+ "養車成本總表": [
+  "Cost overview",
+  "維持費一覧"
+ ],
+ "金額": [
+  "Amount",
+  "金額"
+ ],
+ "匯入語言包": [
+  "Import language pack",
+  "言語パックを読み込む"
+ ],
+ "下載翻譯範本": [
+  "Download translation template",
+  "翻訳テンプレートを保存"
+ ],
+ "已匯入語言包": [
+  "Language pack imported",
+  "言語パックを読み込みました"
+ ],
+ "缺少翻譯，將顯示英文": [
+  "Missing translations will use English",
+  "未翻訳の項目は英語で表示されます"
+ ],
+ "語言包格式錯誤": [
+  "Invalid language pack",
+  "言語パックの形式が正しくありません"
+ ],
+ "覆寫已安裝的語言包？": [
+  "Replace the installed language pack?",
+  "既存の言語パックを上書きしますか？"
+ ],
+ "語言包僅儲存在此瀏覽器": [
+  "Language packs are stored in this browser only.",
+  "言語パックはこのブラウザにのみ保存されます。"
+ ],
+ "儲存語言包失敗": [
+  "Unable to save language pack",
+  "言語パックを保存できませんでした"
+ ],
+ "未施作": [
+  "Not performed",
+  "未実施"
+ ],
+ "檢查": [
+  "Inspect",
+  "点検"
+ ],
+ "更換": [
+  "Replace",
+  "交換"
+ ],
+ "調整": [
+  "Adjust",
+  "調整"
+ ],
+ "清潔": [
+  "Clean",
+  "清掃"
+ ],
+ "潤滑": [
+  "Lubricate",
+  "給油・潤滑"
+ ],
+ "車況": [
+  "Symptoms",
+  "車両の状態"
+ ],
+ "技師說": [
+  "Mechanic’s notes",
+  "整備士の所見"
+ ],
+ "計畫": [
+  "Plan",
+  "予定"
+ ],
+ "電量與充電規劃": [
+  "Charge level and charging plan",
+  "充電残量と充電計画"
+ ],
+ "高壓系統冷卻液液位（依原廠手冊）": [
+  "High-voltage coolant level (see manual)",
+  "高電圧系統の冷却液量（取扱説明書参照）"
+ ],
+ "12V 輔助電瓶狀態": [
+  "12 V auxiliary battery condition",
+  "12V補機バッテリーの状態"
+ ],
+ "機油（引擎機油）": [
+  "Engine oil",
+  "エンジンオイル"
+ ],
+ "變速箱油（汽車）／齒輪油（機車）": [
+  "Transmission fluid (car) / gear oil (motorcycle)",
+  "AT・MTオイル（車）／ギアオイル（二輪）"
+ ],
+ "煞車油": [
+  "Brake fluid",
+  "ブレーキ液"
+ ],
+ "動力方向機油（油壓式汽車適用）": [
+  "Power steering fluid (hydraulic systems)",
+  "パワーステアリングフルード（油圧式）"
+ ],
+ "汽油（燃料存量）": [
+  "Fuel level",
+  "燃料残量"
+ ],
+ "引擎冷卻水（水箱水／副水箱）": [
+  "Engine coolant (radiator and reservoir)",
+  "冷却液（ラジエーター・リザーブタンク）"
+ ],
+ "雨刷水（汽車）": [
+  "Windshield washer fluid",
+  "ウォッシャー液"
+ ],
+ "電瓶水／電瓶狀態": [
+  "Battery fluid and condition",
+  "バッテリー液量・状態"
+ ],
+ "胎壓（含汽車備胎）": [
+  "Tire pressure, including the spare",
+  "タイヤ空気圧（スペアを含む）"
+ ],
+ "胎紋深度與輪胎外觀": [
+  "Tread depth and tire condition",
+  "タイヤの溝の深さ・外観"
+ ],
+ "車輛燈光": [
+  "Vehicle lights",
+  "灯火類"
+ ],
+ "雨刷刮拭狀況（汽車）": [
+  "Wiper performance",
+  "ワイパーの拭き取り状態"
+ ],
+ "三電系統": [
+  "Electric powertrain",
+  "電動パワートレイン"
+ ],
+ "煞車卡鉗清潔與潤滑": [
+  "Clean and lubricate brake calipers",
+  "ブレーキキャリパーの清掃・潤滑"
+ ],
+ "高壓電池冷卻液": [
+  "Traction battery coolant",
+  "駆動用バッテリー冷却液"
+ ],
+ "高壓電池健康度": [
+  "Traction battery health",
+  "駆動用バッテリーの健全度"
+ ],
+ "減速箱油": [
+  "Reduction gear oil",
+  "減速機オイル"
+ ],
+ "依原廠保養手冊調整": [
+  "Follow the manufacturer’s service manual.",
+  "メーカーの整備書に従ってください。"
+ ],
+ "請查閱原廠手冊，依車款規範安排檢查": [
+  "See the inspection schedule for your model.",
+  "車種別の点検時期を取扱説明書で確認してください。"
+ ],
+ "可記錄 SOH %": [
+  "Record SOH as a percentage.",
+  "SOH（％）を記録できます。"
+ ],
+ "請查閱原廠手冊": [
+  "See the owner’s manual.",
+  "取扱説明書を参照してください。"
+ ],
+ "自訂期間": [
+  "Date range",
+  "期間指定"
+ ],
+ "全部累計": [
+  "All time",
+  "全期間"
+ ],
+ "開始日期": [
+  "From",
+  "開始日"
+ ],
+ "結束日期": [
+  "To",
+  "終了日"
+ ],
+ "結束日期不可早於開始日期": [
+  "End date must be on or after the start date.",
+  "終了日は開始日以降にしてください。"
+ ],
+ "請選擇起訖日期": [
+  "Select both dates.",
+  "開始日と終了日を選んでください。"
+ ],
+ "養車總支出": [
+  "Total cost",
+  "維持費合計"
+ ],
+ "此期間沒有計入的支出": [
+  "No expenses in this period.",
+  "この期間の費用はありません。"
+ ],
+ "支出類別": [
+  "Category",
+  "費目"
+ ],
+ "占比": [
+  "Share",
+  "割合"
+ ],
+ "合計": [
+  "Total",
+  "合計"
+ ],
+ "查看細項占比": [
+  "Show breakdown",
+  "内訳を表示"
+ ],
+ "占比以總支出計算。驗車、稅金與保險只計已繳款項。跨月攤提按月計算，未滿整月按天數分配。": [
+  "Shares use the total cost. Only paid fees count. Multi-month costs are allocated by month and prorated by day for partial months.",
+  "割合は総額に対する比率です。車検・税金・保険は支払済み分のみを集計します。月割り費用は月の一部を指定すると日割りになります。"
+ ],
+ "設定計入的其他支出": [
+  "Choose included expenses",
+  "集計する費用を選択"
+ ],
+ "機油": [
+  "Engine oil",
+  "エンジンオイル"
+ ],
+ "機油芯": [
+  "Oil filter",
+  "オイルフィルター"
+ ],
+ "輪胎": [
+  "Tires",
+  "タイヤ"
+ ],
+ "電瓶": [
+  "Battery",
+  "バッテリー"
+ ],
+ "煞車": [
+  "Brakes",
+  "ブレーキ"
+ ],
+ "濾芯": [
+  "Filters",
+  "フィルター"
+ ],
+ "冷氣": [
+  "Air conditioning",
+  "エアコン"
+ ],
+ "雨刷": [
+  "Wipers",
+  "ワイパー"
+ ],
+ "仍要儲存？": [
+  "Save anyway?",
+  "保存しますか？"
+ ],
+ "潤滑油": [
+  "Lubricant",
+  "潤滑油"
+ ],
+ "胎壓": [
+  "Tire pressure",
+  "タイヤ空気圧"
+ ],
+ "換胎": [
+  "Tire replacement",
+  "タイヤ交換"
+ ],
+ "補胎": [
+  "Puncture repair",
+  "パンク修理"
+ ],
+ "剎車": [
+  "Brakes",
+  "ブレーキ"
+ ],
+ "來令": [
+  "Brake pads",
+  "ブレーキパッド"
+ ],
+ "卡鉗": [
+  "Calipers",
+  "キャリパー"
+ ],
+ "碟盤": [
+  "Rotors",
+  "ディスク"
+ ],
+ "蓄電池": [
+  "Battery",
+  "バッテリー"
+ ],
+ "濾心": [
+  "Filter",
+  "フィルター"
+ ],
+ "濾網": [
+  "Screen",
+  "フィルター"
+ ],
+ "機油心": [
+  "Oil filter",
+  "オイルフィルター"
+ ],
+ "收起表單": [
+  "Close form",
+  "フォームを閉じる"
+ ],
+ "＋ 新增保養維修": [
+  "＋ Add service",
+  "＋ 整備記録を追加"
+ ],
+ "📥 批次匯入過去保養紀錄": [
+  "📥 Import past service records",
+  "📥 過去の整備記録を一括取込"
+ ],
+ "尚無保養維修紀錄": [
+  "No service records yet",
+  "整備記録はありません"
+ ],
+ "點一下可修改": [
+  "Tap to edit",
+  "タップして編集"
+ ],
+ "保養單據": [
+  "Service receipt",
+  "整備伝票"
+ ],
+ "請選擇或輸入保養項目": [
+  "Select or enter a service item.",
+  "整備項目を選択または入力してください。"
+ ],
+ "刪除這筆保養維修紀錄？": [
+  "Delete this service record?",
+  "整備記録を削除しますか？"
+ ],
+ "刪除失敗，請重試": [
+  "Delete failed. Try again.",
+  "削除できませんでした。再試行してください。"
+ ],
+ "編輯保養維修": [
+  "Edit service",
+  "整備記録の編集"
+ ],
+ "這次做了什麼？": [
+  "What work was done?",
+  "今回の作業内容"
+ ],
+ "其他項目": [
+  "Other items",
+  "その他の項目"
+ ],
+ "花費（元）": [
+  "Cost (NT$)",
+  "費用（NT$）"
+ ],
+ "店家": [
+  "Shop",
+  "整備工場"
+ ],
+ "移除照片": [
+  "Remove photo",
+  "写真を外す"
+ ],
+ "刪除這筆紀錄": [
+  "Delete record",
+  "記録を削除"
+ ],
+ "請輸入主題": [
+  "Enter a topic.",
+  "件名を入力してください。"
+ ],
+ "處理中": [
+  "In progress",
+  "対応中"
+ ],
+ "已解決": [
+  "Resolved",
+  "解決済み"
+ ],
+ "全部": [
+  "All",
+  "すべて"
+ ],
+ "收起新增表單": [
+  "Close form",
+  "フォームを閉じる"
+ ],
+ "＋ 新增主題": [
+  "＋ Add topic",
+  "＋ 件名を追加"
+ ],
+ "主題": [
+  "Topic",
+  "件名"
+ ],
+ "發生時間": [
+  "Date and time",
+  "発生日時"
+ ],
+ "則": [
+  "entries",
+  "件"
+ ],
+ "這裡還沒有車況筆記": [
+  "No vehicle notes yet",
+  "車両メモはありません"
+ ],
+ "請輸入筆記內容": [
+  "Enter a note.",
+  "メモを入力してください。"
+ ],
+ "更新失敗，請重試": [
+  "Update failed. Try again.",
+  "更新に失敗しました。再試行してください。"
+ ],
+ "重新開啟": [
+  "Reopen",
+  "再開"
+ ],
+ "標記已解決": [
+  "Mark resolved",
+  "解決済みにする"
+ ],
+ "車況照片": [
+  "Vehicle photo",
+  "車両写真"
+ ],
+ "保養紀錄・": [
+  "Service ·",
+  "整備記録・"
+ ],
+ "紀錄已移除": [
+  "Record removed",
+  "削除済み"
+ ],
+ "新增筆記": [
+  "Add note",
+  "メモを追加"
+ ],
+ "連到保養紀錄": [
+  "Link service record",
+  "整備記録にリンク"
+ ],
+ "無": [
+  "None",
+  "なし"
+ ],
+ "調胎方式": [
+  "Rotation pattern",
+  "ローテーション方式"
+ ],
+ "換胎起算里程": [
+  "Mileage at tire replacement",
+  "交換時の走行距離"
+ ],
+ "請至少選擇一項保養動作": [
+  "Select at least one service action.",
+  "作業を1つ以上選んでください。"
+ ],
+ "輸入自訂系統名稱": [
+  "Enter a system name",
+  "系統名を入力"
+ ],
+ "輸入自訂項目名稱": [
+  "Enter an item name",
+  "項目名を入力"
+ ],
+ "已有同名項目": [
+  "Name already in use",
+  "同じ名前が存在します"
+ ],
+ "已新增自訂項目": [
+  "Custom item added",
+  "項目を追加しました"
+ ],
+ "新增自訂項目失敗，請重試": [
+  "Could not add item. Try again.",
+  "追加に失敗しました。再試行してください。"
+ ],
+ "依系統勾選這次施作的項目": [
+  "Choose the work performed for each system",
+  "系統別に今回の作業を選択"
+ ],
+ "儲存這次保養": [
+  "Save service",
+  "整備記録を保存"
+ ],
+ "總金額（元）": [
+  "Total (NT$)",
+  "合計（NT$）"
+ ],
+ "動作": [
+  "Action",
+  "作業"
+ ],
+ "量測值（每行一項，名稱=數值）": [
+  "Measurements (one name=value per line)",
+  "測定値（1行に名称=数値）"
+ ],
+ "左前=2.5 mm": [
+  "Front left=2.5 mm",
+  "左前=2.5 mm"
+ ],
+ "12V 電壓=12.6 V": [
+  "12 V battery=12.6 V",
+  "12V電圧=12.6 V"
+ ],
+ "數值=單位": [
+  "Value=unit",
+  "数値=単位"
+ ],
+ "前後對調": [
+  "Front to rear",
+  "前後入れ替え"
+ ],
+ "交叉對調": [
+  "Cross rotation",
+  "クロス交換"
+ ],
+ "＋ 新增自訂項目": [
+  "＋ Add custom item",
+  "＋ 項目を追加"
+ ],
+ "＋ 新增自訂系統": [
+  "＋ Add custom system",
+  "＋ 系統を追加"
+ ],
+ "已儲存的保養報告": [
+  "Saved service reports",
+  "保存した整備レポート"
+ ],
+ "刪除這次保養？": [
+  "Delete this service?",
+  "この整備を削除しますか？"
+ ],
+ "這次": [
+  "Latest",
+  "今回"
+ ],
+ "今年": [
+  "This year",
+  "今年"
+ ],
+ "項目歷史": [
+  "Item history",
+  "項目履歴"
+ ],
+ "保養項目": [
+  "Service item",
+  "整備項目"
+ ],
+ "這個範圍內沒有保養報告": [
+  "No reports for this period",
+  "該当するレポートはありません"
+ ],
+ "刪除這次保養": [
+  "Delete service",
+  "整備を削除"
+ ],
+ "下次約": [
+  "Next due",
+  "次回の目安"
+ ],
+ "或": [
+  "or",
+  "または"
+ ],
+ "匯出 CSV": [
+  "Export CSV",
+  "CSV出力"
+ ],
+ "列印／儲存 PDF": [
+  "Print / Save PDF",
+  "印刷／PDF保存"
+ ],
+ "三電與行車安全": [
+  "EV systems and road safety",
+  "EVシステムと走行安全"
+ ],
+ "五油三水與行車安全": [
+  "Fluids and road safety",
+  "油脂・液類と走行安全"
+ ],
+ "儲存零元檢查紀錄": [
+  "Save no-cost inspection",
+  "無料点検の記録を保存"
+ ],
+ "請先勾選已檢查的項目": [
+  "Select the items you checked first.",
+  "点検した項目を選択してください。"
+ ],
+ "距離": [
+  "Distance",
+  "距離"
+ ],
+ "油量": [
+  "Fuel volume",
+  "燃料量"
+ ],
+ "電量": [
+  "Energy",
+  "電力量"
+ ],
+ "幣別": [
+  "Currency",
+  "通貨"
+ ],
+ "預覽版": [
+  "Preview",
+  "プレビュー版"
+ ],
+ "汽車": [
+  "Car",
+  "自動車"
+ ],
+ "機車": [
+  "Motorcycle",
+  "二輪車"
+ ],
+ "油車": [
+  "Gasoline",
+  "ガソリン車"
+ ],
+ "電動車": [
+  "Electric",
+  "電気自動車"
+ ],
+ "插電油電": [
+  "Plug-in hybrid",
+  "プラグインハイブリッド"
+ ],
+ "92 無鉛": [
+  "92 unleaded",
+  "無鉛92"
+ ],
+ "95 無鉛": [
+  "95 unleaded",
+  "無鉛95"
+ ],
+ "98 無鉛": [
+  "98 unleaded",
+  "無鉛98"
+ ],
+ "柴油": [
+  "Diesel",
+  "軽油"
+ ],
+ "關閉儲存提示": [
+  "Dismiss save notice",
+  "保存通知を閉じる"
+ ],
+ "的車輛照片": [
+  " vehicle photo",
+  "の写真"
+ ],
+ "找不到可還原的車輛備份": [
+  "No backup found",
+  "バックアップがありません"
+ ],
+ "還原失敗，請重試": [
+  "Restore failed. Try again.",
+  "復元できません。再試行してください"
+ ],
+ "點選車輛查看維護紀錄": [
+  "Select a vehicle to view its records",
+  "車両を選んで履歴を表示"
+ ],
+ "＋ 拍照新增車輛": [
+  "＋ Add a vehicle",
+  "＋ 車両を追加"
+ ],
+ "還原車輛": [
+  "Restore a vehicle",
+  "車両を復元"
+ ],
+ "請輸入車輛名稱": [
+  "Enter a vehicle name",
+  "車両名を入力してください"
+ ],
+ "儲存車輛": [
+  "Save vehicle",
+  "車両を保存"
+ ],
+ "動力": [
+  "Powertrain",
+  "駆動方式"
+ ],
+ "名稱": [
+  "Name",
+  "名称"
+ ],
+ "車牌": [
+  "License plate",
+  "ナンバー"
+ ],
+ "建檔里程（km）": [
+  "Initial odometer (km)",
+  "登録時の走行距離（km）"
+ ],
+ "目前里程（km）": [
+  "Odometer (km)",
+  "現在の走行距離（km）"
+ ],
+ "排氣量（cc）": [
+  "Displacement (cc)",
+  "排気量（cc）"
+ ],
+ "出廠年月": [
+  "Manufacture month",
+  "製造年月"
+ ],
+ "初領牌日": [
+  "First registered",
+  "初度登録日"
+ ],
+ "購車日": [
+  "Purchase date",
+  "購入日"
+ ],
+ "購車價格（元，用來算車價攤提）": [
+  "Purchase price (NT$, for monthly costs)",
+  "購入価格（月額計算用、NT$）"
+ ],
+ "車輛規格": [
+  "Specifications",
+  "車両仕様"
+ ],
+ "預設油品": [
+  "Default fuel",
+  "標準燃料"
+ ],
+ "油箱容量（公升）": [
+  "Tank capacity (L)",
+  "燃料タンク容量（L）"
+ ],
+ "電池容量（kWh）": [
+  "Battery capacity (kWh)",
+  "バッテリー容量（kWh）"
+ ],
+ "最大馬力": [
+  "Peak horsepower",
+  "最高出力"
+ ],
+ "車重（kg）": [
+  "Weight (kg)",
+  "車重（kg）"
+ ],
+ "保固與儀表": [
+  "Warranty and odometer",
+  "保証とメーター"
+ ],
+ "整車保固到期日": [
+  "Vehicle warranty end date",
+  "車両保証満了日"
+ ],
+ "整車保固到期里程": [
+  "Vehicle warranty mileage",
+  "車両保証距離"
+ ],
+ "電池保固到期日": [
+  "Battery warranty end date",
+  "バッテリー保証満了日"
+ ],
+ "電池保固到期里程": [
+  "Battery warranty mileage",
+  "バッテリー保証距離"
+ ],
+ "原廠召回備註": [
+  "Recall notes",
+  "リコールメモ"
+ ],
+ "更換儀表時間": [
+  "Odometer replacement date",
+  "メーター交換日時"
+ ],
+ "更換後起始里程": [
+  "New starting mileage",
+  "交換後の初期距離"
+ ],
+ "以現在時間記錄儀表更換": [
+  "Record replacement now",
+  "現在時刻で交換を記録"
+ ],
+ "刪除車輛": [
+  "Delete vehicle",
+  "車両を削除"
+ ],
+ "刪除後，這台車的加油、充電、保養、筆記、費用、照片等所有紀錄都會一起刪除。建議先匯出備份，之後可用『匯入車輛備份 ZIP』或雲端還原找回。": [
+  "All records and photos for this vehicle will be deleted. Export a ZIP first for restoration or use a cloud backup.",
+  "この車両の全記録と写真が削除されます。復元用のZIPを先に保存するかクラウドバックアップをご利用ください。"
+ ],
+ "匯出中…": [
+  "Exporting…",
+  "出力中…"
+ ],
+ "先匯出備份 ZIP": [
+  "Export backup ZIP first",
+  "先にバックアップZIPを保存"
+ ],
+ "請輸入「確認刪除」以啟用刪除": [
+  "Type DELETE to enable deletion",
+  "「削除確認」と入力してください"
+ ],
+ "確認刪除": [
+  "DELETE",
+  "削除確認"
+ ],
+ "刪除中…": [
+  "Deleting…",
+  "削除中…"
+ ],
+ "刪除這台車": [
+  "Delete this vehicle",
+  "この車両を削除"
+ ],
+ "機油規格": [
+  "Oil specification",
+  "オイル規格"
+ ],
+ "雨刷尺寸": [
+  "Wiper size",
+  "ワイパーサイズ"
+ ],
+ "電瓶型號": [
+  "Battery model",
+  "バッテリー型式"
+ ],
+ "胎壓建議值": [
+  "Recommended tire pressure",
+  "推奨空気圧"
+ ],
+ "新增規格項目": [
+  "Add specification",
+  "仕様を追加"
+ ],
+ "編輯規格項目": [
+  "Edit specification",
+  "仕様を編集"
+ ],
+ "例如：大燈燈泡": [
+  "Example: headlight bulb",
+  "例：ヘッドライトバルブ"
+ ],
+ "內容": [
+  "Value",
+  "内容"
+ ],
+ "例如：OSRAM 12V H4 60/55W": [
+  "Example: OSRAM 12V H4 60/55W",
+  "例：OSRAM 12V H4 60/55W"
+ ],
+ "刪除這個項目": [
+  "Delete item",
+  "項目を削除"
+ ],
+ "自訂規格": [
+  "Custom specifications",
+  "カスタム仕様"
+ ],
+ "（未填）": [
+  "(empty)",
+  "（未入力）"
+ ],
+ "＋ 自訂": [
+  "＋ Custom",
+  "＋ カスタム"
+ ],
+ "請填寫提醒標題": [
+  "Enter a reminder title",
+  "件名を入力してください"
+ ],
+ "提前天數請填 0 到 365 的整數": [
+  "Enter 0–365 whole days",
+  "0～365の整数を入力してください"
+ ],
+ "✓ 已儲存「": [
+  "✓ Saved “",
+  "✓ 保存済み「"
+ ],
+ "編輯提醒": [
+  "Edit reminder",
+  "リマインダーを編集"
+ ],
+ "標題（例：保險續保、換輪胎、繳停車月租）": [
+  "Title (insurance, tires, parking)",
+  "件名（保険更新・タイヤ交換など）"
+ ],
+ "提前幾天提醒（0 = 當天）": [
+  "Days in advance (0 = same day)",
+  "何日前に通知するか（0＝当日）"
+ ],
+ "每年重複（例：保險、驗車、牌照稅）": [
+  "Repeat yearly (insurance, inspections, taxes)",
+  "毎年繰り返す（保険・車検・税金など）"
+ ],
+ "刪除提醒「": [
+  "Delete reminder “",
+  "削除しますか「"
+ ],
+ "刪除這則提醒": [
+  "Delete reminder",
+  "リマインダーを削除"
+ ],
+ "手機通知": [
+  "Device notifications",
+  "端末通知"
+ ],
+ "已開啟。開啟 App 時會檢查，到提前日與當天各跳一次通知。": [
+  "Enabled. The app checks on opening and alerts you in advance and on the day.",
+  "有効です。起動時に確認し、事前と当日に通知します。"
+ ],
+ "通知已被封鎖，請到瀏覽器或手機設定允許 RideWell 通知。": [
+  "Notifications blocked. Allow RideWell in browser or device settings.",
+  "ブラウザまたは端末の設定で通知を許可してください。"
+ ],
+ "開啟後，到提前日與當天會跳出通知。": [
+  "Get notified in advance and on the day.",
+  "事前と当日に通知します。"
+ ],
+ "開啟通知": [
+  "Enable notifications",
+  "通知を有効にする"
+ ],
+ "iPhone 需先「加入主畫面」再從主畫面開啟 RideWell 才能收到通知。App 完全關閉時不會跳通知，下次開啟時會補提醒。": [
+  "On iPhone, add RideWell to your Home Screen and open it there. Missed alerts appear when you reopen the app.",
+  "iPhoneではホーム画面に追加してそこから起動してください。終了中の通知は次回起動時に表示します。"
+ ],
+ "✓ 已完成「": [
+  "✓ Completed “",
+  "✓ 完了「"
+ ],
+ "，下次": [
+  ", next ",
+  "、次回"
+ ],
+ "所有車輛共用": [
+  "Shared across vehicles",
+  "全車両共通"
+ ],
+ "目前沒有逾期提醒": [
+  "No overdue reminders",
+  "期限切れはありません"
+ ],
+ "目前沒有待處理提醒": [
+  "No pending reminders",
+  "未完了の項目はありません"
+ ],
+ "提前": [
+  "Notify ",
+  "通知："
+ ],
+ "天提醒": [
+  " days ahead",
+  "日前"
+ ],
+ "當天提醒": [
+  "Same day",
+  "当日通知"
+ ],
+ "✓ 標記完成": [
+  "✓ Mark done",
+  "✓ 完了にする"
+ ],
+ "目前沒有已完成的提醒": [
+  "No completed reminders",
+  "完了した項目はありません"
+ ],
+ "買車": [
+  "Purchase",
+  "購入"
+ ],
+ "車輛建檔": [
+  "Vehicle added",
+  "車両登録"
+ ],
+ "到期": [
+  "Due",
+  "期限"
+ ],
+ "筆記追蹤": [
+  "Follow-up",
+  "経過観察"
+ ],
+ "提醒・已完成": [
+  "Completed reminder",
+  "完了した通知"
+ ],
+ "全部提醒": [
+  "All reminders",
+  "全リマインダー"
+ ],
+ "停止每年固定？已產生的紀錄會保留，尚未到期的預估會刪除。": [
+  "Stop annual recurrence? Existing records stay. Future estimates will be removed.",
+  "毎年の繰り返しを停止しますか？作成済みの記録は残し、将来の予定額を削除します。"
+ ],
+ "已刪除設定": [
+  "Setting deleted",
+  "設定を削除しました"
+ ],
+ "已停止每年固定": [
+  "Recurrence stopped",
+  "繰り返しを停止しました"
+ ],
+ "無法刪除設定，請重試": [
+  "Could not delete. Try again.",
+  "削除できませんでした"
+ ],
+ "無法完成停止，請重新開啟頁面確認紀錄": [
+  "Could not stop. Reopen the page and verify.",
+  "停止できませんでした。再度開いて確認してください。"
+ ],
+ "純電車免牌照稅與公路養管費至 2030/12/31，牌照稅依地方公告。": [
+  "EV license tax and road fee exemptions through Dec 31, 2030. Check local rules.",
+  "電気自動車の免税期間は2030年12月31日まで。自治体の案内を確認してください。"
+ ],
+ "純電車免排氣檢驗。": [
+  "EVs are exempt from emissions testing.",
+  "電気自動車は排出ガス検査免除です。"
+ ],
+ "＋ 新增驗車、稅費或保險": [
+  "＋ Add inspection, tax or insurance",
+  "＋ 車検・税金・保険を追加"
+ ],
+ "・每年": [
+  " · Annual ",
+  "・毎年"
+ ],
+ "元・自": [
+  " NT$ from ",
+  "元・"
+ ],
+ "年起": [
+  " onward",
+  "年から"
+ ],
+ "・至": [
+  " to ",
+  "～"
+ ],
+ "年": [
+  " year",
+  "年"
+ ],
+ "停止": [
+  "Stop",
+  "停止"
+ ],
+ "刪除設定": [
+  "Delete setting",
+  "設定を削除"
+ ],
+ "未填金額": [
+  "No amount",
+  "金額未入力"
+ ],
+ "每年固定・已調整": [
+  "Annual · adjusted",
+  "毎年・調整済み"
+ ],
+ "保單": [
+  "Policy",
+  "保険証券"
+ ],
+ "保期": [
+  "Coverage period",
+  "保険期間"
+ ],
+ "・完成": [
+  " · Done",
+  "・完了"
+ ],
+ "・自負額": [
+  " · Deductible",
+  "・免責額"
+ ],
+ "・保費": [
+  " · Premium",
+  "・保険料"
+ ],
+ "預估，繳費日當天自動計入養車成本": [
+  "Estimate included on the payment date",
+  "予定額は支払日に自動計上"
+ ],
+ "未填已繳日，尚未計入養車成本": [
+  "Not counted until payment date is entered",
+  "支払日未入力のため未計上"
+ ],
+ "可驗車": [
+  "Inspection window",
+  "車検可能期間"
+ ],
+ "至": [
+  " to ",
+  "～"
+ ],
+ "驗車前請確認養管費與交通罰單已清繳。": [
+  "Check that road fees and traffic fines are paid before inspection.",
+  "車検前に道路使用料と交通違反金の納付をご確認ください。"
+ ],
+ "提醒時間": [
+  "Reminder",
+  "通知時期"
+ ],
+ "前": [
+  "Before ",
+  "事前"
+ ],
+ "天": [
+  " days",
+  "日"
+ ],
+ "當天": [
+  "Same day",
+  "当日"
+ ],
+ "調整提醒設定": [
+  "Reminder settings",
+  "通知設定"
+ ],
+ "請填寫金額與起始年度": [
+  "Enter the amount and starting year",
+  "金額と開始年を入力"
+ ],
+ "起始年度": [
+  "Starting year",
+  "開始年"
+ ],
+ "填過去年份可一次補齊": [
+  "Enter an earlier year to backfill.",
+  "過去年から一括作成できます"
+ ],
+ "已儲存每年固定設定": [
+  "Annual schedule saved",
+  "毎年の設定を保存しました"
+ ],
+ "只會更新標示「預估」的年份，你調整過的年份不會被改動": [
+  "Only estimated years update. Edited records stay unchanged.",
+  "予定分のみ更新し、編集済みの記録は変更しません。"
+ ],
+ "每年繳費日": [
+  "Annual payment date",
+  "毎年の支払日"
+ ],
+ "每年繳費日只取月、日": [
+  "Only the month and day are used",
+  "月日のみ使用します"
+ ],
+ "已建立每年固定，產生": [
+  "Annual schedule created: ",
+  "毎年の設定を作成："
+ ],
+ "筆紀錄": [
+  " records",
+  "件"
+ ],
+ "已儲存": [
+  "Saved",
+  "保存しました"
+ ],
+ "刪除這筆紀錄？": [
+  "Delete this record?",
+  "この記録を削除しますか？"
+ ],
+ "已刪除": [
+  "Deleted",
+  "削除しました"
+ ],
+ "這筆是每年固定自動產生的預估，儲存後會保留你的修改，不會再被自動覆蓋": [
+  "Saving this estimate protects your changes from automatic updates.",
+  "保存した予定額は自動更新で上書きされません。"
+ ],
+ "每年固定（自動產生每年紀錄）": [
+  "Repeat annually",
+  "毎年の記録を自動作成"
+ ],
+ "保險公司": [
+  "Insurer",
+  "保険会社"
+ ],
+ "保單號碼": [
+  "Policy number",
+  "証券番号"
+ ],
+ "保期起": [
+  "Coverage starts",
+  "保険開始日"
+ ],
+ "保期迄（到期日）": [
+  "Coverage ends",
+  "保険満期日"
+ ],
+ "行照指定檢驗日": [
+  "Scheduled inspection date",
+  "指定検査日"
+ ],
+ "到期日": [
+  "Due date",
+  "期限"
+ ],
+ "保費（元）": [
+  "Premium (NT$)",
+  "保険料（NT$）"
+ ],
+ "強制險法定保額：每人死亡 200 萬、失能最高 200 萬、傷害醫療 20 萬": [
+  "Mandatory cover per person: NT$2M death, up to NT$2M disability, NT$200k medical",
+  "強制保険の法定補償額：死亡200万元、後遺障害最大200万元、治療20万元"
+ ],
+ "保障項目": [
+  "Coverage",
+  "補償項目"
+ ],
+ "項目名稱": [
+  "Item name",
+  "項目名"
+ ],
+ "保額": [
+  "Limit",
+  "保険金額"
+ ],
+ "自負額": [
+  "Deductible",
+  "免責金額"
+ ],
+ "該項保費（元）": [
+  "Premium (NT$)",
+  "保険料（NT$）"
+ ],
+ "移除": [
+  "Remove",
+  "削除"
+ ],
+ "＋ 自訂保障項目": [
+  "＋ Add coverage",
+  "＋ 補償項目を追加"
+ ],
+ "各項保費合計": [
+  "Total premiums",
+  "合計保険料"
+ ],
+ "元": [
+  " NT$",
+  "元"
+ ],
+ "已驗日": [
+  "Inspection date",
+  "検査日"
+ ],
+ "已繳日": [
+  "Payment date",
+  "支払日"
+ ],
+ "填了已繳（驗）日才會計入養車成本": [
+  "Counted only with payment or inspection date",
+  "支払日・検査日の入力後に計上"
+ ],
+ "刪除這筆": [
+  "Delete entry",
+  "削除"
+ ],
+ "✓ 已記下": [
+  "✓ Recorded ",
+  "✓ 記録済み"
+ ],
+ "，分": [
+  ", over ",
+  "、"
+ ],
+ "個月攤提": [
+  " months",
+  "か月に配分"
+ ],
+ "年養車花費": [
+  " running costs",
+  "年の維持費"
+ ],
+ "每公里": [
+  "Per km",
+  "1 kmあたり"
+ ],
+ "看能源紀錄與油耗 ›": [
+  "Energy and efficiency ›",
+  "給油・充電と燃費 ›"
+ ],
+ "記一筆停車・ETC・自訂項目": [
+  "Add parking, tolls or other expenses",
+  "駐車場・ETC・その他の費用を追加"
+ ],
+ "項目名稱（例：全景系統、行車記錄器）": [
+  "Item (e.g. dashcam)",
+  "項目名（例：ドラレコ）"
+ ],
+ "備註（例：信義區停車場、國道 3 號）": [
+  "Note (e.g. parking lot or road)",
+  "メモ（例：駐車場・高速道路）"
+ ],
+ "刪除這筆支出？": [
+  "Delete expense?",
+  "支出を削除しますか？"
+ ],
+ "其他支出紀錄（點一下可修改）": [
+  "Other expenses (tap to edit)",
+  "その他の支出（タップで編集）"
+ ],
+ "已計入成本": [
+  "Included",
+  "計上済み"
+ ],
+ "未計入成本": [
+  "Excluded",
+  "対象外"
+ ],
+ "月": [
+  " month",
+  "月"
+ ],
+ "這一年尚無花費": [
+  "No costs this year",
+  "この年の費用はありません"
+ ],
+ "有設定攤提的支出已平均分到各月份。": [
+  "Allocated expenses are split across the relevant months.",
+  "月割り設定済みの費用は各月に配分されます。"
+ ],
+ "尚無歷年度花費": [
+  "No annual data",
+  "過去のデータなし"
+ ],
+ "年差": [
+  "YoY change",
+  "前年差"
+ ],
+ "以已記錄的成本比較各年，當年度會隨新紀錄更新。": [
+  "Annual totals reflect recorded expenses and update with new entries.",
+  "記録した費用で比較し、新規記録で更新します。"
+ ],
+ "關掉的類型仍會記錄，只是不算進上面的養車花費。": [
+  "Unchecked categories remain recorded but are excluded from totals.",
+  "オフの項目は記録を残し、合計には含めません。"
+ ],
+ "保險現值": [
+  "Insured value",
+  "保険評価額"
+ ],
+ "中古行情": [
+  "Used market",
+  "中古相場"
+ ],
+ "請輸入車價": [
+  "Enter vehicle price",
+  "車両価格を入力"
+ ],
+ "車價與折舊分開顯示，不算進上方的養車花費。": [
+  "Price and depreciation are shown separately and excluded from running costs.",
+  "車両価格と減価償却は維持費と分けて表示します。"
+ ],
+ "到": [
+  "Go to ",
+  "移動先"
+ ],
+ "填購車日與購車價格，就會自動算持有月數與每月車價成本。": [
+  "Enter purchase date and price to calculate ownership duration and monthly cost.",
+  "購入日と金額から保有期間と月額を計算します。"
+ ],
+ "購車價格（": [
+  "Purchase price (",
+  "購入価格（"
+ ],
+ "已持有": [
+  "Owned for",
+  "保有期間"
+ ],
+ "每月車價成本": [
+  "Monthly purchase cost",
+  "月あたり車両価格"
+ ],
+ "估值・已折舊": [
+  "Valuation · depreciation",
+  "評価額・減価償却"
+ ],
+ "%）・每月折舊": [
+  "%) · Monthly depreciation",
+  "%）・月間償却"
+ ],
+ "保險與行情差": [
+  "Valuation gap",
+  "評価差額"
+ ],
+ "保險現值比中古行情高": [
+  "Insured value exceeds market by",
+  "保険評価額が高い額"
+ ],
+ "中古行情比保險現值高": [
+  "Market exceeds insured value by",
+  "中古相場が高い額"
+ ],
+ "含折舊的每公里成本": [
+  "Cost per km including depreciation",
+  "減価償却込みの費用/km"
+ ],
+ "＋ 記一筆車價估值": [
+  "＋ Add valuation",
+  "＋ 評価額を追加"
+ ],
+ "來源": [
+  "Source",
+  "出典"
+ ],
+ "車價（元）": [
+  "Vehicle value (NT$)",
+  "車両価格（NT$）"
+ ],
+ "備註（例：國泰產險續保單、8891 同款行情）": [
+  "Note (policy or comparable listing)",
+  "メモ（保険証券や中古相場など）"
+ ],
+ "刪除這筆車價估值？": [
+  "Delete valuation?",
+  "評価額を削除しますか？"
+ ],
+ "估值紀錄（點一下可修改）": [
+  "Valuations (tap to edit)",
+  "評価履歴（タップで編集）"
+ ],
+ "已折舊": [
+  "Depreciated",
+  "償却済み"
+ ],
+ "每月": [
+  "Monthly",
+  "毎月"
+ ],
+ "每月約": [
+  "Approx. per month",
+  "月額約"
+ ],
+ "分": [
+  "Over ",
+  "配分"
+ ],
+ "個月攤提（": [
+  " months (",
+  "か月（"
+ ],
+ "攤提月數（1–": [
+  "Months (1–",
+  "月数（1～"
+ ],
+ "，1 = 不攤提）": [
+  ", 1 = no split)",
+  "、1＝分割なし）"
+ ],
+ "常用攤提月數": [
+  "Common periods",
+  "よく使う月数"
+ ],
+ "不攤提": [
+  "No split",
+  "分割なし"
+ ],
+ "個月": [
+  " months",
+  "か月"
+ ],
+ "從每年繳費日所在月份開始攤提": [
+  "Start in the payment month each year",
+  "毎年の支払月から配分"
+ ],
+ "從哪個月開始攤": [
+  "First month",
+  "開始月"
+ ],
+ "金額會平均分到": [
+  "Split evenly from ",
+  "均等配分："
+ ],
+ "，共": [
+  ", over ",
+  "、計"
+ ],
+ "個月；紀錄仍是一筆，保留實際繳費日與總額。": [
+  " months. Original payment date and total are retained.",
+  "か月。支払日と合計額は保持します。"
+ ],
+ "請選起始月份": [
+  "Select first month",
+  "開始月を選択"
+ ],
+ "日一二三四五六": [
+  "SMTWTFS",
+  "日月火水木金土"
+ ],
+ "件記事": [
+  " events",
+  "件の予定"
+ ],
+ "則提醒": [
+  " reminders",
+  "件の通知"
+ ],
+ "稅費": [
+  "Taxes",
+  "税金"
+ ],
+ "保險": [
+  "Insurance",
+  "保険"
+ ],
+ "已完成提醒": [
+  "Completed reminders",
+  "完了した通知"
+ ],
+ "其他紀錄": [
+  "Other records",
+  "その他の記録"
+ ],
+ "92 無鉛汽油": [
+  "92 unleaded",
+  "無鉛92"
+ ],
+ "95 無鉛汽油": [
+  "95 unleaded",
+  "無鉛95"
+ ],
+ "98 無鉛汽油": [
+  "98 unleaded",
+  "無鉛98"
+ ],
+ "超級柴油": [
+  "Premium diesel",
+  "軽油"
+ ],
+ "加油機": [
+  "Pump",
+  "給油機"
+ ],
+ "單據": [
+  "Receipt",
+  "レシート"
+ ],
+ "儀表": [
+  "Dashboard",
+  "メーター"
+ ],
+ "補給照片": [
+  "Energy photo",
+  "補給写真"
+ ],
+ "照片": [
+  "Photo",
+  "写真"
+ ],
+ "加入": [
+  "Add",
+  "追加"
+ ],
+ "拍": [
+  "Take",
+  "撮影"
+ ],
+ "照片預覽": [
+  "Preview",
+  "写真プレビュー"
+ ],
+ "原始大小": [
+  "Full size",
+  "原寸"
+ ],
+ "放大 2 倍": [
+  "Zoom 2×",
+  "2倍に拡大"
+ ],
+ "收起": [
+  "Collapse",
+  "閉じる"
+ ],
+ "未辨識到適用欄位，可手動輸入。": [
+  "No fields recognized. Enter manually.",
+  "認識できません。手入力してください。"
+ ],
+ "上次": [
+  "Last",
+  "前回"
+ ],
+ "辨識，請確認": [
+  "Recognized, please verify",
+  "認識結果を確認"
+ ],
+ "充電後電量須大於或等於充電前電量": [
+  "Final charge must not be lower than initial charge.",
+  "充電後は充電前以上の残量を入力"
+ ],
+ "請填寫實付金額": [
+  "Enter amount paid",
+  "支払額を入力"
+ ],
+ "仍要儲存這筆紀錄？": [
+  "Save this entry anyway?",
+  "保存しますか？"
+ ],
+ "里程": [
+  "Mileage",
+  "走行距離"
+ ],
+ "公升數": [
+  "Liters",
+  "給油量"
+ ],
+ "已儲存。": [
+  "Saved.",
+  "保存しました。"
+ ],
+ "沒填": [
+  "Missing ",
+  "未入力"
+ ],
+ "，這筆不會算進油耗。": [
+  ". Excluded from efficiency calculations.",
+  "のため燃費計算から除外します。"
+ ],
+ "刪除這筆加油紀錄？": [
+  "Delete this fuel record?",
+  "給油記録を削除しますか？"
+ ],
+ "刪除這筆充電紀錄？": [
+  "Delete this charge?",
+  "充電記録を削除しますか？"
+ ],
+ "辨識": [
+  "Scan",
+  "読取"
+ ],
+ "替換照片": [
+  "Replace photo",
+  "写真を変更"
+ ],
+ "」照片是": [
+  "” taken on ",
+  "」撮影日："
+ ],
+ "拍的，和這筆紀錄的日期（": [
+  " differs from the record date (",
+  "、記録日（"
+ ],
+ "）不一樣，是不是選錯照片了？": [
+  "). Wrong photo?",
+  "）と異なります。写真を確認してください。"
+ ],
+ "換一張": [
+  "Change photo",
+  "変更"
+ ],
+ "沒錯，保留": [
+  "Keep",
+  "このまま"
+ ],
+ "照片拍攝時間是": [
+  "Photo taken on ",
+  "撮影日時："
+ ],
+ "，要把這筆紀錄的日期改成這個時間嗎？": [
+  ". Use this date and time?",
+  "。撮影日時を使いますか？"
+ ],
+ "改成": [
+  "Change to ",
+  "変更先"
+ ],
+ "不用": [
+  "No",
+  "いいえ"
+ ],
+ "編輯加油": [
+  "Edit fuel stop",
+  "給油を編集"
+ ],
+ "編輯能源補給": [
+  "Edit energy record",
+  "補給記録を編集"
+ ],
+ "充電紀錄": [
+  "Charging history",
+  "充電記録"
+ ],
+ "紀錄與統計 ›": [
+  "History & stats ›",
+  "履歴と統計 ›"
+ ],
+ "補給輸入方式": [
+  "Entry method",
+  "入力方法"
+ ],
+ "照片輸入": [
+  "Photo entry",
+  "写真入力"
+ ],
+ "家用充電": [
+  "Home charging",
+  "自宅充電"
+ ],
+ "換電月租": [
+  "Battery subscription",
+  "バッテリー交換月額"
+ ],
+ "這次是加油": [
+  "Refueling",
+  "給油"
+ ],
+ "這次是充電": [
+  "Charging",
+  "充電"
+ ],
+ "換油品，目前": [
+  "Change fuel, current: ",
+  "燃料変更、現在："
+ ],
+ "單據單價": [
+  "Receipt price",
+  "レシート単価"
+ ],
+ "元/公升": [
+  "NT$/L",
+  "元/L"
+ ],
+ "帶入上次加油：": [
+  "Use previous: ",
+  "前回を使用："
+ ],
+ "公升，": [
+  " L, ",
+  " L、"
+ ],
+ "上次加": [
+  "Last fill",
+  "前回"
+ ],
+ "加滿": [
+  "Full",
+  "満タン"
+ ],
+ "公升": [
+  "L",
+  "L"
+ ],
+ "紅色是單據上的元/公升，預設上次的數字。點數字跳出鍵盤輸入": [
+  "Red digits show the last receipt price per liter. Tap to enter a new price.",
+  "赤い数字は前回の単価です。タップしてレシートの単価を入力します。"
+ ],
+ "里程 km": [
+  "Odometer (km)",
+  "走行距離 km"
+ ],
+ "看儀表上的里程": [
+  "Check the odometer",
+  "メーターを確認"
+ ],
+ "點這裡輸入": [
+  "Tap to enter",
+  "タップして入力"
+ ],
+ "實付金額（單據）": [
+  "Amount on receipt",
+  "レシート支払額"
+ ],
+ "實付金額（元）": [
+  "Amount paid (NT$)",
+  "支払額（NT$）"
+ ],
+ "看單據上的金額": [
+  "Check receipt",
+  "レシートを確認"
+ ],
+ "地點（選填）": [
+  "Place (optional)",
+  "場所（任意）"
+ ],
+ "選擇地點": [
+  "Choose place",
+  "場所を選択"
+ ],
+ "清除地點": [
+  "Clear place",
+  "場所をクリア"
+ ],
+ "＋ 輸入新地點": [
+  "＋ New place",
+  "＋ 新しい場所"
+ ],
+ "日期時間（自動）": [
+  "Date and time (auto)",
+  "日時（自動）"
+ ],
+ "元/L ×": [
+  " NT$/L × ",
+  "元/L × "
+ ],
+ "✓ 和實付相符": [
+  "✓ Matches payment",
+  "✓ 支払額と一致"
+ ],
+ "在「更多」填中油牌價，才會算折扣": [
+  "Enter the CPC price under More for discounts",
+  "詳細で中油の公示価格を入力"
+ ],
+ "比中油牌價": [
+  "vs. CPC price",
+  "中油価格比"
+ ],
+ "每公升便宜": [
+  "Less per liter",
+  "1Lあたりの値引き"
+ ],
+ "省": [
+  "Saved ",
+  "節約"
+ ],
+ "和中油牌價": [
+  "CPC price ",
+  "中油公示価格"
+ ],
+ "相比": [
+  " vs. ",
+  "と比較"
+ ],
+ "沒有折扣": [
+  "No discount",
+  "割引なし"
+ ],
+ "單價與上次同油品的紀錄相差超過 20%，請確認單價。": [
+  "Unit price differs by over 20% from your last entry for this fuel. Check it.",
+  "前回の同じ燃料と20%以上違います。単価を確認してください。"
+ ],
+ "更多（中油牌價、車上油耗、備註）": [
+  "More (CPC price, efficiency, notes)",
+  "詳細（中油価格・燃費・メモ）"
+ ],
+ "中油牌價（選填）": [
+  "CPC price (optional)",
+  "中油公示価格（任意）"
+ ],
+ "中油牌價（元/公升）": [
+  "CPC price (NT$/L)",
+  "中油価格（元/L）"
+ ],
+ "看中油公告或站外看板": [
+  "See CPC or station sign",
+  "中油または店頭表示を確認"
+ ],
+ "選填": [
+  "Optional",
+  "任意"
+ ],
+ "車上顯示油耗 km/L": [
+  "Displayed km/L",
+  "表示燃費 km/L"
+ ],
+ "照片（選填，拍了可以按「辨識」自動填數字）": [
+  "Photos (optional, scan to fill)",
+  "写真（任意、読取で自動入力）"
+ ],
+ "共用欄位": [
+  "Common fields",
+  "共通項目"
+ ],
+ "日期時間": [
+  "Date and time",
+  "日時"
+ ],
+ "總里程（km）": [
+  "Odometer (km)",
+  "総走行距離（km）"
+ ],
+ "充電資料": [
+  "Charging details",
+  "充電情報"
+ ],
+ "充電方式": [
+  "Charging method",
+  "充電方式"
+ ],
+ "度數（kWh）": [
+  "Energy (kWh)",
+  "電力量（kWh）"
+ ],
+ "充電前（%）": [
+  "Before (%)",
+  "充電前（%）"
+ ],
+ "充電後（%）": [
+  "After (%)",
+  "充電後（%）"
+ ],
+ "金額留空時依": [
+  "If blank, rate is ",
+  "空欄の場合は"
+ ],
+ "元／度計算；有電池容量時，也可用電量差估算度數。": [
+  " NT$/kWh. Battery capacity and charge change can estimate energy.",
+  "元/kWhで計算。容量と残量差から電力量も推定できます。"
+ ],
+ "車上顯示電耗（km/kWh）": [
+  "Displayed km/kWh",
+  "表示電費（km/kWh）"
+ ],
+ "📥 批次匯入過去加油紀錄": [
+  "📥 Import fuel history",
+  "📥 給油履歴を取込"
+ ],
+ "📥 批次匯入過去充電紀錄": [
+  "📥 Import charging history",
+  "📥 充電履歴を取込"
+ ],
+ "實際算出": [
+  "Calculated",
+  "実測"
+ ],
+ "車上顯示": [
+  "Displayed",
+  "車両表示"
+ ],
+ "車上儀表差異 0%": [
+  "Display difference 0%",
+  "表示差0%"
+ ],
+ "車上儀表": [
+  "Dashboard",
+  "メーター"
+ ],
+ "少報": [
+  "Under",
+  "過少"
+ ],
+ "多報": [
+  "Over",
+  "過大"
+ ],
+ "距上次 +": [
+  "Since last +",
+  "前回から +"
+ ],
+ "元/L": [
+  " NT$/L",
+  "元/L"
+ ],
+ "牌價": [
+  "List price",
+  "公示価格"
+ ],
+ "未加滿": [
+  "Partial fill",
+  "満タン以外"
+ ],
+ "缺里程": [
+  "No mileage",
+  "距離なし"
+ ],
+ "缺金額": [
+  "No amount",
+  "金額なし"
+ ],
+ "缺公升": [
+  "No volume",
+  "給油量なし"
+ ],
+ "可能漏記加油，這段不算油耗": [
+  "Possible missing fill. Excluded from fuel economy.",
+  "給油漏れの可能性があり燃費計算から除外"
+ ],
+ "可能漏記充電，這段不算電耗": [
+  "Possible missing charge. Excluded from efficiency.",
+  "充電漏れの可能性があり電費計算から除外"
+ ],
+ "張": [
+  " photos",
+  "枚"
+ ],
+ "行駛里程": [
+  "Distance",
+  "走行距離"
+ ],
+ "充電度數": [
+  "Energy charged",
+  "充電量"
+ ],
+ "加油公升數": [
+  "Fuel volume",
+  "給油量"
+ ],
+ "電費": [
+  "Electricity cost",
+  "電気代"
+ ],
+ "油錢": [
+  "Fuel cost",
+  "燃料費"
+ ],
+ "歷年比較": [
+  "Year comparison",
+  "年別比較"
+ ],
+ "比較方式": [
+  "Compare by",
+  "比較方法"
+ ],
+ "兩年逐月比較": [
+  "Monthly comparison",
+  "2年の月別比較"
+ ],
+ "歷年": [
+  "All years",
+  "各年"
+ ],
+ "第二個": [
+  "Second",
+  "2番目"
+ ],
+ "第一個": [
+  "First",
+  "1番目"
+ ],
+ "顏色": [
+  "Color",
+  "色"
+ ],
+ "比較年份": [
+  "Compare years",
+  "比較年"
+ ],
+ "年份": [
+  "Year",
+  "年"
+ ],
+ "每年合計": [
+  "Year totals",
+  "年別合計"
+ ],
+ "年度合計": [
+  "Annual total",
+  "年間合計"
+ ],
+ "度數": [
+  "Energy",
+  "電力量"
+ ],
+ "平均油耗": [
+  "Average fuel economy",
+  "平均燃費"
+ ],
+ "加油/充電": [
+  "Fuel / Charge",
+  "給油・充電"
+ ],
+ "能源": [
+  "Energy",
+  "エネルギー"
+ ],
+ "起": [
+  "From",
+  "開始"
+ ],
+ "統計期間": [
+  "Period",
+  "期間"
+ ],
+ "選擇年份": [
+  "Select year",
+  "年を選択"
+ ],
+ "花費": [
+  "Cost",
+  "費用"
+ ],
+ "次": [
+  " times",
+  "回"
+ ],
+ "每公里綜合能源花費": [
+  "Combined energy cost per km",
+  "合計エネルギー費/km"
+ ],
+ "元/km": [
+  " NT$/km",
+  "元/km"
+ ],
+ "每公里花費": [
+  "Cost per km",
+  "費用/km"
+ ],
+ "加了": [
+  "Added",
+  "補給量"
+ ],
+ "自助共省": [
+  "Self-service savings",
+  "セルフ節約額"
+ ],
+ "平均每公升省": [
+  "Average savings per liter",
+  "平均節約額/L"
+ ],
+ "整數": [
+  "Whole number",
+  "整数"
+ ],
+ "小數": [
+  "Decimal",
+  "小数"
+ ],
+ "增加": [
+  "Increase",
+  "増やす"
+ ],
+ "減少": [
+  "Decrease",
+  "減らす"
+ ],
+ "單據單價（元/公升）": [
+  "Receipt price (NT$/L)",
+  "レシート単価（元/L）"
+ ],
+ "直接按數字，小數點自動補": [
+  "Tap digits. Decimal point is automatic.",
+  "数字をタップすると小数点が自動入力されます"
+ ],
+ "輸入預覽": [
+  "Preview",
+  "プレビュー"
+ ],
+ "刪除最後一位": [
+  "Backspace",
+  "一桁削除"
+ ],
+ "確定": [
+  "OK",
+  "確定"
+ ],
+ "清除欄位": [
+  "Clear",
+  "クリア"
+ ],
+ "小數第": [
+  "Decimal place ",
+  "小数第"
+ ],
+ "位": [
+  " digit",
+  "位"
+ ],
+ "是": [
+  "Yes",
+  "はい"
+ ],
+ "否": [
+  "No",
+  "いいえ"
+ ],
+ "有錯誤": [
+  "Errors",
+  "エラー"
+ ],
+ "有警告": [
+  "Warnings",
+  "警告"
+ ],
+ "已有紀錄": [
+  "Existing",
+  "登録済み"
+ ],
+ "可匯入": [
+  "Ready",
+  "取込可能"
+ ],
+ "自動推算": [
+  "Estimated",
+  "自動推定"
+ ],
+ "算": [
+  "Calculate",
+  "計算"
+ ],
+ "無法載入車輛，請返回後重試": [
+  "Could not load vehicle. Go back and retry.",
+  "車両を読み込めません。戻って再試行してください。"
+ ],
+ "無法載入這台車的紀錄，請重新選擇車輛": [
+  "Select the vehicle again to reload records.",
+  "車両を選び直してください。"
+ ],
+ "匯入範本.": [
+  "Template.",
+  "テンプレート."
+ ],
+ "檔案是空的": [
+  "Empty file",
+  "空ファイル"
+ ],
+ "讀取檔案失敗。": [
+  "Read failed.",
+  "読込失敗"
+ ],
+ "請確認檔案可開啟且格式正確": [
+  "Check the file format.",
+  "形式を確認してください"
+ ],
+ "會覆蓋": [
+  "Will overwrite ",
+  "上書き対象"
+ ],
+ "筆現有紀錄。": [
+  " existing records.",
+  "件の記録"
+ ],
+ "這台車輛已無法匯入，請重新選擇": [
+  "Select another vehicle",
+  "車両を選択し直してください"
+ ],
+ "資料比對結果已更新，請重新確認預覽": [
+  "Preview changed. Review again.",
+  "プレビューが更新されました。再確認してください"
+ ],
+ "覆蓋": [
+  "Overwrite",
+  "上書き"
+ ],
+ "筆": [
+  " records",
+  "件"
+ ],
+ "跳過": [
+  "Skip",
+  "スキップ"
+ ],
+ "匯入失敗，請重試": [
+  "Import failed. Try again.",
+  "取込に失敗しました"
+ ],
+ "找不到可匯入的車輛": [
+  "No vehicles available",
+  "車両なし"
+ ],
+ "找不到任何資料列。請填寫資料並移除範例標記。": [
+  "No rows found. Remove sample markers and add records.",
+  "データなし。サンプル表記を削除して入力してください。"
+ ],
+ "下載範本": [
+  "Download template",
+  "テンプレートを保存"
+ ],
+ "填好存檔": [
+  "Fill and save",
+  "入力して保存"
+ ],
+ "選車輛並上傳": [
+  "Select vehicle and upload",
+  "車両を選んでアップロード"
+ ],
+ "下載 Excel 範本": [
+  "Excel template",
+  "Excelテンプレート"
+ ],
+ "下載 CSV 範本": [
+  "CSV template",
+  "CSVテンプレート"
+ ],
+ "日期可輸入 20240315、民國 113/03/15 或月日 0315。只有月日時，優先使用檔案該列的年度。": [
+  "Dates: 20240315, ROC 113/03/15 or 0315. Month/day uses the year in that row first.",
+  "日付は20240315、民国113/03/15、0315に対応。月日のみの場合は行の年を優先します。"
+ ],
+ "匯入到車輛": [
+  "Target vehicle",
+  "取込先"
+ ],
+ "請選擇車輛": [
+  "Select vehicle",
+  "車両を選択"
+ ],
+ "載入車輛中…": [
+  "Loading vehicles…",
+  "車両の読込中…"
+ ],
+ "日期只有月日且該列未填年度時使用。": [
+  "Used if the row has no year.",
+  "行に年がない場合に使用"
+ ],
+ "選擇檔案": [
+  "Select file",
+  "ファイル選択"
+ ],
+ "讀取檔案中…": [
+  "Reading…",
+  "読込中…"
+ ],
+ "載入車輛紀錄中…": [
+  "Loading history…",
+  "記録の読込中…"
+ ],
+ "共": [
+  "Total ",
+  "合計"
+ ],
+ "列：可匯入": [
+  " rows. Ready: ",
+  "行、取込可能"
+ ],
+ "筆、有問題": [
+  ", issues: ",
+  "件、問題あり"
+ ],
+ "筆（不會匯入）、與現有紀錄重複": [
+  " skipped. Duplicates: ",
+  "件を除外、重複"
+ ],
+ "匯入預覽": [
+  "Import preview",
+  "プレビュー"
+ ],
+ "列號": [
+  "Row",
+  "行番号"
+ ],
+ "有": [
+  "Found ",
+  "該当"
+ ],
+ "筆跟現有紀錄": [
+  " matching records",
+  "件が既存記録と一致"
+ ],
+ "重複紀錄處理方式": [
+  "Duplicate handling",
+  "重複処理"
+ ],
+ "覆蓋現有紀錄": [
+  "Overwrite existing",
+  "上書き"
+ ],
+ "跳過這些列": [
+  "Skip duplicates",
+  "スキップ"
+ ],
+ "請先選擇重複的紀錄要覆蓋還是跳過": [
+  "Choose whether to overwrite or skip duplicates.",
+  "上書きかスキップを選択してください"
+ ],
+ "匯入中…": [
+  "Importing…",
+  "取込中…"
+ ],
+ "匯入": [
+  "Import",
+  "取込"
+ ],
+ "加油紀錄": [
+  "Fuel history",
+  "給油履歴"
+ ],
+ "只有日期必填。里程、公升數、單價、金額缺了也能匯入，之後可以再補；缺里程或公升數的那筆不算油耗。三項填兩項會自動算出第三項。新紀錄的是否加滿留空會視為加滿。時間可填 0830 或 8:30。": [
+  "Only dates are required. Missing mileage or liters excludes a fill from efficiency. Two of volume, price and total determine the third. Defaults to full. Time: 0830 or 8:30.",
+  "日付のみ必須。距離・量がない場合は燃費対象外。量・単価・金額の2項目から残りを計算します。既定は満タン。時刻は0830または8:30。"
+ ],
+ "同日且里程相同，或同日皆缺里程且金額或公升數相同": [
+  "Same date and mileage, or no mileage and matching amount or volume",
+  "同日同距離、または距離なしで金額か量が一致"
+ ],
+ "單價": [
+  "Unit price",
+  "単価"
+ ],
+ "油品": [
+  "Fuel grade",
+  "油種"
+ ],
+ "是否加滿": [
+  "Full tank",
+  "満タン"
+ ],
+ "中油牌價": [
+  "CPC price",
+  "中油公示価格"
+ ],
+ "加油機金額": [
+  "Pump total",
+  "給油機金額"
+ ],
+ "車上顯示油耗": [
+  "Displayed efficiency",
+  "表示燃費"
+ ],
+ "只有日期必填。里程、度數、每度單價、金額可之後再補。填寫度數與每度單價可推算金額。時間可填 0830 或 8:30。": [
+  "Only dates are required. Energy × rate gives the total. Time: 0830 or 8:30.",
+  "日付のみ必須。電力量と単価から金額を計算。時刻は0830または8:30。"
+ ],
+ "同日且里程相同，或同日皆缺里程且金額或度數相同": [
+  "Same date and mileage, or no mileage and matching amount or energy",
+  "同日同距離、または距離なしで金額か電力量が一致"
+ ],
+ "每度單價": [
+  "Rate per kWh",
+  "単価/kWh"
+ ],
+ "充電前電量（%）": [
+  "Before (%)",
+  "充電前（%）"
+ ],
+ "充電前電量": [
+  "Before",
+  "充電前"
+ ],
+ "充電後電量（%）": [
+  "After (%)",
+  "充電後（%）"
+ ],
+ "充電後電量": [
+  "After",
+  "充電後"
+ ],
+ "車上顯示電耗": [
+  "Displayed efficiency",
+  "表示電費"
+ ],
+ "保養紀錄": [
+  "Service history",
+  "整備履歴"
+ ],
+ "請填日期、里程和項目。多個項目可用頓號、逗號、斜線或分號分隔。金額、店家、行前檢查及備註可留空。": [
+  "Enter date, mileage and items separated by commas, slashes or semicolons. Other fields are optional.",
+  "日付、距離、項目を入力。複数の項目は読点・カンマ・スラッシュ・セミコロンで区切ります。その他は任意。"
+ ],
+ "同一天、同里程、同項目": [
+  "Same day, mileage and items",
+  "同日・同距離・同項目"
+ ],
+ "引擎系統": [
+  "Engine",
+  "エンジン"
+ ],
+ "燃油系統": [
+  "Fuel system",
+  "燃料系統"
+ ],
+ "冷卻系統": [
+  "Cooling",
+  "冷却系統"
+ ],
+ "冷氣空調系統": [
+  "Air conditioning",
+  "空調"
+ ],
+ "傳動系統": [
+  "Drivetrain",
+  "駆動系"
+ ],
+ "底盤懸吊系統": [
+  "Chassis and suspension",
+  "シャシー・足回り"
+ ],
+ "轉向系統": [
+  "Steering",
+  "ステアリング"
+ ],
+ "輪胎輪圈系統": [
+  "Tires and wheels",
+  "タイヤ・ホイール"
+ ],
+ "電系": [
+  "Electrical",
+  "電装系"
+ ],
+ "車身與其他": [
+  "Body and other",
+  "車体・その他"
+ ],
+ "驅動傳動系統": [
+  "Final drive",
+  "動力伝達系"
+ ],
+ "懸吊系統": [
+  "Suspension",
+  "サスペンション"
+ ],
+ "輪胎系統": [
+  "Tires",
+  "タイヤ"
+ ],
+ "車架與其他": [
+  "Frame and other",
+  "フレーム・その他"
+ ],
+ "機油更換（汽車）": [
+  "Change engine oil",
+  "エンジンオイル交換"
+ ],
+ "機油芯更換（汽車）": [
+  "Replace oil filter",
+  "オイルフィルター交換"
+ ],
+ "火星塞檢查（汽車）": [
+  "Check spark plugs",
+  "点火プラグ点検"
+ ],
+ "火星塞更換（汽車）": [
+  "Replace spark plugs",
+  "点火プラグ交換"
+ ],
+ "空氣濾芯檢查（汽車）": [
+  "Inspect air filter",
+  "エアフィルター点検"
+ ],
+ "空氣濾芯更換（汽車）": [
+  "Replace air filter",
+  "エアフィルター交換"
+ ],
+ "節氣門／進氣道清潔（汽車）": [
+  "Clean throttle and intake",
+  "スロットル・吸気系清掃"
+ ],
+ "發電機／綜合皮帶檢查（汽車）": [
+  "Inspect accessory belt",
+  "補機ベルト点検"
+ ],
+ "發電機／綜合皮帶更換（汽車）": [
+  "Replace accessory belt",
+  "補機ベルト交換"
+ ],
+ "正時皮帶檢查（汽車）": [
+  "Inspect timing belt",
+  "タイミングベルト点検"
+ ],
+ "正時皮帶更換（汽車）": [
+  "Replace timing belt",
+  "タイミングベルト交換"
+ ],
+ "汽油濾芯更換（汽車）": [
+  "Replace fuel filter",
+  "燃料フィルター交換"
+ ],
+ "燃油管路與接頭檢查（汽車）": [
+  "Inspect fuel lines and fittings",
+  "燃料配管・継手点検"
+ ],
+ "水箱冷卻液檢查（汽車）": [
+  "Check coolant",
+  "冷却液点検"
+ ],
+ "水箱冷卻液更換（汽車）": [
+  "Change coolant",
+  "冷却液交換"
+ ],
+ "冷卻水管與水箱檢查（汽車）": [
+  "Check hoses and radiator",
+  "ホース・ラジエーター点検"
+ ],
+ "冷氣濾網檢查（汽車）": [
+  "Inspect cabin filter",
+  "エアコンフィルター点検"
+ ],
+ "冷氣濾網更換（汽車）": [
+  "Replace cabin filter",
+  "エアコンフィルター交換"
+ ],
+ "冷媒量與空調壓縮機檢查（汽車）": [
+  "Check refrigerant and compressor",
+  "冷媒量・コンプレッサー点検"
+ ],
+ "蒸發器／冷凝器清潔（汽車）": [
+  "Clean evaporator and condenser",
+  "エバポレーター・コンデンサー清掃"
+ ],
+ "變速箱油檢查（汽車）": [
+  "Check transmission fluid",
+  "変速機オイル点検"
+ ],
+ "變速箱油更換（汽車）": [
+  "Change transmission fluid",
+  "変速機オイル交換"
+ ],
+ "差速器油更換（汽車）": [
+  "Change differential oil",
+  "デフオイル交換"
+ ],
+ "傳動軸／驅動軸防塵套檢查（汽車）": [
+  "Inspect drive shaft boots",
+  "ドライブシャフトブーツ点検"
+ ],
+ "避震器檢查（汽車）": [
+  "Check shock absorbers",
+  "ショック点検"
+ ],
+ "球頭、橡皮／襯套與拉桿檢查（汽車）": [
+  "Inspect ball joints, bushings and links",
+  "ボールジョイント・ブッシュ・リンク点検"
+ ],
+ "底盤螺絲檢查與緊固（汽車）": [
+  "Check and tighten chassis bolts",
+  "シャシーボルト点検・締付"
+ ],
+ "四輪定位調整（汽車）": [
+  "Wheel alignment",
+  "ホイールアライメント調整"
+ ],
+ "動力方向機油檢查（汽車）": [
+  "Check power steering fluid",
+  "パワステ油点検"
+ ],
+ "動力方向機油更換（汽車）": [
+  "Change power steering fluid",
+  "パワステ油交換"
+ ],
+ "轉向機與方向機防塵套檢查（汽車）": [
+  "Inspect steering rack and boots",
+  "ステアリングラック・ブーツ点検"
+ ],
+ "煞車油檢查（汽車）": [
+  "Check brake fluid",
+  "ブレーキ液点検"
+ ],
+ "煞車油更換（汽車）": [
+  "Change brake fluid",
+  "ブレーキ液交換"
+ ],
+ "煞車來令片檢查（汽車）": [
+  "Inspect brake pads",
+  "ブレーキパッド点検"
+ ],
+ "煞車來令片更換（汽車）": [
+  "Replace brake pads",
+  "ブレーキパッド交換"
+ ],
+ "煞車碟盤與油管檢查（汽車）": [
+  "Check brake discs and hoses",
+  "ディスク・ホース点検"
+ ],
+ "手煞車行程與功能調整（汽車）": [
+  "Adjust parking brake",
+  "駐車ブレーキ調整"
+ ],
+ "胎壓檢查（汽車）": [
+  "Check tire pressure",
+  "タイヤ空気圧点検"
+ ],
+ "胎紋深度與外觀檢查（汽車）": [
+  "Inspect tread and tire condition",
+  "溝と外観の点検"
+ ],
+ "輪胎更換（汽車）": [
+  "Replace tires",
+  "タイヤ交換"
+ ],
+ "輪胎換位／調胎（汽車）": [
+  "Rotate tires",
+  "タイヤローテーション"
+ ],
+ "輪圈動平衡調整（汽車）": [
+  "Balance wheels",
+  "ホイールバランス調整"
+ ],
+ "電瓶狀態與充電系統檢查（汽車）": [
+  "Check battery and charging system",
+  "バッテリーと充電系統の点検"
+ ],
+ "電瓶更換（汽車）": [
+  "Replace battery",
+  "バッテリー交換"
+ ],
+ "全車燈光與喇叭檢查（汽車）": [
+  "Check lights and horn",
+  "灯火類とホーンの点検"
+ ],
+ "雨刷膠條檢查（汽車）": [
+  "Inspect wiper blades",
+  "ワイパーゴム点検"
+ ],
+ "雨刷更換（汽車）": [
+  "Replace wipers",
+  "ワイパー交換"
+ ],
+ "門鉸鏈／六角鎖潤滑（汽車）": [
+  "Lubricate door hinges and locks",
+  "ヒンジ・ロック給油"
+ ],
+ "天窗排水孔清潔（汽車）": [
+  "Clean sunroof drains",
+  "サンルーフ排水口清掃"
+ ],
+ "機油更換（機車）": [
+  "Change engine oil",
+  "エンジンオイル交換"
+ ],
+ "機油濾網清潔（機車）": [
+  "Clean oil screen",
+  "オイルストレーナー清掃"
+ ],
+ "濾紙式機油芯更換（機車）": [
+  "Replace paper oil filter",
+  "紙製オイルフィルター交換"
+ ],
+ "火星塞檢查（機車）": [
+  "Inspect spark plug",
+  "点火プラグ点検"
+ ],
+ "火星塞更換（機車）": [
+  "Replace spark plug",
+  "点火プラグ交換"
+ ],
+ "空氣濾清器檢查（機車）": [
+  "Check air cleaner",
+  "エアクリーナー点検"
+ ],
+ "空氣濾清器更換（機車）": [
+  "Replace air cleaner",
+  "エアクリーナー交換"
+ ],
+ "節流閥體與噴油嘴清潔（機車）": [
+  "Clean throttle body and injector",
+  "スロットル・インジェクター清掃"
+ ],
+ "汽門間隙檢查與調整（機車）": [
+  "Check and adjust valve clearance",
+  "バルブクリアランス点検・調整"
+ ],
+ "齒輪油更換（機車）": [
+  "Change gear oil",
+  "ギアオイル交換"
+ ],
+ "驅動皮帶檢查（機車）": [
+  "Check drive belt",
+  "駆動ベルト点検"
+ ],
+ "驅動皮帶更換（機車）": [
+  "Replace drive belt",
+  "駆動ベルト交換"
+ ],
+ "普利珠／滑件檢查（機車）": [
+  "Inspect rollers and sliders",
+  "ローラー・スライダー点検"
+ ],
+ "普利珠／滑件更換（機車）": [
+  "Replace rollers and sliders",
+  "ローラー・スライダー交換"
+ ],
+ "離合器蹄片與碗公清潔檢查（機車）": [
+  "Clean and inspect clutch shoes and bell",
+  "クラッチシュー・アウター清掃点検"
+ ],
+ "驅動鏈條清潔與潤滑（檔車）": [
+  "Clean and lubricate chain",
+  "チェーン清掃・給油"
+ ],
+ "驅動鏈條鬆緊度調整（檔車）": [
+  "Adjust chain slack",
+  "チェーンたるみ調整"
+ ],
+ "水箱冷卻液檢查（水冷機車）": [
+  "Check coolant",
+  "冷却液点検"
+ ],
+ "水箱冷卻液更換（水冷機車）": [
+  "Change coolant",
+  "冷却液交換"
+ ],
+ "汽油濾芯／泵浦濾網更換（機車）": [
+  "Replace fuel filter or pump screen",
+  "燃料フィルター・ポンプ網交換"
+ ],
+ "燃油管路檢查（機車）": [
+  "Inspect fuel lines",
+  "燃料配管点検"
+ ],
+ "煞車油檢查（機車）": [
+  "Check brake fluid",
+  "ブレーキ液点検"
+ ],
+ "煞車油更換（機車）": [
+  "Change brake fluid",
+  "ブレーキ液交換"
+ ],
+ "煞車來令片／蹄片檢查（機車）": [
+  "Check brake pads and shoes",
+  "パッド・シュー点検"
+ ],
+ "煞車來令片／蹄片更換（機車）": [
+  "Replace brake pads and shoes",
+  "パッド・シュー交換"
+ ],
+ "煞車碟盤與油管檢查（機車）": [
+  "Inspect brake discs and hoses",
+  "ディスク・ホース点検"
+ ],
+ "前叉油封與漏油檢查（機車）": [
+  "Check fork seals and leaks",
+  "フロントフォークのシール・油漏れ点検"
+ ],
+ "前叉油更換（機車）": [
+  "Change fork oil",
+  "フォークオイル交換"
+ ],
+ "後避震器檢查（機車）": [
+  "Inspect rear shock",
+  "リアショック点検"
+ ],
+ "胎壓檢查（機車）": [
+  "Check tire pressure",
+  "空気圧点検"
+ ],
+ "胎紋深度與外觀檢查（機車）": [
+  "Inspect tread and tire condition",
+  "溝と外観の点検"
+ ],
+ "輪胎更換（機車）": [
+  "Replace tires",
+  "タイヤ交換"
+ ],
+ "電瓶電壓與狀態檢查（機車）": [
+  "Check battery voltage and condition",
+  "バッテリー電圧・状態点検"
+ ],
+ "電瓶更換（機車）": [
+  "Replace battery",
+  "バッテリー交換"
+ ],
+ "全車燈光與喇叭檢查（機車）": [
+  "Check lights and horn",
+  "灯火類・ホーン点検"
+ ],
+ "轉向軸承（珠碗）檢查（機車）": [
+  "Check steering bearings",
+  "ステムベアリング点検"
+ ],
+ "側柱／中柱樞軸潤滑（機車）": [
+  "Lubricate stand pivots",
+  "スタンド支点給油"
+ ],
+ "車架重要螺絲與緊固檢查（機車）": [
+  "Inspect frame bolts and fasteners",
+  "フレームボルトの締結点検"
+ ],
+ "12V 輔助電瓶狀態與充電系統檢查（汽車）": [
+  "Check 12 V auxiliary battery and charging system",
+  "12V補機バッテリーと充電系統の点検"
+ ],
+ "12V 輔助電瓶更換（汽車）": [
+  "Replace 12 V auxiliary battery",
+  "12V補機バッテリー交換"
+ ],
+ "12V 輔助電瓶電壓與狀態檢查（機車）": [
+  "Check 12 V auxiliary battery voltage and condition",
+  "12V補機バッテリー電圧・状態点検"
+ ],
+ "12V 輔助電瓶更換（機車）": [
+  "Replace 12 V auxiliary battery",
+  "12V補機バッテリー交換"
+ ],
+ "保險重置價值扣除折舊": [
+  "Insured replacement value less depreciation",
+  "保険再調達価額から減価分を控除"
+ ],
+ "自查中古車價": [
+  "Used market quote",
+  "中古車相場"
+ ],
+ "快充": [
+  "Fast charging",
+  "急速充電"
+ ],
+ "慢充": [
+  "Standard charging",
+  "普通充電"
+ ],
+ "本月": [
+  "This month",
+  "今月"
+ ],
+ "本季": [
+  "This quarter",
+  "今四半期"
+ ],
+ "近半年": [
+  "Last six months",
+  "直近半年"
+ ],
+ "選年份": [
+  "Select years",
+  "年を選択"
+ ],
+ "第三人責任險－傷害": [
+  "Third-party injury",
+  "対人賠償"
+ ],
+ "第三人責任險－財損": [
+  "Third-party property damage",
+  "対物賠償"
+ ],
+ "超額責任險": [
+  "Excess liability",
+  "超過賠償責任"
+ ],
+ "乘客體傷責任險": [
+  "Passenger liability",
+  "搭乗者賠償"
+ ],
+ "駕駛人傷害險": [
+  "Driver injury",
+  "運転者傷害"
+ ],
+ "車體損失險（甲式）": [
+  "Vehicle damage (A)",
+  "車両保険（甲）"
+ ],
+ "車體損失險（乙式）": [
+  "Vehicle damage (B)",
+  "車両保険（乙）"
+ ],
+ "車體損失險（丙式・車對車）": [
+  "Collision (C)",
+  "車両保険（丙・車対車）"
+ ],
+ "竊盜損失險": [
+  "Theft",
+  "盗難"
+ ],
+ "颱風洪水險": [
+  "Typhoon and flood",
+  "台風・洪水"
+ ],
+ "道路救援": [
+  "Roadside assistance",
+  "ロードサービス"
+ ],
+ "每人 300 萬／每一事故 600 萬": [
+  "3M per person / 6M per accident",
+  "1名300万／1事故600万"
+ ],
+ "每一事故 50 萬": [
+  "500k per accident",
+  "1事故50万"
+ ],
+ "1,000 萬": [
+  "10M",
+  "1,000万"
+ ],
+ "里程與時間以先到者為準；依使用者需求預設每 5,000 km 或 6 個月提醒。": [
+  "Default reminder: 5,000 km or 6 months, whichever comes first.",
+  "初期設定は5,000kmまたは6か月の早い方です。"
+ ],
+ "Toyota T30／Honda 定保每次換機油或每 10,000 km 一併更換機油濾清器與放油塞墊片。": [
+  "Check the oil filter and drain plug washer schedule at each oil change.",
+  "オイル交換時にフィルターとドレンワッシャーの交換時期を確認します。"
+ ],
+ "檢查電極積碳、間隙與點火狀況；若有怠速抖動或加速無力應提前檢修。": [
+  "Check carbon, plug gap and ignition, especially with rough idle or poor acceleration.",
+  "アイドリング不調・加速不良時は電極の汚れ、隙間、点火状態を早めに点検。"
+ ],
+ "現代日系車款多配置長效銥合金火星塞（約 10 萬公里更換），實際依車主手冊為準。": [
+  "Check the manual for long-life iridium plug intervals.",
+  "長寿命イリジウムプラグの交換時期は取扱説明書で確認。"
+ ],
+ "每次定期保養目視檢查髒污程度，行駛多塵路段可視情況提早更換。": [
+  "Inspect for dirt at each service, sooner in dusty conditions.",
+  "定期点検時に汚れを確認。ほこりが多い場所では早めに点検。"
+ ],
+ "台灣市區或工地路段灰塵較多，常見於 15,000–20,000 km 視髒污提前更換。": [
+  "Dusty routes may require earlier replacement. Check filter condition.",
+  "ほこりの多い環境では汚れに応じて早めに交換。"
+ ],
+ "屬建議清潔項目，若無怠速不穩、熄火或積碳徵兆，無須每次保養過度清洗。": [
+  "Clean as needed for unstable idle, stalling or deposits.",
+  "アイドリング不調、エンスト、カーボン付着時など必要に応じて清掃。"
+ ],
+ "檢查皮帶張力、表面龜裂、毛邊及開冷氣時有無打滑異音。": [
+  "Check tension, cracks, fraying and slipping noise with AC on.",
+  "張り、ひび、ほつれ、エアコン作動時の滑り音を点検。"
+ ],
+ "出現硬化龜裂或嚴重磨損時應立即更換。": [
+  "Replace promptly if hardened, cracked or severely worn.",
+  "硬化・亀裂・著しい摩耗があれば速やかに交換。"
+ ],
+ "僅正時皮帶式引擎適用；正時鏈條車款無此項目。": [
+  "For belt-driven timing systems only, not chains.",
+  "タイミングベルト車のみ。チェーン車は対象外。"
+ ],
+ "僅正時皮帶式引擎適用，斷裂將導致引擎嚴重受損；正時鏈條車款免定期更換。": [
+  "Belt failure may damage the engine. Check the specified interval.",
+  "ベルト切れはエンジン損傷の原因です。指定時期を確認。"
+ ],
+ "現代車款多整合於油箱內汽油泵浦總成，請依各車款原廠手冊規範辦理。": [
+  "Often integrated into the fuel pump. See the vehicle manual.",
+  "ポンプ一体式の場合があります。取扱説明書を参照。"
+ ],
+ "檢查油管有無老化龜裂、接頭滲漏油氣。": [
+  "Check for cracked hoses and leaks at fittings.",
+  "ホースの亀裂・継手からの漏れを確認。"
+ ],
+ "冷車狀態檢查副水箱液面高度、水箱精濃度及有無混濁油膜。": [
+  "With the engine cold, check level, concentration, cloudiness and oil film.",
+  "冷間時に液量、濃度、濁り、油膜を確認。"
+ ],
+ "Toyota T60 納入 4 萬／8 萬公里檢視更換；長效型初次更換後週期較長，依手冊為準。": [
+  "Check the manual for coolant type and replacement interval.",
+  "クーラントの種類と交換時期を取扱説明書で確認。"
+ ],
+ "檢查上下水管有無膨脹硬化、管束滲水及散熱風扇作動。": [
+  "Check hoses, clamps, leaks and cooling fan operation.",
+  "ホースの膨れ・硬化、接続部の漏れ、冷却ファンの作動を点検。"
+ ],
+ "檢查有無灰塵堵塞、發霉異味。": [
+  "Check for dust blockage and musty odors.",
+  "目詰まりとカビ臭を確認。"
+ ],
+ "Toyota T50／Honda 定保均建議每年或每 20,000 km 更換粉塵／空調濾網。": [
+  "Check the annual or 20,000 km cabin filter interval in the manual.",
+  "年1回または2万kmを目安に車種別の交換時期を確認。"
+ ],
+ "空調為密閉系統，正常無須補充冷媒；若冷度明顯下降應檢查管路有無漏冷媒。": [
+  "If cooling performance drops, check for leaks before adding refrigerant.",
+  "冷えが悪い場合は補充前に冷媒漏れを点検。"
+ ],
+ "清除車頭冷凝器散熱片異物與蒸發器霉味，維持散熱與冷房效率。": [
+  "Remove debris from condenser fins and check evaporator odors.",
+  "コンデンサーの異物とエバポレーターのカビ臭を確認。"
+ ],
+ "檢查油位、油色與有無滲漏（部分密封式變速箱無油尺，須進廠檢查）。": [
+  "Check fluid level, color and leaks. Sealed units may need workshop service.",
+  "量・色・漏れを確認。密閉式は整備工場で点検。"
+ ],
+ "台灣走走停停路況嚴苛，常見建議每 40,000 km 更換原廠指定規格變速箱油。": [
+  "For frequent stop-and-go driving, check the severe-use interval and specified fluid.",
+  "渋滞走行が多い場合はシビア条件の交換時期と指定油を確認。"
+ ],
+ "僅後輪驅動（FR）或四輪驅動（4WD／AWD）車型適用；一般前驅車（FF）無後差速器。": [
+  "Rear differential applies to rear-wheel and all-wheel drive vehicles.",
+  "後輪駆動・四輪駆動車のリアデフが対象。"
+ ],
+ "Honda 原廠定保必檢項目；檢查防塵套有無破損甩油，避免等速萬向接頭磨損異音。": [
+  "Check for torn boots and grease loss to prevent joint wear.",
+  "ブーツの破れ・グリス漏れを点検しジョイント摩耗を予防。"
+ ],
+ "檢查筒身有無漏油、防塵套破損或行駛彈跳異音；屬於依車況更換項目，無固定更換里程。": [
+  "Look for oil leaks, damaged boots, bouncing or unusual noise.",
+  "油漏れ、ブーツ破損、跳ね、異音を点検。"
+ ],
+ "檢查三腳架鐵套、和尚頭、李仔串與橫拉桿端頭有無間隙或橡皮龜裂。": [
+  "Check joints, links and bushings for play and cracked rubber.",
+  "ジョイント・リンク・ブッシュのがたやゴムのひびを確認。"
+ ],
+ "檢查車身與底盤懸吊固定螺絲扭力，必要時依原廠扭力值緊固。": [
+  "Check suspension fasteners against the specified torque.",
+  "足回りの締結部を指定トルクで確認。"
+ ],
+ "非原廠強制定保項目；若無偏斜或異常磨耗可評估需求，換新胎或撞擊深坑後建議施作。": [
+  "Check alignment after impacts, uneven wear or pulling.",
+  "衝撃後や偏摩耗・片流れがあるときに確認。"
+ ],
+ "僅傳統油壓式方向機適用；配備電子動力輔助方向盤（EPS）車款無此項目。": [
+  "Hydraulic power steering only. Electric steering has no fluid.",
+  "油圧式のみ。電動式は対象外。"
+ ],
+ "僅傳統油壓式方向機適用；EPS 車款無須更換。": [
+  "Only hydraulic systems require fluid changes.",
+  "油圧式のみ交換対象。"
+ ],
+ "Honda 原廠定保項目；檢查方向機主體滲油、防塵套破損及轉向間隙。": [
+  "Check steering play, leaks and torn boots.",
+  "操舵の遊び、油漏れ、ブーツ破損を確認。"
+ ],
+ "檢查油壺液面高度、含水量測試及油色清澈度。": [
+  "Check fluid level, moisture and clarity.",
+  "液量、水分、透明度を確認。"
+ ],
+ "煞車油易吸水氣導致沸點下降，台灣潮濕氣候建議每 2 年定期更換，時間優先於里程。": [
+  "Brake fluid absorbs moisture. Check the time-based replacement interval.",
+  "ブレーキ液は吸湿するため、経過年数による交換時期を確認。"
+ ],
+ "檢查前後來令片剩餘厚度，低於 2–3 mm 或出現警示異音應立即更換。": [
+  "Check remaining pad thickness and warning noise.",
+  "パッド残量と警告音を確認。"
+ ],
+ "磨耗速度依駕駛習慣與市區／高速比例差異極大，以實際厚度低於 2–3 mm 為準。": [
+  "Use measured thickness and the wear limit, since wear depends on driving.",
+  "運転条件で摩耗が異なるため実測値と使用限度で判断。"
+ ],
+ "檢查碟盤吃溝深度、變形抖動（煞車踏板震動）及煞車軟管有無龜裂滲漏。": [
+  "Check disc scoring, vibration and hose cracking or leakage.",
+  "ディスクの傷、振動、ホースの亀裂や漏れを点検。"
+ ],
+ "機械式手煞車檢查拉桿齒數與制動力並調整；電子手煞車（EPB）僅須檢查作動。": [
+  "Check lever travel and braking force. For electronic brakes, verify operation.",
+  "レバーの引きしろと制動力を確認。電動式は作動を確認。"
+ ],
+ "冷胎狀態量測，依車門框標示胎壓調整（含備胎）。": [
+  "Measure cold pressure, including the spare, against the door placard.",
+  "冷間時にスペアを含めドア表示の指定空気圧を確認。"
+ ],
+ "台灣法規最低胎紋深度為 1.6 mm（磨耗指示點），建議低於 2–3 mm 即可準備換胎。": [
+  "Check tread depth and wear indicators.",
+  "溝の深さと摩耗表示を確認。"
+ ],
+ "胎紋低於 1.6 mm 法規標準須立即更換；即使胎紋足夠，出廠滿 5 年亦應評估橡膠老化更換。": [
+  "Check wear limits, tire age and rubber deterioration.",
+  "摩耗限度、製造年、ゴムの劣化を確認。"
+ ],
+ "Honda 原廠定保每 10,000 km 執行輪胎對調，以平均前後輪磨耗（前後胎寬不同車款除外）。": [
+  "Follow the rotation schedule and check for staggered tire sizes.",
+  "指定のローテーション時期と前後サイズの違いを確認。"
+ ],
+ "若高速行駛（約 90–110 km/h）方向盤出現規律抖動，應檢查配重鉛塊並重做動平衡。": [
+  "If the wheel vibrates at speed, check weights and balance.",
+  "高速走行時に振動があればウェイトとバランスを確認。"
+ ],
+ "檢查徵兆：發動轉速變慢延遲、怠速大燈變暗、未發動電壓低於 12.2V。": [
+  "Check for slow cranking, dim headlights at idle and low voltage.",
+  "始動の遅れ、アイドリング時のライトの暗さ、電圧低下を点検。"
+ ],
+ "電瓶壽命主要受時間、高溫及短途啟停頻率影響，建議依健康度（CCA）檢測結果更換。": [
+  "Check battery health and CCA before replacement.",
+  "交換前にバッテリーの状態とCCAを確認。"
+ ],
+ "Honda 定保基本安全檢查項目；含大燈、方向燈、煞車燈、倒車燈、霧燈與喇叭功能。": [
+  "Check headlights, indicators, brake, reverse and fog lights and horn.",
+  "前照灯、方向指示器、制動灯、後退灯、霧灯、ホーンを点検。"
+ ],
+ "檢查膠條有無硬化裂痕、刷拭水痕或跳動異音，並確認噴水馬達作動。": [
+  "Check blade cracks, streaking, chatter and washer pump operation.",
+  "ゴムのひび、拭き残し、びびり音、ポンプの作動を確認。"
+ ],
+ "台灣日曬雨淋易使橡膠硬化，建議每年雨季前或刷拭不清時更換。": [
+  "Replace hardened blades or blades that leave streaks.",
+  "硬化や拭き残しがある場合に交換。"
+ ],
+ "車門鉸鏈、限位器、引擎蓋鎖扣上油潤滑，防止生鏽或開關異音。": [
+  "Lubricate hinges, door stops and hood latch to prevent rust and noise.",
+  "ヒンジ、ドアストッパー、ボンネットラッチを潤滑し、さびや異音を防止。"
+ ],
+ "有配備天窗之車款適用；防止落葉淤泥堵塞排水管導致車室漏水。": [
+  "Clear leaves and mud to prevent cabin leaks.",
+  "落ち葉や泥による詰まりと車内への雨漏りを防止。"
+ ],
+ "里程與時間以先到者為準；依使用者需求預設每 3,000 km 或 6 個月提醒（新車 300 km 建議首保）。": [
+  "Default reminder: 3,000 km or 6 months, whichever comes first. Check initial service timing.",
+  "初期設定は3,000kmまたは6か月の早い方。初回の時期も確認。"
+ ],
+ "多數速克達配備可重複清洗式金屬濾網，換機油時可定期拆下清潔鐵屑雜質。": [
+  "Clean reusable metal screens during oil service as needed.",
+  "再使用可能な金属ストレーナーはオイル交換時に必要に応じて清掃。"
+ ],
+ "配備濾紙式機油芯之檔車、大型重機或特定速克達車型適用（約每換 2 次機油換 1 次）。": [
+  "Applies to models with paper oil filters. Check replacement frequency.",
+  "紙製フィルター装着車の交換頻度を確認。"
+ ],
+ "檢查電極積碳與間隙，必要時清潔或提前更換。": [
+  "Check electrode deposits and gap. Clean or replace as needed.",
+  "電極の汚れと隙間を確認。必要に応じて清掃・交換。"
+ ],
+ "KYMCO／SYM／YAMAHA 多數機種建議每 10,000 km 檢查更換。": [
+  "Check the plug interval for your model.",
+  "車種別のプラグ交換時期を確認。"
+ ],
+ "台灣市區灰塵多，檢查濾紙是否嚴重黑髒或進油。": [
+  "Check for heavy dirt or oil contamination.",
+  "汚れやオイルの付着を確認。"
+ ],
+ "紙質濾芯髒污即更換，不可用高壓空氣反吹以免破壞纖維。": [
+  "Replace dirty paper filters. Avoid compressed air damage.",
+  "汚れた紙製フィルターは交換。高圧エアによる破損に注意。"
+ ],
+ "噴射機車定期清除節流閥積碳可改善怠速熄火、冷車難發動與油耗增加問題。": [
+  "Check throttle deposits if starting, idle or fuel economy worsens.",
+  "始動性・アイドリング・燃費悪化時はスロットルの汚れを確認。"
+ ],
+ "冷車狀態以厚薄規量測並調整，避免引擎異音（答答聲）或怠速熄火。": [
+  "Check cold valve clearance with a feeler gauge.",
+  "冷間時にシックネスゲージでバルブ隙間を確認。"
+ ],
+ "速克達 CVT 車種適用（新車 300 km 建議首換）；檔車無獨立齒輪油。": [
+  "For CVT scooters. Check initial change timing in the manual.",
+  "CVTスクーター用。初回交換時期は説明書を確認。"
+ ],
+ "速克達 CVT 適用；檢查皮帶寬度磨耗與內側齒溝有無龜裂。": [
+  "Check CVT belt width and cracks between teeth.",
+  "CVTベルトの幅と歯の間のひびを点検。"
+ ],
+ "屬高風險耗材，龜裂未換易於行駛中斷裂顧路，常跑山或高負載建議提前至 15,000 km 更換。": [
+  "Check for cracking and consider earlier service under heavy loads.",
+  "ひび割れを確認。高負荷時は早めに点検。"
+ ],
+ "檢查普利珠是否磨損變平（失圓）、滑件是否鬆動，避免起步抖動或尾速下降。": [
+  "Check rollers for flat spots and sliders for play.",
+  "ローラーの偏摩耗とスライダーのがたを確認。"
+ ],
+ "通常於更換驅動皮帶時一併檢視磨損並更換，省下重複拆裝工資。": [
+  "Inspect for wear during belt replacement.",
+  "ベルト交換時に摩耗も点検。"
+ ],
+ "清除離合器粉塵並檢查蹄片厚度與碗公是否變形燒藍（起步抖動常見主因）。": [
+  "Remove dust and check lining thickness, distortion and overheating.",
+  "ダスト除去、シューの厚さ、変形、焼けを確認。"
+ ],
+ "僅鏈條傳動檔車／重機適用；使用專用鏈條清潔劑與鏈條油保養，避免生鏽死目。": [
+  "For chain drives, use suitable chain cleaner and lubricant.",
+  "チェーン駆動車には専用クリーナーとチェーンオイルを使用。"
+ ],
+ "依原廠手冊規範調整鏈條垂度，並檢查前後齒盤磨耗。": [
+  "Follow the specified chain slack and check sprocket wear.",
+  "規定のたるみ量とスプロケット摩耗を確認。"
+ ],
+ "僅水冷式機車適用（氣冷車無水箱）；冷車檢查副水箱液面與水箱散熱片有無堵塞。": [
+  "Liquid-cooled models only. Check reservoir and radiator fins when cold.",
+  "水冷車のみ。冷間時にリザーブタンクとフィンの詰まりを確認。"
+ ],
+ "僅水冷式機車適用，依各車款原廠手冊更換合格水箱精。": [
+  "Use the specified coolant for liquid-cooled models.",
+  "水冷車は指定の冷却液を使用。"
+ ],
+ "噴射機車多為汽油泵浦內建濾網，依原廠手冊檢查清潔或更換。": [
+  "Check the pump screen service procedure in the manual.",
+  "ポンプ内フィルターの整備手順を説明書で確認。"
+ ],
+ "檢查油管有無龜裂硬化或滲漏。": [
+  "Check hoses for cracking, hardening or leaks.",
+  "配管の亀裂、硬化、漏れを確認。"
+ ],
+ "碟煞車種適用；觀察總泵視窗液面高度與油色（混濁變暗須更換）。": [
+  "Check the sight glass for fluid level and discoloration.",
+  "点検窓で液量と変色を確認。"
+ ],
+ "碟煞車種適用；建議最遲每 2 年更換一次（鼓煞無液壓油管路則免）。": [
+  "For hydraulic disc brakes, follow the fluid change interval.",
+  "油圧ディスクブレーキの交換時期を確認。"
+ ],
+ "碟煞看來令片磨耗指示溝槽，鼓煞看煞車搖臂磨耗指示刻度。": [
+  "Check pad grooves or drum wear indicators.",
+  "パッドの溝またはドラムの摩耗表示を確認。"
+ ],
+ "經常雙載、跑山或急煞者磨耗較快，磨近極限指示線即須更換。": [
+  "Replace near the wear limit. Riding conditions affect wear.",
+  "使用限度に近づいたら交換。走行条件で摩耗は変化します。"
+ ],
+ "檢查碟盤厚度與吃溝狀況、煞車油管有無龜裂膨脹，鼓煞則調整自由間隙。": [
+  "Check disc thickness and hoses, or drum brake free play.",
+  "ディスク厚とホース、またはドラムブレーキの遊びを確認。"
+ ],
+ "檢查前叉內管有無油漬滲漏、防塵套龜裂或按壓觸底異音。": [
+  "Check forks for leaks, seal damage and bottoming noise.",
+  "フォークの漏れ、シールの傷み、底付き音を確認。"
+ ],
+ "前叉油長期使用會乳化衰退導致阻尼不足，建議定期更換並一併檢查油封。": [
+  "Check damping and seals when changing fork oil.",
+  "フォークオイル交換時に減衰とシールを確認。"
+ ],
+ "檢查避震器阻尼有無漏油、過坑洞是否過度彈跳觸底，依車況評估更換。": [
+  "Look for leaks, excessive bounce or bottoming.",
+  "漏れ、過度な跳ね、底付きを点検。"
+ ],
+ "冷胎狀態量測並依車身貼紙或手冊建議胎壓調整。": [
+  "Check cold pressure against the vehicle label or manual.",
+  "冷間時に車体表示または説明書の指定圧を確認。"
+ ],
+ "台灣法規最低標準為 0.8 mm（磨耗指示平臺），建議低於 1–1.5 mm 即更換，並檢查有無中釘龜裂。": [
+  "Inspect tread depth, punctures and cracking.",
+  "溝の深さ、異物、ひびを確認。"
+ ],
+ "機車無須調胎；磨至 0.8 mm 法規指示點或胎齡滿 5 年老化龜裂即須更換。": [
+  "Inspect wear indicators, age and cracks. Motorcycle tires are not rotated.",
+  "摩耗表示、経年、ひびを確認。二輪車のタイヤは前後交換しません。"
+ ],
+ "檢查徵兆：電發無力／轉速慢、啟動繼電器「噠噠」聲、儀表電壓低於 12V。": [
+  "Check for weak starting, relay clicks and low voltage.",
+  "始動不良、リレー音、電圧低下を確認。"
+ ],
+ "常短途騎乘或配備怠速熄火／行車紀錄器者電瓶壽命較短，建議依檢測結果更換。": [
+  "Short trips and accessories affect service life. Check battery health.",
+  "短距離走行や電装品の影響を考慮し、状態を点検。"
+ ],
+ "確認頭燈（遠近燈）、方向燈、煞車燈、尾燈、牌照燈與喇叭正常運作。": [
+  "Test high and low beams, indicators, brake, tail and plate lights, and horn.",
+  "前照灯の上下、方向指示器、制動灯、尾灯、番号灯、ホーンを確認。"
+ ],
+ "架起中柱左右轉動龍頭，檢查有無卡頓、段差感或前輪前後晃動間隙。": [
+  "Check for steering notches, binding or play.",
+  "ハンドルの引っかかり、段付き、がたを点検。"
+ ],
+ "潤滑側柱、中柱轉軸與回位彈簧，避免生鏽卡住或自動回彈不良。": [
+  "Lubricate stand pivots and return springs.",
+  "スタンドの支点と戻しばねを潤滑。"
+ ],
+ "檢查輪軸螺帽、排氣管吊架、卡鉗座及引擎吊架螺絲有無鬆動。": [
+  "Check axle nuts, exhaust supports, caliper mounts and engine mounts.",
+  "車軸ナット、マフラー、キャリパー、エンジン取付部の緩みを確認。"
+ ],
+ "依地方稅務機關公告": [
+  "Check local tax notices",
+  "地方税務機関の案内を確認"
+ ],
+ "每年 4/30 前，依繳款通知": [
+  "By April 30 each year, per payment notice",
+  "毎年4月30日まで。納付通知を確認"
+ ],
+ "依主管機關公告": [
+  "Check official notices",
+  "管轄機関の案内を確認"
+ ],
+ "依監理站通知": [
+  "Check motor vehicle office notices",
+  "監理所の通知を確認"
+ ],
+ "每年 7/31 前，依繳款通知": [
+  "By July 31 each year, per payment notice",
+  "毎年7月31日まで。納付通知を確認"
+ ],
+ "以保單到期日為準": [
+  "Use the policy expiry date",
+  "保険の満期日を確認"
+ ],
+ "第三人責任、車體、竊盜等，以保單為準": [
+  "Liability, damage and theft coverage depend on your policy",
+  "賠償・車両・盗難などの補償は保険証券を確認"
+ ],
+ "發照月份前後各一個月，每年一次": [
+  "Annually, within one month of the registration month",
+  "年1回、登録月の前後1か月"
+ ],
+ "滿八年每兩年一次，依檢驗通知": [
+  "Every two years from year eight. Check the notice.",
+  "8年経過後は2年ごと。通知を確認"
+ ],
+ "自行設定期限": [
+  "Set your own deadline",
+  "期限を指定"
+ ],
+ "驗車前請確認強制險效期至少 30 日。": [
+  "Check that compulsory coverage has at least 30 days left.",
+  "車検前に強制保険の残存期間が30日以上あるか確認してください。"
+ ],
+ "強制險在預定驗車日的剩餘效期不足 30 日，請先續保。": [
+  "Less than 30 days of compulsory coverage remain at inspection. Renew first.",
+  "車検時の強制保険残存期間が30日未満です。先に更新してください。"
+ ],
+ "／": [
+  " / ",
+  "／"
+ ],
+ "依行照指定日，前後各一個月；每年兩次": [
+  "Within one month before or after the scheduled date, twice yearly",
+  "指定日の前後1か月、年2回"
+ ],
+ "依行照指定日，前後各一個月；每年一次": [
+  "Within one month before or after the scheduled date, once yearly",
+  "指定日の前後1か月、年1回"
+ ],
+ "依行照指定日，前後各一個月；週期依出廠車齡": [
+  "Within one month before or after the scheduled date, based on vehicle age",
+  "指定日の前後1か月、車齢による"
+ ],
+ "提前 {days} 天": [
+  "{days} days before",
+  "{days}日前"
+ ],
+ "距上次加油超過 90 天": [
+  "Over 90 days since the last fill",
+  "前回給油から90日以上"
+ ],
+ "汽油久放": [
+  "Stored fuel",
+  "燃料の長期保管"
+ ],
+ "台灣預設": [
+  "Taiwan preset",
+  "台湾の既定値"
+ ],
+ "美國預設": [
+  "US preset",
+  "米国の既定値"
+ ],
+ "換算匯率": [
+  "Exchange rate",
+  "換算レート"
+ ],
+ "輸入正數匯率，所有金額以此匯率換算。": [
+  "Enter a positive rate. All displayed amounts use this rate.",
+  "正のレートを入力してください。表示金額はこのレートで換算します。"
+ ],
+ "顯示預覽": [
+  "Preview",
+  "表示例"
+ ],
+ "顯示設定適用於此瀏覽器。新增、編輯與匯出沿用原始單位 km、L、kWh、TWD。": [
+  "Settings apply to this browser. Entry, editing, and export use the source units km, L, kWh and TWD.",
+  "設定はこのブラウザに適用されます。入力・編集・出力の単位は km、L、kWh、TWD です。"
+ ],
+ "每單位距離": [
+  "Per unit distance",
+  "距離あたり"
+ ],
+ "含折舊的單位距離成本": [
+  "Cost per distance incl. depreciation",
+  "減価償却込みの距離あたり費用"
+ ],
+ "換算匯率：1 TWD = {rate} {currency}": [
+  "Exchange rate: 1 TWD = {rate} {currency}",
+  "換算レート：1 TWD = {rate} {currency}"
+ ],
+ "平均每單位油量省": [
+  "Average savings per unit of fuel",
+  "燃料単位あたりの平均節約額"
+ ],
+ "地區預設": [
+  "Regional preset",
+  "地域プリセット"
+ ],
+ "日本預設": [
+  "Japan preset",
+  "日本の既定値"
+ ],
+ "歐洲公制預設": [
+  "European metric preset",
+  "欧州メートル法"
+ ],
+ "套用地區預設值": [
+  "Apply preset",
+  "既定値を適用"
+ ],
+ "油耗單位": [
+  "Fuel economy unit",
+  "燃費の単位"
+ ],
+ "胎壓單位": [
+  "Tire pressure unit",
+  "空気圧の単位"
+ ],
+ "設定適用於此瀏覽器。匯入與匯出維持原始格式。": [
+  "Settings apply to this browser. Import and export use the source format.",
+  "設定はこのブラウザに適用します。入出力の形式は維持されます。"
+ ],
+ "購車價格": [
+  "Purchase price",
+  "購入価格"
+ ],
+ "油箱容量": [
+  "Fuel tank capacity",
+  "燃料タンク容量"
+ ],
+ "家用電價": [
+  "Home electricity rate",
+  "自宅電気料金"
+ ],
+ "換電月租預設金額": [
+  "Battery subscription fee",
+  "バッテリー交換の月額"
+ ],
+ "機油提醒里程": [
+  "Oil change reminder distance",
+  "オイル交換通知距離"
+ ],
+ "保費": [
+  "Premium",
+  "保険料"
+ ],
+ "實付金額": [
+  "Amount paid",
+  "支払額"
+ ],
+ "地區常用里程": [
+  "Common regional distances",
+  "地域の走行距離の目安"
+ ],
+ "依車輛手冊選擇保養間隔": [
+  "Use your vehicle manual to choose a service interval.",
+  "車両の取扱説明書に従って整備間隔を選んでください。"
+ ],
+ "登入 Google": [
+  "Sign in to Google",
+  "Google にログイン"
+ ]
+}
