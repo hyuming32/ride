@@ -1,6 +1,10 @@
 
 export const styles = {
-  illustrated: '彩色插畫', minimal: '極簡線條', classic: '經典色塊',
+  illustrated: '彩色插畫',
+  minimal: '極簡線條',
+  classic: '經典色塊',
+  tech: '深色科技',
+  retro: '復古機械',
 };
 export type Style = keyof typeof styles;
 const key = 'ridewell-dev-theme';
@@ -33,7 +37,8 @@ const icons: Record<string,string> = {
  'dues/inspection':'inspection','dues/license':'tax','dues/road':'road','dues/insurance':'insurance','dues/history':'history',
  'cost/overview':'cost','cost/records':'coins','cost/categories':'pie','cost/yearly':'year','cost/depreciation':'depreciation','cost/trend':'chart',
  'settings/vehicle':'vehicle','settings/language':'language','settings/appearance':'palette','settings/units':'units','settings/drive':'cloud','settings/exchange':'transfer','settings/preferences':'sliders','settings/about':'info',
- 'energy/import':'transfer','energy/charge-import':'transfer','maintenance/import':'transfer','maintenance/topics':'notes','vehicles/new':'vehicle',
+ 'energy/import':'transfer','energy/import-charge':'transfer','maintenance/import':'transfer','maintenance/topics':'notes','vehicles/new':'vehicle',
+ 'energy':'fuel','maintenance':'maintenance','dues':'dues','cost':'cost','calendar':'calendar','reminders':'reminder','settings':'settings',
 };
 export function glyphFor(path:string){
  return icons[path] ?? icons[path.split('?')[0]] ?? icons[path.split('/').slice(0,2).join('/')];

@@ -37,6 +37,8 @@ export const messages: Record<string, readonly [english: string, japanese: strin
   '科技深色': ['Dark tech', 'ダークテック'],
   '復古風': ['Retro', 'レトロ'],
   '經典色塊': ['Classic', 'クラシック'],
+  '深色科技': ['Dark Tech', 'ダークテック'],
+  '復古機械': ['Retro Mechanical', 'レトロメカニカル'],
   '已套用至本機': ['Applied on this device', 'この端末に適用済み'],
   '僅本次有效': ['This session only', '今回のみ有効'],
   '語系': ['Language', '言語'],

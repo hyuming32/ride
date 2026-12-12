@@ -908,3 +908,150 @@ header:has(+ .dashboard-page) h1 {overflow-wrap:normal}
 html:not([lang="zh-Hant"]) .next-home-grid h2 {font-size:1rem}
 html:not([lang="zh-Hant"]) .next-home-grid .tile {padding:11px}
 html:not([lang="zh-Hant"]) .next-home-grid .tile>div{min-width:0}
+
+/* Dark Tech and Retro Mechanical use the same surfaces throughout the app. */
+#root:has(header[data-look="tech"]) {
+  color-scheme: dark;
+  --paper: #071724;
+  --theme-surface: #0f2839;
+  --theme-field: #0a2030;
+  --theme-border: #40768b;
+  --theme-text: #edfaff;
+  --theme-accent: #71edf5;
+  --theme-selected: #76e7ed;
+  --theme-selected-ink: #07212c;
+  --theme-header: #06131e;
+  --theme-danger: #ffaba6;
+  --theme-note: #172e40;
+  --theme-muted: #b8d7e2;
+  --theme-tile: linear-gradient(150deg, #0d2c40, #061824);
+  --theme-radius: 13px;
+  --line: var(--theme-border);
+  color: var(--theme-text);
+}
+#root:has(header[data-look="retro"]) {
+  --paper: #f3e7ce;
+  --theme-surface: #f8eed8;
+  --theme-field: #fff7e6;
+  --theme-border: #8b7955;
+  --theme-text: #342917;
+  --theme-accent: #4e5a31;
+  --theme-selected: #526038;
+  --theme-selected-ink: #fff8e4;
+  --theme-header: #4b3b27;
+  --theme-danger: #842f26;
+  --theme-note: #efe1c3;
+  --theme-muted: #685636;
+  --theme-tile: linear-gradient(150deg, #faf0da, #ecddba);
+  --theme-radius: 9px;
+  --line: var(--theme-border);
+  color: var(--theme-text);
+}
+header:is([data-look="tech"], [data-look="retro"]) {
+  background: var(--theme-header);
+  border-bottom: 1px solid var(--theme-border);
+}
+header:is([data-look="tech"], [data-look="retro"]) h1 .home-icon {
+  background: var(--theme-field);
+  border: 1px solid var(--theme-border);
+}
+@media screen {
+  body:has(header[data-look="tech"]) { background: #04101a; }
+  body:has(header[data-look="retro"]) { background: #d7c5a4; }
+}
+main:is([data-look="tech"], [data-look="retro"]) .next-service,
+main:is([data-look="tech"], [data-look="retro"]) .tile,
+.section-menu:is([data-look="tech"], [data-look="retro"]) nav a {
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+  background: var(--theme-tile) !important;
+  color: var(--theme-text) !important;
+  box-shadow: none;
+}
+main[data-look="tech"] .tile,
+.section-menu[data-look="tech"] nav a {
+  border-color: #33859a;
+  box-shadow: inset 0 0 12px #1a92a721;
+}
+main[data-look="retro"] .tile,
+.section-menu[data-look="retro"] nav a {
+  box-shadow: inset 0 0 0 2px #fff5df, 0 2px 0 #c5b086;
+}
+.section-menu:is([data-look="tech"], [data-look="retro"]) nav a > :last-child { color: var(--theme-accent); }
+main:is([data-look="tech"], [data-look="retro"]) :is(.card, .vehicle-card) {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+main:is([data-look="tech"], [data-look="retro"]) .vehicle-image {
+  background: var(--theme-tile);
+  color: var(--theme-accent);
+}
+main:is([data-look="tech"], [data-look="retro"]) :is(.cost-tone, .maintenance-tone, .note-tone, .dues-tone, .energy-tone).card {
+  background: var(--theme-note);
+}
+main:is([data-look="tech"], [data-look="retro"]) .reminders ul { color: var(--theme-text); }
+main:is([data-look="tech"], [data-look="retro"]) .reminder-when { color: var(--theme-danger); }
+main:is([data-look="tech"], [data-look="retro"]) :is(button, .button, summary):not(.danger, .reminder-open, .look-grid button, .sign-keypad button, .sign button),
+main:is([data-look="tech"], [data-look="retro"]) :is(input:not([type="checkbox"], .ocr-filled), select, textarea) {
+  background: var(--theme-field);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+main:is([data-look="tech"], [data-look="retro"]) :is(button, .button):is(.primary, .selected, [aria-pressed="true"]):not(.look-grid button, .sign-keypad button, .sign button, .danger) {
+  background: var(--theme-selected);
+  border-color: var(--theme-selected);
+  color: var(--theme-selected-ink);
+}
+main:is([data-look="tech"], [data-look="retro"]) :focus-visible { outline-color: var(--theme-accent); }
+main[data-look="tech"] :is(.fuel-summary, .energy-estimate, .photo-date, .photo-advice, .history-missing, .badge, .warning) { color-scheme: light; }
+main[data-look="tech"] .fuel-import-table tr[data-tone="error"] { color: #842f26; }
+.look-grid button[data-look="tech"] { background: #0b2334; border-color: #33859a; color: #effcff; }
+.look-grid button[data-look="retro"] { background: #f3e7ce; border-color: #8b7955; color: #342917; }
+.look-grid button[data-look="tech"][aria-pressed="true"] { outline-color: #2aa7bb; }
+.look-grid button[data-look="retro"][aria-pressed="true"] { outline-color: #526038; }
+.look-grid button[data-look="tech"] b { background: #76e7ed; border-color: #76e7ed; color: #07212c; }
+.look-grid button[data-look="retro"] b { background: #526038; border-color: #526038; }
+
+@media print {
+  #root:has(header:is([data-look="tech"], [data-look="retro"])) {
+    color-scheme: light;
+    --paper: #fff;
+    --theme-surface: #fff;
+    --theme-field: #fff;
+    --theme-text: #111;
+    --theme-note: #fff;
+    --theme-header: #fff;
+  }
+  header:is([data-look="tech"], [data-look="retro"]) { color: #111; }
+}
+main[data-look="tech"] :is(.app-version, .spec-list small, .car-value small, .comparison-vs, .fuel-import-calculated) { color: var(--theme-muted); }
+main[data-look="tech"] :is(.comparison-reset, .expense-spread) { color: var(--theme-accent); }
+main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.summary-sheet, .summary-top, .cost-ring::before) {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.segments, thead, tfoot, .cost-meter) {
+  background: var(--theme-note);
+}
+main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(th, td, .split-line) { border-color: var(--theme-border); }
+main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.cost-guide, .summary-top small) { color: var(--theme-muted); }
+main:is([data-look="tech"], [data-look="retro"]).cost-overview .cost-guide a { color: var(--theme-accent); }
+
+main[data-look="tech"] :is(.fuel-hint, .fuel-pair .field, .number-pad-placeholder, .fuel-photos > p, .fuel-previous small) {
+  color: var(--theme-muted);
+}
+main[data-look="tech"] .fuel-import-link { color: var(--theme-accent); }
+main:is([data-look="tech"], [data-look="retro"]) :is(.sign-unit, .sign-keypad, .fuel-menu) {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+main:is([data-look="tech"], [data-look="retro"]) .sign-keypad-heading,
+main:is([data-look="tech"], [data-look="retro"]) .sign-keypad-heading small { color: var(--theme-muted); }
+main[data-look="tech"] .sign-keypad-keys button:not(.sign-keypad-confirm) {
+  background: var(--theme-field);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+main[data-look="tech"] .sign-keypad-keys .sign-keypad-confirm { color: #211300; }

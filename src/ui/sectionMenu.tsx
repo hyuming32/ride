@@ -14,7 +14,7 @@ export function SectionMenu({ title, icon, items }: { title: string; icon: MenuI
     <Banner name={icon}/>
     <nav aria-label={t(title)}>
       {items.map(item => <Link key={item.path} to={root + '/' + item.path}>
-        <Glyph id={glyphFor(item.path)}/><span>{t(item.label)}</span><span aria-hidden="true">›</span>
+        <Glyph id={glyphFor(item.path) ?? (icon === 'energy' ? 'fuel' : icon)}/><span>{t(item.label)}</span><span aria-hidden="true">›</span>
       </Link>)}
     </nav>
   </Page>;
