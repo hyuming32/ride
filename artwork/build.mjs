@@ -81,7 +81,8 @@ function maintenanceScene(palette, minimal) {
 
   const sideProfile =
     path('M34 170V137Q34 125 48 121L92 84Q102 76 115 76H179Q197 76 209 90L235 119L284 127Q304 131 306 145V170Q306 177 298 177H42Q34 177 34 170Z', paint) +
-    path('M68 119L105 88H133V119ZM146 88H179Q190 88 199 98L217 119H146Z', glass) +
+    // Keep the rear glass edge parallel to the straight segment of the tail outline.
+    path('M62 119L100.5 86.625H133V119ZM146 88H179Q190 88 199 98L217 119H146Z', glass) +
     path('M136 126V168M148 134H164M65 166H276') +
     path('M36 139H49V151H36Z', minimal ? white : palette?.signal ?? red) +
     path('M288 137L300 141V149H288Z', metal) +

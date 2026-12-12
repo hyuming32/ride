@@ -23,7 +23,7 @@ const maintenanceArtworkRevision = '?v=2';
 
 export function Banner({name,style=active}:{name:Section;style?:Style}) {
   if(style==="classic") return null;
-  const revision = name === 'maintenance' ? maintenanceArtworkRevision : '';
+  const revision = name === 'maintenance' ? '?v=3' : '';
   return <img className="scene" alt="" width="720" height="240" src={'/themes/'+style+'/banner-'+name+'.svg'+revision} />;
 }
 export function HomeIcon({name,style=active}:{name:Section;style?:Style}) {
