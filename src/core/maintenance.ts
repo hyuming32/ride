@@ -59,7 +59,7 @@ export function maintenanceReminders(
       if (!performed && /coolant|reduction/.test(rule.id)) reminders.push(rule.name + '：' + rule.note);
       continue;
     }
-    const baseDate = performed?.at ?? vehicle.purchasedOn ?? vehicle.createdAt;
+    const baseDate = performed?.at || vehicle.purchasedOn || vehicle.createdAt;
     const date = rule.intervalMonths ? addMonths(baseDate, rule.intervalMonths) : undefined;
     const intervalKm = rule.id === oilRule ? settings?.oilKm ?? rule.intervalKm : rule.intervalKm;
     const baseKm = performed?.odometer ?? vehicle.odometer;

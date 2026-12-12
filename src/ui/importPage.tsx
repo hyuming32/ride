@@ -1,3 +1,4 @@
+import { useLocale as useUILanguage } from './locale';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { writeCsv } from '../core/csv';
@@ -52,6 +53,7 @@ export function importNumber(value: number | undefined, calculated = false) {
 }
 
 export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportConfig<R, P> }) {
+  const { t: trUI } = useUILanguage();
   const { vehicle: current, root } = useRide();
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState<Vehicle[]>();
@@ -184,18 +186,18 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
     (vehicles && !vehicles.length ? '找不到可匯入的車輛' : '') ||
     (table && records && !rows.length ? '找不到任何資料列。請填寫資料並移除範例標記。' : '');
 
-  return <Page title={'批次匯入' + config.label} back={root + '/' + config.section} layout="import-page">
+  return <Page title={trUI("批次匯入") + ' ' + trUI(config.label)} back={root + '/' + config.section} layout="import-page">
     <Card>
       <ol className="fuel-import-steps">
-        <li>下載範本</li>
-        <li>填好存檔</li>
-        <li>選車輛並上傳</li>
+        <li>{trUI("下載範本")}</li>
+        <li>{trUI("填好存檔")}</li>
+        <li>{trUI("選車輛並上傳")}</li>
       </ol>
       <div className="wrap">
-        <button type="button" onClick={() => template('xlsx')}>下載 Excel 範本</button>
-        <button type="button" onClick={() => template('csv')}>下載 CSV 範本</button>
+        <button type="button" onClick={() => template('xlsx')}>{trUI("下載 Excel 範本")}</button>
+        <button type="button" onClick={() => template('csv')}>{trUI("下載 CSV 範本")}</button>
       </div>
-      <small>日期可輸入 20240315、民國 113/03/15 或月日 0315。只有月日時，優先使用檔案該列的年度。{config.help}</small>
+      <small>{trUI("日期可輸入 20240315、民國 113/03/15 或月日 0315。只有月日時，優先使用檔案該列的年度。")} {trUI(config.help)}</small>
     </Card>
     <Card>
       <Field label="匯入到車輛">
@@ -205,7 +207,7 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
           setSaveError('');
           setId(event.target.value);
         }}>
-          {!vehicle && <option value="" disabled>{vehicles ? '請選擇車輛' : '載入車輛中…'}</option>}
+          {!vehicle && <option value="" disabled>{vehicles ? trUI("請選擇車輛") : trUI("載入車輛中…")}</option>}
           {vehicles?.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>
       </Field>
@@ -218,9 +220,9 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
           {Array.from({ length: 21 }, (_, index) => thisYear - index)
             .map(year => <option key={year} value={year}>{year}</option>)}
         </select>
-        <small>日期只有月日且該列未填年度時使用。</small>
+        <small>{trUI("日期只有月日且該列未填年度時使用。")}</small>
       </Field>
-      <label className="upload button fuel-import-upload">選擇檔案
+      <label className="upload button fuel-import-upload">{trUI("選擇檔案")}
         <input type="file" accept={'.xlsx,.csv,.txt,.xls,text/csv,text/plain,' + xlsxMime} disabled={busy || !vehicle}
           onChange={event => {
             const file = event.currentTarget.files?.[0];
@@ -230,13 +232,13 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
       </label>
       {name && <small>{name}</small>}
       {(reading || (vehicle && !records && !loadError)) &&
-        <small role="status">{reading ? '讀取檔案中…' : '載入車輛紀錄中…'}</small>}
+        <small role="status">{reading ? trUI("讀取檔案中…") : trUI("載入車輛紀錄中…")}</small>}
     </Card>
-    {issue && <Card className="fuel-import-error"><div role="alert">{issue}</div></Card>}
+    {issue && <Card className="fuel-import-error"><div role="alert">{trUI(issue)}</div></Card>}
     {!!rows.length && <>
       <Card>
-        <p>共 {rows.length} 列：可匯入 {valid.length - overwriteBlocked} 筆、有問題 {rows.length - valid.length + overwriteBlocked} 筆（不會匯入）、與現有紀錄重複 {duplicates} 筆</p>
-        <div className="fuel-import-scroll" role="region" aria-label="匯入預覽" tabIndex={0}>
+        <p>{trUI("共")} {rows.length} {trUI("列：可匯入")} {valid.length - overwriteBlocked} {trUI("筆、有問題")} {rows.length - valid.length + overwriteBlocked} {trUI("筆（不會匯入）、與現有紀錄重複")} {duplicates} {trUI("筆")}</p>
+        <div className="fuel-import-scroll" role="region" aria-label={trUI("匯入預覽")} tabIndex={0}>
           <table className="fuel-import-table">
             <thead><tr>{['列號', '日期', '里程', ...preview.map(column => column.label)].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{rows.map((row, index) => {
@@ -258,7 +260,7 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
                   <td colSpan={3 + preview.length}>
                     <div className="fuel-import-reason-content">
                       {errors.map(error => <div key={error} data-tone="error">{error}</div>)}
-                      {duplicate && <div data-tone="duplicate">已有紀錄</div>}
+                      {duplicate && <div data-tone="duplicate">{trUI("已有紀錄")}</div>}
                       {row.warnings.map(warning => <div key={warning} data-tone="warning">{warning}</div>)}
                     </div>
                   </td>
@@ -269,15 +271,15 @@ export function ImportPage<R, P extends ImportRow>({ config }: { config: ImportC
         </div>
       </Card>
       {duplicates > 0 && <Card className="fuel-import-duplicates">
-        <p>有 {duplicates} 筆跟現有紀錄{config.duplicateKey}</p>
-        <div className="wrap" role="group" aria-label="重複紀錄處理方式">
-          <button type="button" disabled={busy} aria-pressed={choice === 'overwrite'} onClick={() => setChoice('overwrite')}>覆蓋現有紀錄</button>
-          <button type="button" disabled={busy} aria-pressed={choice === 'skip'} onClick={() => setChoice('skip')}>跳過這些列</button>
+        <p>{trUI("有")} {duplicates} {trUI("筆跟現有紀錄")}{trUI(config.duplicateKey)}</p>
+        <div className="wrap" role="group" aria-label={trUI("重複紀錄處理方式")}>
+          <button type="button" disabled={busy} aria-pressed={choice === 'overwrite'} onClick={() => setChoice('overwrite')}>{trUI("覆蓋現有紀錄")}</button>
+          <button type="button" disabled={busy} aria-pressed={choice === 'skip'} onClick={() => setChoice('skip')}>{trUI("跳過這些列")}</button>
         </div>
-        {needsChoice && <small>請先選擇重複的紀錄要覆蓋還是跳過</small>}
+        {needsChoice && <small>{trUI("請先選擇重複的紀錄要覆蓋還是跳過")}</small>}
       </Card>}
       <button className="primary" type="button" disabled={busy || needsChoice || count === 0} onClick={() => void save()}>
-        {saving ? '匯入中…' : '匯入 ' + count + ' 筆'}
+        {saving ? trUI("匯入中…") : trUI("匯入")+" " + count + " "+trUI("筆")}
       </button>
     </>}
   </Page>;

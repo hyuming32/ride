@@ -25,6 +25,17 @@ const records: Bundle = {
 function mockRepo() {
   return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async (_bundle: Bundle) => {}) };
 }
+it('接受含車輛備份 ZIP 和試算表的 Google Drive 資料夾下載', async () => {
+  const mock = mockRepo();
+  const repo = mock as unknown as Repository;
+  const inner = await exportZip(repo, 'v');
+  const packed = zipSync({ '車輛/ridewell-backup.zip': inner, '車輛/能源補給.xlsx': new Uint8Array() });
+  expect(await importZip(repo, new Blob([Uint8Array.from(packed).buffer]))).toBe(1);
+  expect(mock.merge.mock.calls[0][0].energy_logs).toEqual(expect.arrayContaining([
+    expect.objectContaining({ amount: 600, unitPrice: 30, liters: 20 }),
+  ]));
+});
+
 describe('停車費攤提欄位', () => {
   const expense = { ...row, id: 'park', kind: 'parking' as const, amount: 6000, at: '2026-12-01', note: '', title: '季繳車位', months: 3, startMonth: '2026-12' };
   const bundle: Bundle = { ...records, expenses: [expense] };

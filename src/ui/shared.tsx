@@ -1,3 +1,5 @@
+import { useLocale as useUILanguage } from './locale';
+import { currentStyle, glyphFor, Glyph } from './homeIcon';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLocale } from './locale';
@@ -21,16 +23,20 @@ export const unpairs = (list?: { key: string; value: string }[]) => list?.map(it
 
 export function Header({ title, sub, back, action }: { title: string; sub?: string; back?: string; action?: ReactNode }) {
   const { t } = useLocale();
-  return <header>
+  const location = useLocation();
+  const route = location.pathname.replace(/^\/v\/[^/]+\//, '');
+  const id = glyphFor(route + location.search) || (route === '/vehicles' || route === '/vehicles/new' ? 'vehicle' : undefined);
+  return <header data-look={currentStyle()}>
     {(back || action) && <div className="top">{back ? <Link to={back}>‹ {t(back === '/vehicles' ? '切換車輛' : '返回')}</Link> : <span />}{action}</div>}
-    <h1>{title}</h1>{sub && <p>{sub}</p>}
+    <h1>{id && <Glyph id={id}/>}{title}</h1>{sub && <p>{sub}</p>}
   </header>;
 }
 export function Page({ title, back, children, sub, action, layout }: { title: string; back?: string; children: ReactNode; sub?: string; action?: ReactNode; layout?: string }) {
   const { t } = useLocale();
-  return <><Header title={t(title)} back={back} sub={sub} action={action} /><main className={layout}>{children}</main></>;
+  return <><Header title={t(title)} back={back} sub={sub} action={action} /><main data-look={currentStyle()} className={layout}>{children}</main></>;
 }
 export function SaveNotice() {
+  const { t: trUI } = useUILanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState<string>();
@@ -40,7 +46,7 @@ export function SaveNotice() {
     navigate(location.pathname + location.search, { replace: true, state: null });
   }, [location, navigate]);
   return notice ? <div className="photo-advice warning between" role="status">{notice}
-    <button type="button" aria-label="關閉儲存提示" onClick={() => setNotice(undefined)}>×</button>
+    <button type="button" aria-label={trUI("關閉儲存提示")} onClick={() => setNotice(undefined)}>×</button>
   </div> : null;
 }
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -81,6 +87,7 @@ export function Segments<T extends string>({ options, current, change }: { optio
   )}</div>;
 }
 export function Form({ save, children, label = '儲存', disabled = false }: { save: (data: FormData) => Promise<void>; children?: ReactNode; label?: string; disabled?: boolean }) {
+  const { t: trUI } = useUILanguage();
   const { t } = useLocale();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -90,7 +97,7 @@ export function Form({ save, children, label = '儲存', disabled = false }: { s
     setBusy(true);
     setStatus('');
     try { await save(new FormData(event.currentTarget)); }
-    catch (error) { setStatus(error instanceof Error ? error.message : '儲存失敗，請重試'); }
+    catch (error) { setStatus(error instanceof Error ? error.message : trUI("儲存失敗，請重試")); }
     finally { setBusy(false); }
   }
   return <form onSubmit={submit} className="stack">{children}
@@ -117,6 +124,7 @@ export function StoredImage({ blob, alt }: { blob?: Blob; alt: string }) {
 export function PhotoPick({ onPick, blob, compact = false }: {
   onPick: (image: ImageData) => void; blob?: Blob; compact?: boolean;
 }) {
+  const { t: trUI } = useUILanguage();
   const { t } = useLocale();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -128,7 +136,7 @@ export function PhotoPick({ onPick, blob, compact = false }: {
       const { blob, takenAt } = await load();
       onPick(await compressPhoto(blob, camera, takenAt));
     }
-    catch { setError('照片未載入，可重試或繼續手動輸入。'); }
+    catch { setError(trUI("照片未載入，可重試或繼續手動輸入。")); }
     finally { setBusy(false); }
   }
   return <div className="photo-pick">

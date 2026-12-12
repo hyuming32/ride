@@ -1,3 +1,4 @@
+import { useLocale as useUILanguage } from './locale';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 export function splitDecimal(value: number, widths: readonly number[]) {
@@ -64,6 +65,7 @@ export function WheelNumber({ label, name, value, min, max, precision, filled, o
   label: string; name: string; value: number; min: number; max: number; precision: number;
   filled?: boolean; onChange: (value: number) => void;
 }) {
+  const { t: trUI } = useUILanguage();
   const id = useId();
   const [draft, setDraft] = useState<string>();
   const widths = [2, ...Array<number>(precision).fill(1)];
@@ -107,6 +109,6 @@ export function WheelNumber({ label, name, value, min, max, precision, filled, o
             }} />
         </div>)}
     </div>
-    {filled && <small id={id + '-hint'}>辨識，請確認</small>}
+    {filled && <small id={id + '-hint'}>{trUI("辨識，請確認")}</small>}
   </div>;
 }

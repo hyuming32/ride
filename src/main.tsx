@@ -1,3 +1,4 @@
+import { DisplayUnitsProvider } from './ui/displayUnits';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
@@ -6,14 +7,14 @@ import { planSeries } from './core/recurringDues';
 import { addMonths, recordTime, today } from './core/time';
 import { SHARED, type Reminder, type Settings, type Tables, type Vehicle } from './data/model';
 import { defaultSettings, newRow, repo, tableNames, touch } from './data/repo';
-import { Calendar, Cost, Dashboard, Dues } from './ui/dashboard';
+import { Calendar, Cost, CostMenu, costSections, Dashboard, Dues, DuesMenu, dueSections } from './ui/dashboard';
 import { Context, mileageRecords, type Dataset } from './ui/context';
 import { ServiceImport } from './ui/serviceImport';
 import { EnergyRoutes } from './ui/energy';
-import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, Trip } from './ui/maintenance';
+import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, serviceSections, Trip } from './ui/maintenance';
 import { registerWorker, useReminderNotifications } from './ui/notify';
 import { Reminders } from './ui/reminders';
-import { SettingsPage } from './ui/settings';
+import { SettingsMenu, SettingsPage, settingSections } from './ui/settings';
 import { LocaleProvider, useLocale } from './ui/locale';
 import { Page } from './ui/shared';
 import { VehicleEditor, Vehicles, VehicleSettings } from './ui/vehicles';
@@ -131,20 +132,28 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
     <Routes>
       <Route index element={<Dashboard />} />
       <Route path="energy/*" element={<EnergyRoutes />} />
-      <Route path="maintenance" element={<Maintenance key="service" />} />
-      <Route path="maintenance/topics" element={<Maintenance key="notes" initial="notes" />} />
+      <Route path="maintenance" element={<Maintenance />} />
+      <Route path="maintenance/topics" element={<NotesPage />} />
       <Route path="maintenance/import" element={<ServiceImport />} />
       <Route path="maintenance/service" element={<ServicePage />} />
+      {(Object.keys(serviceSections) as (keyof typeof serviceSections)[]).map(section =>
+        <Route key={section} path={'maintenance/category/' + section} element={<ServicePage key={section} section={section} />} />)}
       <Route path="maintenance/notes" element={<NotesPage />} />
       <Route path="maintenance/notes/:noteId" element={<NoteDetail />} />
       <Route path="maintenance/advanced" element={<Advanced />} />
       <Route path="maintenance/report" element={<Report />} />
       <Route path="maintenance/trip" element={<Trip />} />
-      <Route path="dues" element={<Dues />} />
-      <Route path="cost" element={<Cost />} />
+      <Route path="dues" element={<DuesMenu />} />
+      {(Object.keys(dueSections) as (keyof typeof dueSections)[]).map(section =>
+        <Route key={section} path={'dues/' + section} element={<Dues key={section} section={section} />} />)}
+      <Route path="cost" element={<CostMenu />} />
+      {(Object.keys(costSections) as (keyof typeof costSections)[]).map(section =>
+        <Route key={section} path={'cost/' + section} element={<Cost key={section} section={section} />} />)}
       <Route path="calendar" element={<Calendar />} />
       <Route path="reminders" element={<Reminders />} />
-      <Route path="settings" element={<SettingsPage />} />
+      <Route path="settings" element={<SettingsMenu />} />
+      {(Object.keys(settingSections) as (keyof typeof settingSections)[]).map(section =>
+        <Route key={section} path={'settings/' + section} element={<SettingsPage key={section} section={section} />} />)}
       <Route path="settings/vehicle" element={<VehicleSettings />} />
       <Route path="*" element={<Navigate to={root} replace />} />
     </Routes>
@@ -152,4 +161,4 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
 }
 
 registerWorker();
-createRoot(document.getElementById('root')!).render(<LocaleProvider><HashRouter><RoutesApp /></HashRouter></LocaleProvider>);
+createRoot(document.getElementById('root')!).render(<LocaleProvider><DisplayUnitsProvider><HashRouter><RoutesApp /></HashRouter></DisplayUnitsProvider></LocaleProvider>);

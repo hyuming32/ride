@@ -1,44 +1,35 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { messages } from './messages';
-
-export const languages = { 'zh-Hant': '繁體中文', en: 'English', ja: '日本語' } as const;
-type Language = keyof typeof languages;
-type Params = Record<string, string | number>;
-type Translate = (message: string, params?: Params) => string;
-const storageKey = 'ridewell.language';
-
-export function isLanguage(value: unknown): value is Language {
-  return value === 'zh-Hant' || value === 'en' || value === 'ja';
+import { createContext,useContext,useEffect,useState,type ReactNode } from 'react';
+import {builtin,translate,parsePack,type Pack} from './packs';
+type Translate=(message:string,params?:Record<string,string|number>)=>string;
+const installed:Record<string,Pack>=Object.create(null);
+const packKey='ridewell.languagePacks';
+const storageKey='ridewell.language';
+let initial='zh-Hant';
+try {
+ for(const data of JSON.parse(localStorage.getItem(packKey)??'[]')){
+  try{const pack=parsePack(JSON.stringify(data));installed[pack.locale]=pack}catch{}
+ }
+ const saved=localStorage.getItem(storageKey);
+ if(saved&&(Object.hasOwn(builtin,saved)||installed[saved]))initial=saved;
+}catch{}
+export const languages:Record<string,string>={...builtin,...Object.fromEntries(Object.values(installed).map(p=>[p.locale,p.name]))};
+export function isLanguage(v:string){return Object.hasOwn(languages,v)}
+export function install(pack:Pack){
+ const next={...installed,[pack.locale]:pack};
+ localStorage.setItem(packKey,JSON.stringify(Object.values(next)));
+ installed[pack.locale]=pack;
+ languages[pack.locale]=pack.name;
 }
-
-function getLanguage(): Language {
-  try {
-    const stored = localStorage.getItem(storageKey);
-    if (isLanguage(stored)) return stored;
-  } catch { /* The app remains usable when browser storage is unavailable. */ }
-  return 'zh-Hant';
+const LocaleContext=createContext<{language:string;setLanguage:(s:string)=>void;t:Translate}>({language:initial,setLanguage:()=>{},t:s=>s});
+export function LocaleProvider({children}:{children:ReactNode}){
+ const [state,set]=useState({language:initial});
+ const {language}=state;
+ function setLanguage(s:string){if(isLanguage(s))set({language:s})}
+ useEffect(()=>{
+  document.documentElement.lang=language;
+  try{localStorage.setItem(storageKey,language)}catch{}
+ },[language]);
+ const t:Translate=(message,params={})=>translate(message,language,installed).replace(/\{(\w+)\}/g,(match,key)=>Object.hasOwn(params,key)?String(params[key]):match);
+ return <LocaleContext.Provider value={{language,setLanguage,t}}>{children}</LocaleContext.Provider>
 }
-
-const LocaleContext = createContext<{ language: Language; setLanguage: (value: Language) => void; t: Translate }>({
-  language: 'zh-Hant', setLanguage: () => {}, t: message => message,
-});
-
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState(getLanguage);
-  useEffect(() => {
-    document.documentElement.lang = language;
-    try { localStorage.setItem(storageKey, language); }
-    catch { /* The selected language still applies to the current session. */ }
-  }, [language]);
-
-  const t: Translate = (message, params = {}) => {
-    const translated = language === 'zh-Hant' ? message : messages[message]?.[language === 'en' ? 0 : 1] ?? message;
-    return translated.replace(/\{(\w+)\}/g, (match, name: string) =>
-      Object.hasOwn(params, name) ? String(params[name]) : match);
-  };
-  return <LocaleContext.Provider value={{ language, setLanguage, t }}>{children}</LocaleContext.Provider>;
-}
-
-export function useLocale() {
-  return useContext(LocaleContext);
-}
+export function useLocale(){return useContext(LocaleContext)}

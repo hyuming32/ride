@@ -1,0 +1,32 @@
+.cost-overview{max-width:760px;margin:auto;align-content:start;gap:14px;font-variant-numeric:tabular-nums;padding-inline:clamp(10px,3vw,20px)}
+.cost-overview>*{min-width:0}
+.cost-overview .segments{background:#e0e8f1;padding:4px;border-radius:15px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.cost-overview .segments button{padding:6px;border:0;background:transparent;color:#29405a;font-size:.94rem;overflow-wrap:anywhere}
+.cost-overview .segments .selected{color:#fff;background:#092d49}
+.summary-sheet{background:white;border-radius:20px;overflow:hidden;box-shadow:0 3px 12px #173b5e10}
+.summary-top{padding:20px 16px;display:flex;align-items:center;gap:clamp(12px,4vw,32px);color:white;background:#092d49}
+.summary-top small{color:#d4e7f4;overflow-wrap:anywhere}
+.summary-top h2{margin-top:8px;font-size:.96rem;font-weight:500}
+.summary-top strong{font-size:clamp(1.22rem,5.7vw,2rem);overflow-wrap:anywhere}
+.cost-ring{width:clamp(76px,24vw,136px);aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center}
+.cost-ring:before{content:'';width:66%;height:66%;background:#092d49;border-radius:50%}
+.summary-sheet table{width:100%;border-collapse:collapse;font-size:clamp(.81rem,3.6vw,1rem)}
+.summary-sheet :is(th,td){padding:13px 6px;text-align:right;border-bottom:1px solid #e1e9f2}
+.summary-sheet th:first-child{text-align:left;padding-left:12px;width:46%;overflow-wrap:anywhere}
+.summary-sheet tr>:last-child{padding-right:12px}
+.summary-sheet :is(thead,tfoot){background:#f0f6fb;font-weight:750}
+.summary-sheet tbody th div{display:flex;align-items:center;gap:6px}
+.summary-sheet .home-icon{width:28px;height:28px}
+.summary-sheet td{font-weight:650;white-space:nowrap}
+.summary-sheet td i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.cost-meter{display:block;background:#e9eef5;margin-top:6px;border-radius:6px;height:5px;overflow:hidden}
+.cost-meter i{display:block;height:100%}
+.summary-sheet details{padding:12px}
+.summary-sheet summary:after{content:'＋'}
+.summary-sheet details[open] summary:after{content:'−'}
+.summary-sheet h3{font-size:1rem;margin:14px 0 5px}
+.split-line{display:grid;grid-template-columns:1fr auto 18%;gap:7px;padding:7px 0;font-size:.88rem;border-bottom:1px solid #edf0f6}
+.split-line span:last-child{text-align:right}
+.cost-guide{line-height:1.7;color:#44576b}
+.cost-guide a{display:block;text-decoration:underline;color:#075995;padding:7px 0}
+@media(max-width:370px){.summary-sheet td i{display:none}.summary-sheet .home-icon{width:22px;height:22px}.summary-sheet :is(th,td){padding-inline:3px}}
