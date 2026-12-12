@@ -69,6 +69,41 @@ function workshopPaper() {
     '<g stroke="#8c744c" opacity=".47" stroke-width="2">'+gear(86,176,72,7)+gear(662,53,88,14)+gear(596,180,45,2)+
     '<path d="M18 23H702M18 218H702"/>'+[23,697].map(x=>dot(x,23,3,'#8c744c')+dot(x,218,3,'#8c744c')).join('')+'</g>';
 }
+
+function maintenanceScene(palette, minimal) {
+  const paint = palette?.car ?? (minimal ? white : gold);
+  const glass = palette?.accent ?? (minimal ? white : '#b0edf5');
+  const tire = palette?.tire ?? (minimal ? white : navy);
+  const hub = palette?.hub ?? (minimal ? white : '#d7e6ee');
+  const grip = palette?.accent ?? (minimal ? white : aqua);
+  const metal = palette?.paper ?? white;
+  const oil = palette?.signal ?? (minimal ? white : gold);
+
+  const sideProfile =
+    path('M34 170V137Q34 125 48 121L92 84Q102 76 115 76H179Q197 76 209 90L235 119L284 127Q304 131 306 145V170Q306 177 298 177H42Q34 177 34 170Z', paint) +
+    path('M57 119L101 88H133V119ZM146 88H179Q190 88 199 98L217 119H146Z', glass) +
+    path('M136 126V168M148 134H164M65 166H276') +
+    path('M36 139H49V151H36Z', minimal ? white : palette?.signal ?? red) +
+    path('M288 137L300 141V149H288Z', metal) +
+    // Only the edge of the raised hood is visible in the side elevation.
+    path('M235 119L309 83') +
+    [79, 260].map(x => dot(x, 166, 23, tire) + dot(x, 166, 9, hub)).join('');
+
+  const screwdriver =
+    path('M392 68H404L404 85L402 90V134H394V90L392 85Z', metal) +
+    path('M394 134H402Q414 134 414 146V177Q414 189 402 189H394Q382 189 382 177V146Q382 134 394 134Z', grip) +
+    path('M398 147V176');
+  const wrench =
+    path('M472 68V91Q472 99 480 99H485Q493 99 493 91V68Q508 77 508 94Q508 111 491 118V162Q502 166 502 175Q502 189 489 189H476Q463 189 463 175Q463 166 474 162V118Q456 111 456 94Q456 77 472 68Z', metal) +
+    dot(482.5, 175, 4.5, 'none');
+  const oilCan =
+    path('M562 144V134Q562 127 569 127H585Q592 127 592 134V144Z', metal) +
+    path('M548 144H606L648 119H673L624 159L615 189H548Z', oil) +
+    path('M670 162Q662 174 662 180A8 8 0 0 0 678 180Q678 174 670 162Z', grip);
+
+  return '<g stroke-width="' + (minimal ? 4.5 : 6.5) + '">' + sideProfile + screwdriver + wrench + oilCan + '</g>';
+}
+
 for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalettes)]){
  const dir='../public/themes/'+style+'/';fs.mkdirSync(dir,{recursive:true});
  const min=style==='minimal',solid=style==='classic';
@@ -87,19 +122,18 @@ for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalet
  }
  const icon=(id,x,y,size)=>`<g transform="translate(${x} ${y}) scale(${size/64})">${art(id)}</g>`;
  for(const id in body) fs.writeFileSync(dir+id+'.svg',artworkSvg('-3 -3 70 70',art(id)));
- function car(open){
+ function car(){
    const trim=palette?.accent ?? (min||solid?white:aqua);
    return '<g transform="translate(33 14)" stroke-width="'+(min?5:9)+'">'+
-    (open?path('M195 123L235 17Q299 9 332 31L295 126Z',palette?.tire ?? (min?white:navy))+path('M219 106L248 30Q285 27 312 38',trim):'')+
     path('M12 151L15 107Q17 92 38 89L66 50Q75 39 90 39H160Q175 39 188 55L222 94 270 101Q296 105 299 126L301 153Q301 166 288 166H23Q12 166 12 151Z',palette?.car ?? (min?white:solid?navy:gold))+
     path('M45 91L79 55H116V91ZM130 55H160Q171 55 179 68L198 91H130Z',trim)+path('M212 119H252L260 135H216Z',palette?.tire ?? navy)+path('M267 116H292V134H276ZM13 112H31V131H13Z',palette?.signal ?? (min||solid?white:red))+
     path('M106 106H116M124 103V151M97 153H205')+
     [67,239].map(x=>dot(x,162,30,palette?.tire ?? (min?white:navy))+dot(x,162,14,palette?.hub ?? (min?white:'#d7e6ee'))).join('')+'</g>';
  }
  const scenes={
-  energy:car(false)+icon('fuel',385,17,191)+icon('plug',555,80,116),
-  charge:car(false)+icon('charge',390,18,192)+icon('plug',560,82,110),
-  maintenance:car(true)+icon('maintenance',369,8,214)+icon('oil',536,104,147),
+  energy:car()+icon('fuel',385,17,191)+icon('plug',555,80,116),
+  charge:car()+icon('charge',390,18,192)+icon('plug',560,82,110),
+  maintenance:maintenanceScene(palette,min),
   dues:icon('trip',150,9,218)+icon('shield',344,22,204)+'',
   cost:icon('coins',82,57,163)+icon('chart',235,13,194)+icon('calculator',446,21,194),
   calendar:icon('calendar',164,7,218)+icon('clock',359,56,163),
@@ -109,7 +143,9 @@ for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalet
  for(const [id,scene] of Object.entries(scenes)){
   const bg=solid?({maintenance:'#aef2d5',energy:'#ffebae',charge:'#d9f4ff',dues:'#dbe5ff',cost:'#ccedff',calendar:'#c6e7ff',reminder:'#ffdddc',settings:'#e7defc'}[id]):min?white:'url(#sky)';
   const sky='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#81d9ff"/><stop offset="1" stop-color="#defaff"/></linearGradient></defs><rect width="720" height="240" stroke="none" fill="'+bg+'"/>';
-  const land=solid?'':'<g stroke="'+(min?navy:'none')+'" stroke-width="3">'+path('M-10 183Q50 81 170 166T430 161Q500 139 560 163Q665 70 735 150V260H-10Z',min?white:'#8add84')+path('M-10 211Q146 142 344 202T735 175V260H-10Z',min?white:'#58c894')+path('M36 57Q38 40 55 41Q73 9 96 36Q119 31 126 57ZM570 61Q578 42 595 46Q611 15 636 43Q660 35 670 61Z',white)+'</g>';
+  const clouds=path('M36 57Q38 40 55 41Q73 9 96 36Q119 31 126 57ZM570 61Q578 42 595 46Q611 15 636 43Q660 35 670 61Z',white);
+  const hills=min&&id==='maintenance'?'':path('M-10 183Q50 81 170 166T430 161Q500 139 560 163Q665 70 735 150V260H-10Z',min?white:'#8add84')+path('M-10 211Q146 142 344 202T735 175V260H-10Z',min?white:'#58c894');
+  const land=solid?'':'<g stroke="'+(min?navy:'none')+'" stroke-width="3">'+hills+clouds+'</g>';
   const backdrop=style==='tech'?circuitBoard():style==='retro'?workshopPaper():sky+land;
   fs.writeFileSync(dir+'banner-'+id+'.svg',artworkSvg('0 0 720 240',backdrop+scene));
  }
