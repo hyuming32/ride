@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { costs, expenseShares } from './cost';
+import { costBreakdown, costRecords, costs, expenseShares } from './cost';
 import type { Bundle, Expense } from '../data/model';
 
 const base = { id: 'p', vehicleId: 'v', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', kind: 'parking', note: '' } as Expense;
@@ -39,5 +39,33 @@ describe('costs with spread expenses', () => {
     expect(costs(data, include, 2027).total).toBe(4000);
     expect(costs(data, include).total).toBe(6000);
     expect(costs(data, include).monthly).toEqual({ '2026-12': 2000, '2027-01': 2000, '2027-02': 2000 });
+  });
+});
+
+describe('costBreakdown and costRecords', () => {
+  it('separates fixed (monthlyParking, loanInterest, dues) and variable costs and defaults new categories to included', () => {
+    const data = {
+      energy_logs: [{ ...base, id: 'e1', kind: 'fuel', amount: 1200, at: '2026-03-01', place: '中油' }],
+      services: [{ ...base, id: 's1', title: '定保', amount: 4500, at: '2026-05-01', shop: '原廠' }],
+      dues: [{ ...base, id: 'd1', kind: 'license', amount: 7120, dueOn: '2026-04-30', paidOn: '2026-04-10' }],
+      expenses: [
+        { ...base, id: 'x1', kind: 'monthlyParking', amount: 36000, at: '2026-01-01', months: 12, startMonth: '2026-01' },
+        { ...base, id: 'x2', kind: 'loanInterest', amount: 6000, at: '2026-02-01' },
+        { ...base, id: 'x3', kind: 'etc', amount: 800, at: '2026-06-01' },
+      ],
+    } as unknown as Bundle;
+
+    // Older settings object without monthlyParking / loanInterest keys should still include them by default
+    const bd = costBreakdown(data, include, 2026);
+    expect(bd.categories.monthlyParking.amount).toBe(36000);
+    expect(bd.categories.loanInterest.amount).toBe(6000);
+    expect(bd.categories.dues.amount).toBe(7120);
+    expect(bd.fixedTotal).toBe(36000 + 6000 + 7120);
+    expect(bd.variableTotal).toBe(1200 + 4500 + 800);
+    expect(bd.total).toBe(55620);
+
+    const recs = costRecords(data, include, 2026);
+    expect(recs).toHaveLength(6);
+    expect(recs.reduce((s, r) => s + r.periodAmount, 0)).toBe(55620);
   });
 });

@@ -147,11 +147,11 @@ describe('每年固定費用欄位', () => {
 
 describe('車價估值欄位', () => {
   it('試算表保留購車價格與估值，舊試算表缺欄位也能讀', () => {
-    const vehicle = { ...records.vehicles![0], purchasePrice: 960000, valuations: [{ id: 'x', at: '2026-12-01', amount: 672000, source: 'insurance' as const }] };
+    const vehicle = { ...records.vehicles![0], purchasePrice: 960000, purchaseCondition: 'new' as const, valuations: [{ id: 'x', at: '2026-12-01', amount: 672000, source: 'insurance' as const }] };
     const sheet = toSheets('v', '車輛', { ...records, vehicles: [vehicle] });
-    expect(fromSheets(sheet).vehicles?.[0]).toMatchObject({ purchasePrice: 960000, valuations: vehicle.valuations });
+    expect(fromSheets(sheet).vehicles?.[0]).toMatchObject({ purchasePrice: 960000, purchaseCondition: 'new', valuations: vehicle.valuations });
     const tab = sheet.tabs.find(item => item.title === 'vehicles')!;
-    tab.values = tab.values.map(cells => cells.slice(0, -2));
+    tab.values = tab.values.map(cells => cells.slice(0, -3));
     expect(fromSheets(sheet).vehicles?.[0]).not.toHaveProperty('purchasePrice');
   });
 });

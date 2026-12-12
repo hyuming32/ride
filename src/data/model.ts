@@ -38,6 +38,7 @@ export interface Vehicle extends Row {
   meterResetAt?: string;
   meterResetKm?: number;
   purchasePrice?: number;
+  purchaseCondition?: 'new' | 'used';
   valuations?: Valuation[];
 }
 export const valuationSources = { insurance: '保險重置價值扣除折舊', market: '自查中古車價' } as const;
@@ -160,7 +161,9 @@ export interface DueSeries {
   untilYear?: number;
 }
 
-export const expenseTypes = { parking: '停車', etc: 'ETC', fine: '罰單', other: '自訂項目' } as const;
+export const expenseTypes = {
+  monthlyParking: '月租車位', loanInterest: '車貸利息', parking: '臨停', etc: 'ETC', fine: '罰單', other: '自訂項目',
+} as const;
 export interface Expense extends Row {
   kind: keyof typeof expenseTypes;
   amount: number;
@@ -204,7 +207,7 @@ export interface Settings extends Row {
   advanced: boolean;
   colors: typeof defaultColors;
   palette: string[];
-  include: Record<keyof typeof expenseTypes, boolean>;
+  include: Partial<Record<keyof typeof expenseTypes, boolean>>;
   learning: boolean;
   reminders: boolean;
   reminderDays: number[];

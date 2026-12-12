@@ -132,7 +132,7 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
       </Card>}
       <Card><h2>{t('計入養車成本')}</h2>
         {(Object.keys(expenseTypes) as (keyof typeof expenseTypes)[]).map(key =>
-          <Toggle key={key} name={key} label={expenseTypes[key]} checked={settings.include[key]} />)}
+          <Toggle key={key} name={key} label={expenseTypes[key]} checked={settings.include[key] !== false} />)}
       </Card>
       <Card><h2>{t('辨識學習資料')}</h2>
         <Toggle label="同意在這台裝置保存辨識樣本" name="learning" checked={settings.learning} />
