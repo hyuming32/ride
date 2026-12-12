@@ -70,6 +70,31 @@ function workshopPaper() {
     '<path d="M18 23H702M18 218H702"/>'+[23,697].map(x=>dot(x,23,3,'#8c744c')+dot(x,218,3,'#8c744c')).join('')+'</g>';
 }
 
+function bulbArtwork(style) {
+  const glass = 'M24 36V16a8 8 0 0 1 16 0v20Z';
+  const socket = 'M20 36h24v8H20ZM24 44h16v10H24ZM29 54v5m6-5v5';
+  const filament = 'M29 35V23l3-3 3 3v12';
+  const rays = 'M15 15l-4-4m3 14H8m41-10 4-4m-3 14h6';
+
+  if (style === 'minimal') {
+    return `<g stroke-width="2.1">${path(glass) + path(socket) + path(filament)}</g>`;
+  }
+  if (style === 'tech') {
+    return `<g stroke-width="2.8">${
+      path('M24 36V17l4-8h8l4 8v19Z', '#102c42') +
+      path(socket, '#22516a') + path(filament, 'none').replace('<path', '<path stroke="#ffc346"') +
+      path('M20 12h-7v7m31-7h7v7M20 30h-7v-5m31 5h7v-5')
+    }</g>`;
+  }
+  if (style === 'retro') {
+    return `<g stroke-width="2.7">${
+      path(glass, '#f8edd6') + path(socket, '#b8a482') + path(filament) +
+      path('M26 39h12m-10 9h8m-8 3h8M27 17l2-4m-2 10 2-4')
+    }</g>`;
+  }
+  return `<g stroke-width="3.4">${path(rays) + path(glass, gold) + path(socket, aqua) + path(filament)}</g>`;
+}
+
 function maintenanceScene(palette, minimal) {
   const paint = palette?.car ?? (minimal ? white : gold);
   const glass = palette?.accent ?? (minimal ? white : '#b0edf5');
@@ -121,6 +146,7 @@ for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalet
  }
  const icon=(id,x,y,size)=>`<g transform="translate(${x} ${y}) scale(${size/64})">${art(id)}</g>`;
  for(const id in body) fs.writeFileSync(dir+id+'.svg',artworkSvg('-3 -3 70 70',art(id)));
+ if (!solid) fs.writeFileSync(dir+'bulb.svg', artworkSvg('-3 -3 70 70', bulbArtwork(style)));
  function car(){
    const trim=palette?.accent ?? (min||solid?white:aqua);
    return '<g transform="translate(33 14)" stroke-width="'+(min?5:9)+'">'+

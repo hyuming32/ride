@@ -22,6 +22,7 @@ export const messages: Record<string, readonly [english: string, japanese: strin
   '全部保養維修紀錄': ["All service records", "すべての整備記録"],
   '維修／其他保養': ["Repairs and other services", "修理・その他の整備"],
   '濾芯更換': ["Filter changes", "フィルター交換"],
+  '燈泡': ["Light bulbs", "電球"],
   '電瓶紀錄': ["Battery records", "バッテリー履歴"],
   '煞車系統': ["Brakes", "ブレーキ"],
   '輪胎管理': ["Tires", "タイヤ管理"],

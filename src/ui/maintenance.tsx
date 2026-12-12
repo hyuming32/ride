@@ -15,7 +15,7 @@ import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, num, number, Page, pairs, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, Toggle, value } from './shared';
 
-const serviceItems = ['機油', '機油芯', '輪胎', '電瓶', '煞車', '濾芯', '冷氣', '雨刷'];
+const serviceItems = ['機油', '機油芯', '輪胎', '電瓶', '煞車', '濾芯', '冷氣', '雨刷', '燈泡'];
 function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odometer: number }, excludeId?: string) {
   const previous = previousMileage(mileageRecords(ride.data, ride.vehicle), row.at, excludeId);
   const warning = mileageWarning(row, previous, ride.vehicle.type);
@@ -28,6 +28,7 @@ export const serviceSections = {
   brakes: { label: '煞車系統', keywords: ['煞車', '剎車', '來令', '卡鉗', '碟盤'], preset: '煞車' },
   battery: { label: '電瓶紀錄', keywords: ['電瓶', '12v', '蓄電池'], preset: '電瓶' },
   filters: { label: '濾芯更換', keywords: ['濾芯', '濾心', '濾網', '機油芯', '機油心'], preset: '濾芯' },
+  bulbs: { label: '燈泡', keywords: ['燈泡', '大燈', '頭燈', '尾燈', '方向燈', '煞車燈', '剎車燈', '霧燈', '倒車燈', '牌照燈', 'bulb', 'headlight', '電球'], preset: '燈泡' },
   repairs: { label: '維修／其他保養', keywords: [] },
 } as const;
 
@@ -54,7 +55,7 @@ const matchesSection = (title: string, section: ServiceSection) =>
 export function ServicePage({ section }: { section?: ServiceSection } = {}) {
   const { t: trUI } = useUILanguage();
   const { root } = useRide();
-  return <Page title={section ? serviceSections[section].label : trUI("保養維修紀錄")} layout="card-list-page"
+  return <Page title={trUI(section ? serviceSections[section].label : '保養維修紀錄')} layout="card-list-page"
     back={root + '/maintenance'}><SaveNotice /><ServiceContent section={section} /></Page>;
 }
 
