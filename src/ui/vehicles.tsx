@@ -83,7 +83,9 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
       odometer: number(data, 'odometer') ?? 0, displacementCc: powertrain !== 'ev' ? number(data, 'cc') : undefined,
       manufactureMonth: value(data, 'month') || undefined, firstRegisteredOn: value(data, 'registered') || undefined,
       purchasedOn: value(data, 'purchased') || existing?.purchasedOn,
-      purchasePrice: number(data, 'purchasePrice'), valuations: existing?.valuations,
+      purchasePrice: number(data, 'purchasePrice'),
+      purchaseCondition: (value(data, 'purchaseCondition') || undefined) as Vehicle['purchaseCondition'],
+      valuations: existing?.valuations,
       defaultFuel: powertrain !== 'ev' ? value(data, 'fuel') : undefined,
       tankLiters: powertrain !== 'ev' ? number(data, 'tank') : undefined,
       batteryKwh: powertrain !== 'gas' ? number(data, 'battery') : undefined,
@@ -112,6 +114,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
         <Text label="初領牌日" name="registered" type="date" initial={existing?.firstRegisteredOn} />
         <Text label="購車日" name="purchased" type="date" initial={existing?.purchasedOn} />
         <MeasureInput label="購車價格" measure="money" name="purchasePrice" initial={existing?.purchasePrice} />
+        <Select label="購入車況（折舊模式）" name="purchaseCondition" options={{ '': '尚未選擇', new: '新車購入（當年實際跌價）', used: '中古車購入（平均年攤提）' }} initial={existing?.purchaseCondition ?? ''} />
       </Card>
       {existing && <Card><h2>{trUI("車輛規格")}</h2>
         {powertrain !== 'ev' && <><Select label="預設油品" name="fuel" options={fuels} initial={existing.defaultFuel || '95'} />

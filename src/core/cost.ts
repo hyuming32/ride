@@ -21,9 +21,13 @@ export function expenseShares(row: Pick<Expense, 'amount' | 'at' | 'months' | 's
   }));
 }
 
-type Include = Record<Expense['kind'], boolean>;
+type Include = Partial<Record<Expense['kind'], boolean>>;
 type CostGroup = 'energy'|'service'|'dues'|'extra';
 interface CostEntry { at: string; value: number; group: CostGroup; kind: string; spread?: boolean }
+
+function isIncluded(include: Include, kind: Expense['kind']): boolean {
+  return include[kind] !== false;
+}
 
 function costEntries(data: Bundle, include: Include): CostEntry[] {
   const result: CostEntry[] = [];
@@ -40,7 +44,7 @@ function costEntries(data: Bundle, include: Include): CostEntry[] {
   for (const r of data.services ?? []) if (!r.deletedAt) add('service','services',r.at,r.amount);
   for (const r of data.adv_checks ?? []) if (!r.deletedAt) add('service','advanced',r.at,r.amount);
   for (const r of data.dues ?? []) if (!r.deletedAt && r.paidOn) add('dues',r.kind,r.paidOn,r.amount ?? 0,r);
-  for (const r of data.expenses ?? []) if (!r.deletedAt && include[r.kind]) add('extra',r.kind,r.at,r.amount,r);
+  for (const r of data.expenses ?? []) if (!r.deletedAt && isIncluded(include, r.kind)) add('extra',r.kind,r.at,r.amount,r);
   return result;
 }
 
@@ -83,4 +87,178 @@ export function costs(data: Bundle, include: Include, year?: number) {
     if (year === undefined || year === entryYear) groups[entry.group] += entry.value;
   }
   return { groups, total: Object.values(groups).reduce((sum, value) => sum + value, 0), history, monthly };
+}
+
+export type CostCategoryKey = 'monthlyParking' | 'dues' | 'loanInterest' | 'energy' | 'service' | 'tollParking' | 'other';
+
+export const costCategoryMeta: Record<CostCategoryKey, { label: string; nature: 'fixed' | 'variable'; color: string }> = {
+  monthlyParking: { label: '月租車位', nature: 'fixed', color: '#d97706' },
+  dues:           { label: '稅金與保險', nature: 'fixed', color: '#4964ce' },
+  loanInterest:   { label: '車貸利息', nature: 'fixed', color: '#8b5cf6' },
+  energy:         { label: '加油／充電', nature: 'variable', color: '#0ea5a4' },
+  service:        { label: '保養維修', nature: 'variable', color: '#2563eb' },
+  tollParking:    { label: '臨停與過路', nature: 'variable', color: '#ec4899' },
+  other:          { label: '洗車與其他', nature: 'variable', color: '#64748b' },
+};
+
+export function toCostCategory(group: CostGroup, kind: string): CostCategoryKey {
+  if (group === 'energy') return 'energy';
+  if (group === 'service') return 'service';
+  if (group === 'dues') return 'dues';
+  if (kind === 'monthlyParking') return 'monthlyParking';
+  if (kind === 'loanInterest') return 'loanInterest';
+  if (kind === 'parking' || kind === 'etc') return 'tollParking';
+  return 'other';
+}
+
+export interface CostBreakdown {
+  categories: Record<CostCategoryKey, { amount: number; count: number }>;
+  fixedTotal: number;
+  variableTotal: number;
+  total: number;
+  monthly: Record<string, number>;
+  yearly: Record<number, number>;
+  years: number[];
+}
+
+export function costBreakdown(data: Bundle, include: Include, year?: number): CostBreakdown {
+  const categories = Object.fromEntries(
+    (Object.keys(costCategoryMeta) as CostCategoryKey[]).map(k => [k, { amount: 0, count: 0 }])
+  ) as Record<CostCategoryKey, { amount: number; count: number }>;
+  const monthly: Record<string, number> = {};
+  const yearly: Record<number, number> = {};
+  const yearSet = new Set<number>();
+
+  for (const entry of costEntries(data, include)) {
+    const entryYear = Number(entry.at.slice(0, 4));
+    if (!Number.isFinite(entryYear)) continue;
+    yearSet.add(entryYear);
+    yearly[entryYear] = (yearly[entryYear] ?? 0) + entry.value;
+    const month = entry.at.slice(0, 7);
+    monthly[month] = (monthly[month] ?? 0) + entry.value;
+    if (year === undefined || entryYear === year) {
+      const cat = toCostCategory(entry.group, entry.kind);
+      categories[cat].amount += entry.value;
+      categories[cat].count += 1;
+    }
+  }
+
+  let fixedTotal = 0;
+  let variableTotal = 0;
+  for (const key of Object.keys(costCategoryMeta) as CostCategoryKey[]) {
+    if (costCategoryMeta[key].nature === 'fixed') fixedTotal += categories[key].amount;
+    else variableTotal += categories[key].amount;
+  }
+
+  return {
+    categories,
+    fixedTotal,
+    variableTotal,
+    total: fixedTotal + variableTotal,
+    monthly,
+    yearly,
+    years: [...yearSet].sort((a, b) => a - b),
+  };
+}
+
+export interface CostRecordItem {
+  id: string;
+  source: 'energy' | 'service' | 'adv_check' | 'due' | 'expense';
+  category: CostCategoryKey;
+  at: string;
+  title: string;
+  note: string;
+  amount: number;
+  periodAmount: number;
+  spread?: number;
+  included: boolean;
+  rawExpense?: Expense;
+}
+
+const dueNames: Record<string, string> = {
+  license: '牌照稅', road: '公路使用養護安全管理費', insurance: '強制險',
+  voluntary: '任意車險', inspection: '定期驗車', emission: '排氣檢驗', other: '其他規費',
+};
+const expNames: Record<string, string> = {
+  monthlyParking: '月租車位', loanInterest: '車貸利息', parking: '臨停', etc: 'ETC', fine: '罰單', other: '自訂項目',
+};
+
+function amountForYear(row: Pick<Expense, 'amount' | 'at' | 'months' | 'startMonth'>, year?: number): number | undefined {
+  const m = spreadMonths(row);
+  if (m === 1) {
+    const y = Number(row.at.slice(0, 4));
+    if (year !== undefined && y !== year) return undefined;
+    return row.amount;
+  }
+  const shares = expenseShares(row);
+  const matching = year === undefined ? shares : shares.filter(s => Number(s.month.slice(0, 4)) === year);
+  if (!matching.length) return undefined;
+  return matching.reduce((s, p) => s + p.value, 0);
+}
+
+export function costRecords(data: Bundle, include: Include, year?: number): CostRecordItem[] {
+  const items: CostRecordItem[] = [];
+
+  for (const r of data.energy_logs ?? []) {
+    if (r.deletedAt) continue;
+    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    items.push({
+      id: 'energy:' + r.id, source: 'energy', category: 'energy', at: r.at.slice(0, 10),
+      title: r.kind === 'charge' ? '充電' : '加油',
+      note: [r.place, r.note].filter(Boolean).join('・'),
+      amount: r.amount, periodAmount: r.amount, included: true,
+    });
+  }
+
+  for (const r of data.services ?? []) {
+    if (r.deletedAt) continue;
+    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    items.push({
+      id: 'service:' + r.id, source: 'service', category: 'service', at: r.at.slice(0, 10),
+      title: r.title || '保養維修',
+      note: [r.shop, r.note].filter(Boolean).join('・'),
+      amount: r.amount, periodAmount: r.amount, included: true,
+    });
+  }
+
+  for (const r of data.adv_checks ?? []) {
+    if (r.deletedAt) continue;
+    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    items.push({
+      id: 'adv:' + r.id, source: 'adv_check', category: 'service', at: r.at.slice(0, 10),
+      title: r.title || '進階保養',
+      note: [r.shop, r.note].filter(Boolean).join('・'),
+      amount: r.amount, periodAmount: r.amount, included: true,
+    });
+  }
+
+  for (const r of data.dues ?? []) {
+    if (r.deletedAt || !r.paidOn) continue;
+    const amt = r.amount ?? 0;
+    const periodAmt = amountForYear({ amount: amt, at: r.paidOn, months: r.months, startMonth: r.startMonth }, year);
+    if (periodAmt === undefined) continue;
+    const sp = spreadMonths(r);
+    items.push({
+      id: 'due:' + r.id, source: 'due', category: 'dues', at: r.paidOn.slice(0, 10),
+      title: dueNames[r.kind] ?? r.kind,
+      note: [r.insurer, r.note].filter(Boolean).join('・'),
+      amount: amt, periodAmount: periodAmt, spread: sp > 1 ? sp : undefined, included: true,
+    });
+  }
+
+  for (const r of data.expenses ?? []) {
+    if (r.deletedAt) continue;
+    const periodAmt = amountForYear(r, year);
+    if (periodAmt === undefined) continue;
+    const sp = spreadMonths(r);
+    items.push({
+      id: 'expense:' + r.id, source: 'expense', category: toCostCategory('extra', r.kind), at: r.at.slice(0, 10),
+      title: r.title || expNames[r.kind] || r.kind,
+      note: r.note,
+      amount: r.amount, periodAmount: periodAmt, spread: sp > 1 ? sp : undefined,
+      included: isIncluded(include, r.kind), rawExpense: r,
+    });
+  }
+
+  return items.sort((a, b) => b.at.localeCompare(a.at));
 }

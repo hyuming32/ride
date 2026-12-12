@@ -462,13 +462,13 @@ export const costSections = {
 } as const;
 
 export function CostMenu() {
-  const { t: trUI } = useUILanguage();
-  return <SectionMenu title={trUI("養車成本")} icon="cost" items={Object.entries(costSections)
-    .map(([key, label]) => ({ label, path: 'cost/' + key }))} />;
+  return <CostOverview initialTab="overview" />;
 }
 
 export function Cost({ section }: { section: keyof typeof costSections }) {
-  return section === 'overview' ? <CostOverview /> : <CostDetail section={section} />;
+  if (section === 'overview' || section === 'yearly' || section === 'trend') return <CostOverview initialTab="overview" />;
+  if (section === 'records') return <CostOverview initialTab="records" />;
+  return <CostDetail section={section} />;
 }
 
 function CostDetail({ section }: { section: keyof typeof costSections }) {
@@ -558,7 +558,7 @@ function CostDetail({ section }: { section: keyof typeof costSections }) {
     </Card>}
     {section === 'categories' && <Card><h2>{trUI("計入養車成本")}</h2>
       {(Object.keys(expenseTypes) as Expense['kind'][]).map(kind =>
-        <Toggle key={kind} label={trUI(expenseTypes[kind])} checked={settings.include[kind]} onChange={checked => {
+        <Toggle key={kind} label={trUI(expenseTypes[kind])} checked={settings.include[kind] !== false} onChange={checked => {
           void saveSettings({ ...settings, include: { ...settings.include, [kind]: checked } }).catch(() => setStatus(trUI("更新失敗，請重試")));
         }} />)}
       <small>{trUI("關掉的類型仍會記錄，只是不算進上面的養車花費。")}</small>
