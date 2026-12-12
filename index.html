@@ -4,85 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#031641">
-    <title>RideWell</title>
-    <meta name="description" content="RideWell 是汽機車維護紀錄 App：拍照記錄加油與充電、保養維修、車況筆記、驗車稅金保險提醒與養車成本，資料存在你的裝置，可選擇備份到自己的 Google 雲端硬碟。">
-    <meta property="og:title" content="RideWell">
-    <meta property="og:site_name" content="RideWell">
-    <meta property="og:image" content="https://ride.fun2young.com/icons/icon-512.png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="/icons/icon-180.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <script>
-      // 包成 App（Capacitor）時直接進入 App，不顯示介紹頁
-      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) location.replace('/app/');
-    </script>
-    <style>
-      :root { --navy: #031641; --cream: #FFF9E6; --cyan: #3FD8F2; --amber: #FFC21A; --ink: #111827; --muted: #4B5563; }
-      * { box-sizing: border-box; }
-      body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: var(--ink); background: #F3F4F6; line-height: 1.7; }
-      a { color: inherit; }
-      .hero { background: var(--navy); color: var(--cream); padding: 56px 20px 64px; text-align: center; }
-      .hero img { width: 140px; height: 140px; border-radius: 32px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
-      .hero h1 { margin: 20px 0 4px; font-size: 44px; letter-spacing: .5px; }
-      .hero p { margin: 0 auto; max-width: 520px; font-size: 18px; opacity: .92; }
-      .cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; min-width: 260px; padding: 18px 32px; border-radius: 18px; background: var(--amber); color: var(--navy); font-size: 22px; font-weight: 900; text-decoration: none; box-shadow: 0 6px 0 #C99300; }
-      .cta:active { transform: translateY(3px); box-shadow: 0 3px 0 #C99300; }
-      .hint { display: block; margin-top: 14px; font-size: 14px; opacity: .75; }
-      main { max-width: 880px; margin: 0 auto; padding: 32px 20px 8px; }
-      h2 { font-size: 24px; margin: 8px 0 16px; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-      .card { background: #fff; border-radius: 20px; padding: 18px 20px; }
-      .card b { display: block; font-size: 18px; margin-bottom: 4px; }
-      .card span { color: var(--muted); font-size: 15px; }
-      .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: 1px; }
-      .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-      .steps li { background: #fff; border-radius: 16px; padding: 14px 18px 14px 58px; position: relative; font-size: 16px; }
-      .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 16px; top: 12px; width: 30px; height: 30px; border-radius: 999px; background: var(--navy); color: var(--cream); font-weight: 900; display: flex; align-items: center; justify-content: center; }
-      .privacy { background: #fff; border-left: 6px solid var(--cyan); border-radius: 16px; padding: 16px 20px; color: var(--muted); }
-      .bottom { text-align: center; padding: 36px 20px 20px; }
-      .bottom .cta { box-shadow: 0 6px 0 #C99300; }
-      footer { text-align: center; padding: 20px 20px 40px; color: var(--muted); font-size: 14px; }
-      footer a { margin: 0 10px; }
-    </style>
+    <title>RideWell</title>
+    <meta name="description" content="RideWell 是汽機車維護紀錄 App：拍照記錄加油與充電、保養維修、車況筆記、驗車稅金保險提醒與養車成本，資料存在你的裝置，可選擇備份到自己的 Google 雲端硬碟。">
+    <meta property="og:title" content="RideWell">
+    <meta property="og:site_name" content="RideWell">
   </head>
   <body>
-    <header class="hero">
-      <img src="/icons/icon-512.png" alt="RideWell 圖示" width="140" height="140">
-      <h1>RideWell</h1>
-      <p>汽機車維護紀錄 App。拍照記加油、記保養、提醒驗車和繳稅，養車花多少錢一目了然。</p>
-      <a class="cta" href="/app/">開始使用 ›</a>
-      <span class="hint">免註冊，直接在瀏覽器使用。手機可「加入主畫面」當 App 用。</span>
-    </header>
-
-    <main>
-      <h2>可以做什麼</h2>
-      <div class="grid">
-        <div class="card"><b><i class="dot" style="background:#FEF3C7;border:1px solid #E5C76B"></i>加油與充電</b><span>拍加油機和單據，自動讀出公升數、金額、里程。也支援電動車與插電式油電車的充電紀錄。</span></div>
-        <div class="card"><b><i class="dot" style="background:#DCFCE7;border:1px solid #86C79A"></i>保養維修</b><span>記錄每次保養做了什麼、花多少錢，並推估下次保養時間。進階模式有依原廠分類的檢查清單。</span></div>
-        <div class="card"><b><i class="dot" style="background:#B45309"></i>車況筆記</b><span>例如「高速公路上輪胎有答答聲」，再分成車況、技師說、計畫，修車時不怕忘記。</span></div>
-        <div class="card"><b><i class="dot" style="background:#EFE3D3;border:1px solid #C8AE8C"></i>驗車・稅金・保險</b><span>牌照稅、公路養護管理費、強制險、定期驗車，顯示金額和期限，時間到了會提醒你。</span></div>
-        <div class="card"><b><i class="dot" style="background:#DBEAFE;border:1px solid #8DB2EA"></i>養車成本</b><span>依年度或累計統計油錢、保養和稅費，還能算出每公里花多少錢。</span></div>
-        <div class="card"><b><i class="dot" style="background:#E5E7EB;border:1px solid #B5B9C0"></i>月曆</b><span>買車、驗車、修車、加油，所有大事都排在同一個月曆上。</span></div>
-      </div>
-
-      <h2 style="margin-top:32px">三步驟開始</h2>
-      <ol class="steps">
-        <li>按「開始使用」，拍一張車子的照片，填車牌和目前里程。</li>
-        <li>之後打開就點車子照片，進到那台車的主選單。</li>
-        <li>每次加油拍兩張照片，保養、筆記點方塊就能記。</li>
-      </ol>
-
-      <h2 style="margin-top:32px">你的資料是你的</h2>
-      <p class="privacy">紀錄存在你自己的裝置上，我們沒有伺服器，也不收集個人資料。你可以隨時匯出 CSV，也可以選擇登入 Google，把備份存到自己的 Google 雲端硬碟。RideWell 只會使用 drive.file 權限，只能存取 RideWell 自己建立的檔案。詳見<a href="/privacy.html">隱私權政策</a>。</p>
-    </main>
-
-    <div class="bottom"><a class="cta" href="/app/">開始使用 ›</a></div>
-
-    <footer>
-      © 2026 RideWell
-      <a href="/privacy.html">隱私權政策</a>
-      <a href="mailto:funtooyoung@gmail.com">聯絡我們</a>
-    </footer>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -19,7 +19,7 @@ export async function requestNotify() {
 }
 
 async function show(title: string, body: string, tag: string) {
-  const options = { body, tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/app/' } };
+  const options = { body, tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/' } };
   const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : undefined;
   if (registration) await registration.showNotification(title, options);
   else new Notification(title, options);

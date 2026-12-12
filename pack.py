@@ -7,12 +7,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent
 dist = root / 'dist'
-entry = dist / 'app/index.html'
+entry = dist / 'index.html'
 if not entry.is_file():
     raise SystemExit('Build RideWell with npm run build first.')
 
-# Serve the same app at the root of the test site and at its PWA start URL.
-(dist / 'index.html').write_bytes(entry.read_bytes())
 content_types = {
     '.css': 'text/css; charset=utf-8',
     '.html': 'text/html; charset=utf-8',

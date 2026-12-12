@@ -18,7 +18,7 @@ npm test
 npm run dev
 ```
 
-使用 Vite 顯示的網址，加上 `/app/` 開啟 App。
+使用 Vite 顯示的根網址開啟 App。舊的 `/app/` 連結會自動轉到根網址。
 
 ## 建置 Cloudflare 測試版
 
