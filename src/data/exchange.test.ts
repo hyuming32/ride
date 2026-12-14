@@ -4,6 +4,7 @@ import { readCsv, writeCsv } from '../core/csv';
 import { exportZip, importZip } from './exchange';
 import type { Bundle, Due, DueSeries, Row } from './model';
 import type { Repository } from './repo';
+import { recordPhotoPaths } from './photos';
 import { fromSheets, sheetConflicts, toSheets } from '../sync/sheets';
 
 const row: Row = {
@@ -25,6 +26,45 @@ const records: Bundle = {
 function mockRepo() {
   return { list: vi.fn((name: keyof Bundle) => Promise.resolve(records[name] ?? [])), merge: vi.fn(async (_bundle: Bundle) => {}) };
 }
+
+it('保養和車況筆記備份保留四張照片，舊版仍能讀取單張照片', async () => {
+  const photos = Array.from({ length: 4 }, (_, index) => ({
+    ...records.photos![0], id: 'wheel-' + index, path: 'photos/2026-12/wheel-' + index + '.jpg',
+    blob: new Blob([new Uint8Array([255, 216, index])], { type: 'image/jpeg' }),
+  }));
+  const photoPaths = photos.map(photo => photo.path);
+  const photoPath = photoPaths[0];
+  const service = { ...records.adv_checks![0], title: '輪胎', photoPath, photoPaths };
+  const entry = { ...records.note_entries![0], deletedAt: null, photoPath, photoPaths };
+  const bundle: Bundle = { ...records, services: [service], note_entries: [entry], photos };
+  const merge = vi.fn(async (_bundle: Bundle) => {});
+  const repo = { list: vi.fn((name: keyof Bundle) => Promise.resolve(bundle[name] ?? [])), merge } as unknown as Repository;
+  const contents = unzipSync(await exportZip(repo, 'v'));
+
+  await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+  const restored = merge.mock.calls[0][0];
+  expect(restored.photos?.map(photo => photo.path)).toEqual(photoPaths);
+  expect(recordPhotoPaths(restored.services?.[0])).toEqual(photoPaths);
+  expect(recordPhotoPaths(restored.note_entries?.[0])).toEqual(photoPaths);
+  expect(await Promise.all(restored.photos!.map(async photo => new Uint8Array(await photo.blob.arrayBuffer())[2]))).toEqual([0, 1, 2, 3]);
+
+  const sheet = toSheets('v', '車輛', bundle);
+  expect(fromSheets(sheet).services?.[0].photoPaths).toEqual(photoPaths);
+  expect(fromSheets(sheet).note_entries?.[0].photoPaths).toEqual(photoPaths);
+  for (const tab of sheet.tabs.filter(tab => tab.title === 'services' || tab.title === 'note_entries')) {
+    tab.values = tab.values.map(cells => cells.slice(0, -1));
+  }
+  expect(recordPhotoPaths(fromSheets(sheet).services?.[0])).toEqual([photoPath]);
+  expect(recordPhotoPaths(fromSheets(sheet).note_entries?.[0])).toEqual([photoPath]);
+
+  for (const path of ['ride-v/services.csv', 'ride-v/notes.csv']) {
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -1))));
+  }
+  await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+  const legacy = merge.mock.calls[1][0];
+  expect(recordPhotoPaths(legacy.services?.[0])).toEqual([photoPath]);
+  expect(recordPhotoPaths(legacy.note_entries?.[0])).toEqual([photoPath]);
+});
 it('接受含車輛備份 ZIP 和試算表的 Google Drive 資料夾下載', async () => {
   const mock = mockRepo();
   const repo = mock as unknown as Repository;

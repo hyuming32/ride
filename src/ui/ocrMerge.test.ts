@@ -43,6 +43,18 @@ describe('能源補給辨識結果', () => {
 });
 
 describe('照片辨識欄位來源', () => {
+  it('同一來源有多張照片時，可補足欄位並保留來源優先順序', () => {
+    const captures = {
+      pump: { parsed: { amount: 900, liters: 20 } },
+      'pump:extra': { parsed: { amount: 910, liters: 21 } },
+      receipt: { parsed: { unitPrice: 29 } },
+      'receipt:extra': { parsed: { amount: 580, unitPrice: 30 } },
+    };
+    expect(firstParsed(captures, 'amount', 'fuel')).toBe(580);
+    expect(firstParsed(captures, 'unitPrice', 'fuel')).toBe(29);
+    expect(firstParsed(captures, 'liters', 'fuel')).toBe(20);
+  });
+
   it('加油時依照片來源取欄位，並允許單據補足公升數和牌價', () => {
     const pump = { parsed: { amount: 1200, liters: 42.38, unitPrice: 30.2, at: '2026-12-08', odometer: 99 } };
     const receipt = { parsed: { amount: 1150, liters: 40, unitPrice: 29, at: '2026-12-09' } };

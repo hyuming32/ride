@@ -11,7 +11,12 @@ export type OcrForm = {
 };
 
 type PhotoSource = 'pump' | 'receipt' | 'odometer';
-type ParsedCaptures = Partial<Record<PhotoSource | `stored:${string}`, { parsed?: Pick<ParsedReading, ParsedField> }>>;
+export type PhotoSlot = PhotoSource | `${PhotoSource}:${string}` | `stored:${string}`;
+export function photoSource(slot: PhotoSlot) {
+  if (slot.startsWith('stored:')) return undefined;
+  return slot.split(':', 1)[0] as PhotoSource;
+}
+type ParsedCaptures = Partial<Record<PhotoSlot, { parsed?: Pick<ParsedReading, ParsedField> }>>;
 
 const fuelSources: Record<ParsedField, readonly PhotoSource[]> = {
   amount: ['receipt'],
@@ -22,14 +27,12 @@ const fuelSources: Record<ParsedField, readonly PhotoSource[]> = {
 };
 
 export function firstParsed<K extends ParsedField>(captures: ParsedCaptures, field: K, kind: 'fuel' | 'charge') {
-  if (kind === 'fuel') {
-    return fuelSources[field].map(source => captures[source]?.parsed?.[field]).find(value => value !== undefined);
-  }
-  const sources: PhotoSource[] = field === 'odometer' ? ['odometer', 'receipt', 'pump'] :
+  const slots = Object.keys(captures) as PhotoSlot[];
+  const sources: readonly PhotoSource[] = kind === 'fuel' ? fuelSources[field] : field === 'odometer' ? ['odometer', 'receipt', 'pump'] :
     field === 'at' || field === 'amount' ? ['receipt', 'pump', 'odometer'] : ['pump', 'receipt', 'odometer'];
-  const legacy = field === 'amount' ? [] :
-    (Object.keys(captures) as (PhotoSource | `stored:${string}`)[]).filter(source => source.startsWith('stored:'));
-  return [...sources, ...legacy].map(source => captures[source]?.parsed?.[field]).find(value => value !== undefined);
+  const typed = sources.flatMap(source => [source, ...slots.filter(slot => slot !== source && photoSource(slot) === source)]);
+  const legacy = kind === 'charge' && field !== 'amount' ? slots.filter(slot => !photoSource(slot)) : [];
+  return [...typed, ...legacy].map(slot => captures[slot]?.parsed?.[field]).find(value => value !== undefined);
 }
 
 export function mergeOcr(form: OcrForm, reading: OcrReading, fields: readonly (keyof OcrReading)[]): OcrForm {

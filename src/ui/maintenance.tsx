@@ -2,15 +2,15 @@ import { MeasureInput } from './measureInput';
 import { useDisplayUnits } from './displayUnits';
 import { useLocale as useUILanguage } from './locale';
 import { SectionMenu } from './sectionMenu';
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { chronological, mileageWarning, previousMileage } from '../core/energy';
 import { maintenanceRules, preTripItems } from '../core/maintenance';
 import { splitServiceTitle } from '../core/serviceTitle';
 import { addMonths, fromInput, localInput, today } from '../core/time';
 import { archiveCsv, download } from '../data/exchange';
-import { actions, entryTypes, type Check, type CheckItem, type Note, type Service } from '../data/model';
-import { photoRow, type ImageData } from '../data/photos';
+import { actions, entryTypes, type Check, type CheckItem, type Note, type Photo, type Service } from '../data/model';
+import { photoRow, recordPhotoPaths } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, num, number, Page, pairs, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, Toggle, value } from './shared';
@@ -20,6 +20,38 @@ function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odo
   const previous = previousMileage(mileageRecords(ride.data, ride.vehicle), row.at, excludeId);
   const warning = mileageWarning(row, previous, ride.vehicle.type);
   return !warning || window.confirm(warning + '\n仍要儲存？');
+}
+
+type PhotoDraft = { path: string; photo?: Photo };
+
+function RecordPhotos({ record, photos, alt }: {
+  record: Pick<Service, 'photoPath' | 'photoPaths'>; photos: Photo[]; alt: string;
+}) {
+  const paths = recordPhotoPaths(record);
+  return paths.length ? <span className="record-photos">
+    {paths.map((path, index) => <StoredImage key={path} blob={photos.find(photo => photo.path === path)?.blob} alt={alt + ' ' + (index + 1)} />)}
+  </span> : null;
+}
+
+function PhotoAttachments({ drafts, change, onBusyChange, disabled }: {
+  drafts: PhotoDraft[]; change: Dispatch<SetStateAction<PhotoDraft[]>>;
+  onBusyChange: (busy: boolean) => void; disabled: boolean;
+}) {
+  const { t } = useUILanguage();
+  const { vehicle, data } = useRide();
+  return <>
+    {drafts.length > 0 && <div className="record-photos">
+      {drafts.map(({ path, photo }, index) => <div className="record-photo" key={path}>
+        <StoredImage blob={photo?.blob ?? data.photos.find(saved => saved.path === path)?.blob} alt={t('已選照片') + ' ' + (index + 1)} />
+        <button type="button" disabled={disabled} aria-label={t('移除照片') + ' ' + (index + 1)}
+          onClick={() => change(current => current.filter(draft => draft.path !== path))}>{t('移除照片')}</button>
+      </div>)}
+    </div>}
+    <PhotoPick compact disabled={disabled} onBusyChange={onBusyChange} onPickMany={images => {
+      const additions = images.map(image => photoRow(vehicle.id, image.blob));
+      change(current => [...current, ...additions.map(photo => ({ path: photo.path, photo }))]);
+    }} />
+  </>;
 }
 
 export const serviceSections = {
@@ -85,7 +117,7 @@ function ServiceContent({ section }: { section?: ServiceSection }) {
       <span className="between"><strong>{row.preTrip?trUI(row.title):row.title}</strong><strong>{money(row.amount)}</strong></span>
       <small>{[row.at.slice(0, 10), road(row.odometer), row.shop].filter(Boolean).join('・')}</small>
       {row.note && <small>{row.preTrip?row.note.split('、').map(s=>trUI(s)).join(' / '):row.note}</small>}
-      <StoredImage blob={data.photos.find(photo => photo.path === row.photoPath)?.blob} alt={trUI("保養單據")} />
+      <RecordPhotos record={row} photos={data.photos} alt={trUI("保養照片")} />
     </button>)}
   </>;
 }
@@ -93,32 +125,30 @@ function ServiceContent({ section }: { section?: ServiceSection }) {
 function ServiceForm({ edit, preset, close }: { edit?: Service; preset?: string; close: () => void }) {
   const { t: trUI } = useUILanguage();
   const ride = useRide();
-  const { data, vehicle, odometer } = ride;
-  const [image, setImage] = useState<ImageData>();
-  const [removed, setRemoved] = useState(false);
+  const { vehicle, odometer } = ride;
+  const [attachments, setAttachments] = useState<PhotoDraft[]>(() => recordPhotoPaths(edit).map(path => ({ path })));
+  const [readingPhotos, setReadingPhotos] = useState(false);
   const [busy, setBusy] = useState(false);
   const { picked, other } = splitServiceTitle(edit?.title ?? preset ?? '', serviceItems);
-  const originalPath = removed ? undefined : edit?.photoPath;
-  const blob = image?.blob ?? data.photos.find(photo => photo.path === originalPath)?.blob;
   async function save(form: FormData) {
     const title = [...form.getAll('preset').map(String), value(form, 'title')].filter(Boolean).join('、');
     if (!title) throw new Error('請選擇或輸入保養項目');
-    const photo = image && photoRow(edit?.vehicleId ?? vehicle.id, image.blob);
+    const photoPaths = attachments.map(photo => photo.path);
     const date = value(form, 'at');
     const row: Service = {
       ...(edit ? touch(edit) : newRow(vehicle.id)), title, at: edit && edit.at.slice(0, 10) === date ? edit.at : date,
       odometer: number(form, 'odometer') ?? odometer,
-      amount: number(form, 'amount') ?? 0, shop: value(form, 'shop'), note: value(form, 'note'), photoPath: photo?.path ?? originalPath,
+      amount: number(form, 'amount') ?? 0, shop: value(form, 'shop'), note: value(form, 'note'), photoPath: photoPaths[0], photoPaths,
     };
     if (!confirmMileage(ride, row, edit?.id)) return;
     setBusy(true);
     try {
-      await repo.save({ services: [row], photos: photo ? [photo] : [] });
+      await repo.save({ services: [row], photos: attachments.flatMap(({ photo }) => photo ? [photo] : []) });
       close();
     } finally { setBusy(false); }
   }
   async function remove() {
-    if (!edit || busy || !window.confirm('刪除這筆保養維修紀錄？')) return;
+    if (!edit || busy || readingPhotos || !window.confirm('刪除這筆保養維修紀錄？')) return;
     setBusy(true);
     try {
       await repo.remove('services', edit.id);
@@ -126,7 +156,7 @@ function ServiceForm({ edit, preset, close }: { edit?: Service; preset?: string;
     } catch { window.alert(trUI("刪除失敗，請重試")); }
     finally { setBusy(false); }
   }
-  return <Form key={edit?.id ?? 'new'} save={save} disabled={busy}>
+  return <Form key={edit?.id ?? 'new'} save={save} disabled={busy || readingPhotos}>
     <Card><h2>{edit ? trUI("編輯保養維修") : trUI("這次做了什麼？")}</h2>
       <div className="wrap">{serviceItems.filter(item => picked.includes(item) || vehicle.powertrain !== 'ev' || !item.startsWith('機油')).map(item =>
         <label className="chip" key={item}><input type="checkbox" name="preset" value={item} defaultChecked={picked.includes(item)} />{trUI(item)}</label>)}</div>
@@ -136,9 +166,8 @@ function ServiceForm({ edit, preset, close }: { edit?: Service; preset?: string;
       <MeasureInput label="金額" measure="money" name="amount" initial={edit?.amount} />
       <Text label="店家" name="shop" initial={edit?.shop} />
       <Field label="備註"><textarea name="note" defaultValue={edit?.note} /></Field>
-      <PhotoPick compact blob={blob} onPick={setImage} />
-      {(image || originalPath) && <button type="button" onClick={() => { setImage(undefined); setRemoved(true); }}>{trUI("移除照片")}</button>}
-      {edit && <button type="button" disabled={busy} onClick={() => void remove()}>{trUI("刪除這筆紀錄")}</button>}
+      <PhotoAttachments drafts={attachments} change={setAttachments} onBusyChange={setReadingPhotos} disabled={busy || readingPhotos} />
+      {edit && <button type="button" disabled={busy || readingPhotos} onClick={() => void remove()}>{trUI("刪除這筆紀錄")}</button>}
       <button type="button" disabled={busy} onClick={close}>{trUI("取消")}</button>
     </Card>
   </Form>;
@@ -188,7 +217,9 @@ export function NoteDetail() {
   const { noteId } = useParams();
   const note = data.notes.find(row => row.id === noteId);
   const [kind, setKind] = useState<keyof typeof entryTypes>('symptom');
-  const [image, setImage] = useState<ImageData>();
+  const [attachments, setAttachments] = useState<PhotoDraft[]>([]);
+  const [readingPhotos, setReadingPhotos] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState(0);
   const [status, setStatus] = useState('');
   const back = root + '/maintenance' + (settings.advanced ? '/notes' : '/topics');
@@ -197,13 +228,16 @@ export function NoteDetail() {
     if (!note) return;
     const content = value(form, 'content');
     if (!content) throw new Error('請輸入筆記內容');
-    const photo = image && photoRow(vehicle.id, image.blob);
-    await repo.save({ note_entries: [{
-      ...newRow(vehicle.id), noteId: note.id, kind, content, at: fromInput(value(form, 'at')), photoPath: photo?.path,
-      serviceId: value(form, 'service') || undefined,
-    }], photos: photo ? [photo] : [] });
-    setVersion(version + 1);
-    setImage(undefined);
+    const photoPaths = attachments.map(photo => photo.path);
+    setSaving(true);
+    try {
+      await repo.save({ note_entries: [{
+        ...newRow(vehicle.id), noteId: note.id, kind, content, at: fromInput(value(form, 'at')), photoPath: photoPaths[0], photoPaths,
+        serviceId: value(form, 'service') || undefined,
+      }], photos: attachments.flatMap(({ photo }) => photo ? [photo] : []) });
+      setVersion(current => current + 1);
+      setAttachments([]);
+    } finally { setSaving(false); }
   }
   const entries = chronological(data.note_entries.filter(row => row.noteId === note.id));
   return <Page title={trUI("車況筆記")} back={back} layout="card-list-page">
@@ -215,17 +249,17 @@ export function NoteDetail() {
     {entries.map(entry => <Card key={entry.id} className="list-card">
       <div className="between"><strong>{trUI(entryTypes[entry.kind])}</strong><small>{showAt(entry.at)}</small></div>
       <p>{entry.content}</p>
-      <StoredImage blob={data.photos.find(photo => photo.path === entry.photoPath)?.blob} alt={trUI("車況照片")} />
+      <RecordPhotos record={entry} photos={data.photos} alt={trUI("車況照片")} />
       {entry.serviceId && <small>{trUI("保養紀錄・")}{[...data.services, ...data.adv_checks].find(row => row.id === entry.serviceId)?.title ?? trUI("紀錄已移除")}</small>}
     </Card>)}
     <Segments options={entryTypes} current={kind} change={setKind} />
-    <Form key={version} save={add} label="新增筆記">
+    <Form key={version} save={add} label="新增筆記" disabled={readingPhotos || saving}>
       <Card><Text label="時間" name="at" type="datetime-local" initial={localInput()} required />
         <Field label={entryTypes[kind]}><textarea name="content" required /></Field>
         <Field label="連到保養紀錄"><select name="service"><option value="">{trUI("無")}</option>
           {[...data.services, ...data.adv_checks].map(row => <option key={row.id} value={row.id}>{row.at.slice(0, 10)}　{row.title}</option>)}
         </select></Field>
-        <PhotoPick onPick={setImage} blob={image?.blob} compact />
+        <PhotoAttachments drafts={attachments} change={setAttachments} onBusyChange={setReadingPhotos} disabled={readingPhotos || saving} />
       </Card>
     </Form>
   </Page>;

@@ -3,7 +3,7 @@ import { currentStyle, glyphFor, Glyph } from './homeIcon';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLocale } from './locale';
-import { compressPhoto, isNative, nativePhoto, type ImageData } from '../data/photos';
+import { compressPhoto, isNative, nativeGallery, nativePhoto, type ImageData } from '../data/photos';
 
 export const money = (amount: number) => 'NT$ ' + amount.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
 export const num = (value: number | undefined, digits = 1) => value === undefined ? '—' : value.toLocaleString('zh-TW', { maximumFractionDigits: digits });
@@ -121,35 +121,60 @@ export function StoredImage({ blob, alt }: { blob?: Blob; alt: string }) {
   return url ? <img className="photo-preview" src={url} alt={alt} /> : null;
 }
 
-export function PhotoPick({ onPick, blob, compact = false }: {
-  onPick: (image: ImageData) => void; blob?: Blob; compact?: boolean;
-}) {
-  const { t: trUI } = useUILanguage();
+type PhotoLoad = () => Promise<{ blob: Blob; takenAt?: string }>;
+type PhotoPickProps = {
+  blob?: Blob; compact?: boolean; disabled?: boolean; onBusyChange?: (busy: boolean) => void;
+} & ({ onPick: (image: ImageData) => void; onPickMany?: never } |
+  { onPickMany: (images: ImageData[], failed: boolean) => void; onPick?: never });
+
+export function PhotoPick({ onPick, onPickMany, blob, compact = false, disabled, onBusyChange }: PhotoPickProps) {
   const { t } = useLocale();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const preview = useObjectUrl(blob);
-  async function pick(load: () => Promise<{ blob: Blob; takenAt?: string }>, camera: boolean) {
+  async function pick(loadPhotos: () => Promise<PhotoLoad[]>, camera: boolean) {
     setBusy(true);
+    onBusyChange?.(true);
     setError('');
     try {
-      const { blob, takenAt } = await load();
-      onPick(await compressPhoto(blob, camera, takenAt));
+      const images: ImageData[] = [];
+      let failed = false;
+      for (const load of await loadPhotos()) {
+        try {
+          const { blob, takenAt } = await load();
+          images.push(await compressPhoto(blob, camera, takenAt));
+        } catch { failed = true; }
+      }
+      if (failed) setError(images.length ? '部分照片未載入，可重新選擇。' : '照片未載入，可重試或繼續手動輸入。');
+      if (images.length) {
+        if (onPickMany) onPickMany(images, failed);
+        else onPick(images[0]);
+      }
     }
-    catch { setError(trUI("照片未載入，可重試或繼續手動輸入。")); }
-    finally { setBusy(false); }
+    catch { setError('照片未載入，可重試或繼續手動輸入。'); }
+    finally {
+      setBusy(false);
+      onBusyChange?.(false);
+    }
   }
   return <div className="photo-pick">
     {preview && <img className="photo-preview" src={preview} alt={t('已選照片')} />}
     <div className="pair">
       {(['camera', 'gallery'] as const).map(source => {
-        const label = source === 'camera' ? (blob ? '重拍照片' : '拍照') : '從相簿選擇';
-        return isNative ? <button type="button" key={source} disabled={busy} onClick={() => void pick(() => nativePhoto(source), source === 'camera')}>{t(label)}</button>
+        const multiple = Boolean(onPickMany) && source === 'gallery';
+        const label = source === 'camera' ? (blob ? '重拍照片' : '拍照') : multiple ? '從相簿選擇（可多選）' : '從相簿選擇';
+        return isNative ? <button type="button" key={source} disabled={busy || disabled}
+          onClick={() => void pick(multiple ? nativeGallery : async () => [() => nativePhoto(source)], source === 'camera')}>{t(label)}</button>
           : <label key={source} className="upload button">{t(label)}<input type="file" accept="image/*"
-            capture={source === 'camera' ? 'environment' : undefined} disabled={busy}
-            onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void pick(async () => ({ blob: file }), source === 'camera'); }} /></label>;
+            multiple={multiple} capture={source === 'camera' ? 'environment' : undefined} disabled={busy || disabled}
+            onChange={event => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              event.currentTarget.value = '';
+              if (files.length) void pick(async () => files.map(file => async () => ({ blob: file })), source === 'camera');
+            }} /></label>;
       })}
     </div>
+    {busy && onPickMany && <small role="status">{t('讀取照片中…')}</small>}
     {!compact && <small>{t('照片會在裝置上縮小並移除 EXIF。')}</small>}
     {error && <small role="alert">{t(error)}</small>}
   </div>;

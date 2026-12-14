@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Camera, CameraResultType, CameraSource, type GalleryPhoto, type Photo as CameraPhoto } from '@capacitor/camera';
 import { Filesystem } from '@capacitor/filesystem';
 import { localInput, taipei } from '../core/time';
 import { exifDate, readTakenAt } from './exif';
@@ -14,6 +14,15 @@ export async function nativePhoto(source: 'camera' | 'gallery'): Promise<{ blob:
     resultType: CameraResultType.Uri, saveToGallery: false,
     ...(source === 'camera' ? { quality: 90, width: 1600, height: 1600 } : { quality: 100 }),
   });
+  return readNativePhoto(image);
+}
+
+export async function nativeGallery() {
+  const { photos } = await Camera.pickImages({ quality: 100 });
+  return photos.map(image => () => readNativePhoto(image));
+}
+
+async function readNativePhoto(image: CameraPhoto | GalleryPhoto): Promise<{ blob: Blob; takenAt?: string }> {
   const metadata = image.exif;
   const takenAt = exifDate(metadata?.DateTimeOriginal ?? metadata?.['{Exif}']?.DateTimeOriginal) ??
     exifDate(metadata?.DateTime ?? metadata?.['{TIFF}']?.DateTime);
@@ -57,6 +66,10 @@ export async function compressPhoto(source: Blob, camera = false, nativeTakenAt?
 export function photoRow(vehicleId: string, blob: Blob, learning = false): Photo {
   const row = newRow(vehicleId);
   return { ...row, path: (learning ? 'learning/' : 'photos/') + row.createdAt.slice(0, 7) + '/' + row.id + '.jpg', blob };
+}
+
+export function recordPhotoPaths(record?: { photoPath?: string; photoPaths?: string[] }) {
+  return record?.photoPaths ?? (record?.photoPath ? [record.photoPath] : []);
 }
 
 export function asBase64(blob: Blob): Promise<string> {

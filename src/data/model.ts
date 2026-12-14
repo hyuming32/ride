@@ -82,6 +82,7 @@ export interface Service extends Row {
   shop: string;
   note: string;
   photoPath?: string;
+  photoPaths?: string[];
   preTrip?: boolean;
 }
 export const actions = { none: '未施作', inspect: '檢查', replace: '更換', adjust: '調整', clean: '清潔', lube: '潤滑' } as const;
@@ -108,6 +109,7 @@ export interface NoteEntry extends Row {
   content: string;
   at: string;
   photoPath?: string;
+  photoPaths?: string[];
   serviceId?: string;
 }
 export const dueTypes = {

@@ -8,15 +8,15 @@ import { fuelDiscount } from '../core/discount';
 import { chronological, energyStatsInRange, fuelSavings, homeChargeKwh, lastFuelGrade, sinceLastFill, type SinceLastFill, lastUnitPrice, latestFuel, mileageWarning, previousMileage, recentPlaces } from '../core/energy';
 import { comparisonTotals } from '../core/yearly';
 import { inPeriod, periodRange, periods, type PeriodKind } from '../core/period';
-import { DAY, fromInput, localInput, recordTime, taipei, today } from '../core/time';
+import { DAY, fromInput, localInput, recordTime, taipei, today, uuid7 } from '../core/time';
 import { chargeModes, type Bundle, type EnergyLog, type OcrSample } from '../data/model';
-import { photoRow, type ImageData } from '../data/photos';
+import { photoRow, recordPhotoPaths, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
 import { ocr, type OcrResult } from '../ocr/engine';
 import { parseReading, type ParsedReading } from '../ocr/parse';
 import { mileageRecords, useRide } from './context';
 import { Card, Field, Form, Icon, Toggle, num, number, Page, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, fuels, useObjectUrl, value } from './shared';
-import { editOcrField, firstParsed, mergeOcr, type OcrForm } from './ocrMerge';
+import { editOcrField, firstParsed, mergeOcr, photoSource, type OcrForm, type PhotoSlot } from './ocrMerge';
 import { ChargeImport } from './chargeImport';
 import { FuelImport } from './fuelImport';
 import { NumberPadField, SignNumber } from './sign';
@@ -31,16 +31,19 @@ const signFuels = [
 const sources = { pump: '加油機', receipt: '單據', odometer: '儀表' } as const;
 type Source = keyof typeof sources;
 type Capture = { path?: string; image?: ImageData; result?: OcrResult; parsed?: ParsedReading };
-type PhotoSlot = Source | `stored:${string}`;
 type Captures = Partial<Record<PhotoSlot, Capture>>;
-const photoLabel = (slot: PhotoSlot) => slot.startsWith('stored:') ? '補給照片' : sources[slot as Source];
+function photoLabel(slot: PhotoSlot) {
+  const source = photoSource(slot);
+  return source ? sources[source] : '補給照片';
+}
 
 function storedCaptures(row: EnergyLog | undefined, photos: ReturnType<typeof useRide>['data']['photos']): Captures {
   const captures: Captures = {};
-  for (const path of row?.photoPaths ?? (row?.photoPath ? [row.photoPath] : [])) {
+  for (const path of recordPhotoPaths(row)) {
     const blob = photos.find(photo => photo.path === path)?.blob;
-    const source = (Object.keys(sources) as Source[]).find(key => path.endsWith('-' + key + '.jpg') && !captures[key]);
-    captures[source ?? `stored:${path}`] = { path, image: blob ? { blob, width: 0, height: 0 } : undefined };
+    const source = (Object.keys(sources) as Source[]).find(key => path.endsWith('-' + key + '.jpg'));
+    const slot: PhotoSlot = source ? (captures[source] ? `${source}:${path}` : source) : `stored:${path}`;
+    captures[slot] = { path, image: blob ? { blob, width: 0, height: 0 } : undefined };
   }
   return captures;
 }
@@ -80,7 +83,7 @@ function PhotoTile({ source, capture, expanded, disabled, open, remove, fuelTile
   const { t: trUI } = useUILanguage();
   const url = useObjectUrl(capture?.image?.blob);
   const label = trUI(photoLabel(source));
-  return <div className="energy-photo-tile" data-stored={source.startsWith('stored:') || undefined}>
+  return <div className="energy-photo-tile" data-stored={source.includes(':') || undefined}>
     <button type="button" className="energy-thumb" onClick={open} disabled={!capture && disabled}
       aria-label={capture ? label + trUI("照片") : trUI("加入") + label + trUI("照片")} aria-pressed={capture ? expanded : undefined}>
       {url ? <img src={url} alt="" /> : <Icon name="camera" />}
@@ -180,7 +183,7 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const [keptPhotos, setKeptPhotos] = useState<Partial<Record<PhotoSlot, ImageData>>>({});
   const [dismissedPhotoTime, setDismissedPhotoTime] = useState(false);
   const [expanded, setExpanded] = useState<PhotoSlot>();
-  const [picking, setPicking] = useState<{ source: PhotoSlot }>();
+  const [picking, setPicking] = useState<{ slot: PhotoSlot; replace: boolean }>();
   const picker = useRef<typeof picking>();
   const [progress, setProgress] = useState('');
   const [ocrMessage, setOcrMessage] = useState('');
@@ -188,19 +191,31 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const entry = root + '/energy';
   const visibleSources: PhotoSlot[] = (Object.keys(sources) as Source[])
     .filter(source => source !== 'pump' || kind === 'fuel' || vehicle.powertrain !== 'ev' || captures.pump);
-  visibleSources.push(...(Object.keys(captures) as PhotoSlot[]).filter(slot => slot.startsWith('stored:')));
+  visibleSources.push(...(Object.keys(captures) as PhotoSlot[]).filter(slot => slot.includes(':')));
   const displayedPhoto = expanded ? captures[expanded] : undefined;
 
-  function selectPhoto(source?: PhotoSlot) {
-    picker.current = source ? { source } : undefined;
+  function selectPhoto(slot?: PhotoSlot, replace = false) {
+    picker.current = slot ? { slot, replace } : undefined;
     setPicking(picker.current);
   }
 
-  function pick(selection: NonNullable<typeof picking>, image: ImageData) {
+  function pick(selection: NonNullable<typeof picking>, images: ImageData[], failed = false) {
     if (picker.current !== selection) return;
-    const { source } = selection;
-    setCaptures(current => ({ ...current, [source]: { image } }));
-    setOcrMessage('');
+    const { slot, replace } = selection;
+    const source = photoSource(slot);
+    const additions = images.map(image => {
+      const extraSlot: PhotoSlot = `${source ?? 'stored'}:${uuid7()}`;
+      return { slot: extraSlot, image };
+    });
+    setCaptures(current => {
+      const next = { ...current };
+      for (const [index, addition] of additions.entries()) {
+        const target = index === 0 && replace ? slot : source && !next[source] ? source : addition.slot;
+        next[target] = { image: addition.image };
+      }
+      return next;
+    });
+    setOcrMessage(failed ? trUI('部分照片未載入，可重新選擇。') : '');
     selectPhoto();
   }
 
@@ -343,11 +358,12 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
 
     const attached = Object.entries(showPhotos ? captures : {}) as [PhotoSlot, Capture][];
     const photos: NonNullable<Bundle['photos']> = [];
-    const photoPaths = attached.flatMap(([source, capture]) => {
+    const photoPaths = attached.flatMap(([slot, capture]) => {
       if (capture.path) return [capture.path];
       if (!capture.image) return [];
       const photo = photoRow(vehicle.id, capture.image.blob);
-      if (!source.startsWith('stored:')) photo.path = photo.path.replace(/\.jpg$/, '-' + source + '.jpg');
+      const source = photoSource(slot);
+      if (source) photo.path = photo.path.replace(/\.jpg$/, '-' + source + '.jpg');
       photos.push(photo);
       return [photo.path];
     });
@@ -363,11 +379,12 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
     };
     const bundle: Bundle = { energy_logs: [saved], photos, ocr_samples: [] };
     if (settings.learning) {
-      for (const [source, capture] of attached) {
-        if (capture.path || !capture.image || !capture.result || !capture.parsed || source.startsWith('stored:')) continue;
+      for (const [slot, capture] of attached) {
+        const source = photoSource(slot);
+        if (capture.path || !capture.image || !capture.result || !capture.parsed || !source) continue;
         const samplePhoto = photoRow(vehicle.id, capture.image.blob, true);
         const sample: OcrSample = {
-          ...newRow(vehicle.id), photoPath: samplePhoto.path, source: source as Source, engine: capture.result.engine,
+          ...newRow(vehicle.id), photoPath: samplePhoto.path, source, engine: capture.result.engine,
           width: capture.image.width, height: capture.image.height, blocks: capture.result.blocks,
           parsed: { ...capture.parsed },
           corrected: { at, odometer: odometerMissing ? undefined : km, amount: kind === 'fuel' && source === 'pump' ? undefined : paid, liters, unitPrice },
@@ -411,26 +428,30 @@ function EnergyEntry({ record }: { record?: EnergyLog }) {
   const photoPanel = <>
     <div className="energy-photo-row">
       {visibleSources.map(source => <PhotoTile key={source} source={source} capture={captures[source]} fuelTile={kind === 'fuel'}
-        expanded={expanded === source} disabled={Boolean(progress)} dateMismatch={dateMismatch(captures[source]?.image)}
-        open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source)}
+        expanded={expanded === source} disabled={Boolean(progress) || saving || deleting} dateMismatch={dateMismatch(captures[source]?.image)}
+        open={() => captures[source]?.image ? setExpanded(expanded === source ? undefined : source) : selectPhoto(source, Boolean(captures[source]))}
         remove={() => removePhoto(source)} />)}
       <button type="button" className="energy-recognize" onClick={() => void recognize()}
-        disabled={Boolean(progress || picking) || !Object.values(captures).some(capture => capture?.image)}>{trUI("辨識")}</button>
+        disabled={Boolean(progress || picking) || saving || deleting || !Object.values(captures).some(capture => capture?.image)}>{trUI("辨識")}</button>
     </div>
     {expanded && displayedPhoto?.image && <>
       <PhotoViewer key={expanded} source={expanded} blob={displayedPhoto.image.blob} close={() => setExpanded(undefined)} />
-      <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(expanded)}>{trUI("替換照片")}</button>
+      <div className="wrap">
+        <button type="button" disabled={Boolean(progress) || saving || deleting} onClick={() => selectPhoto(expanded)}>{trUI("追加照片")}</button>
+        <button type="button" disabled={Boolean(progress) || saving || deleting} onClick={() => selectPhoto(expanded, true)}>{trUI("替換照片")}</button>
+      </div>
     </>}
-    {picking && <Card>
-      <div className="between"><h2>{photoLabel(picking.source)}</h2><button type="button" onClick={() => selectPhoto()}>{trUI("取消")}</button></div>
-      <PhotoPick key={picking.source} compact onPick={image => pick(picking, image)} />
+    {picking && <Card key={picking.slot + picking.replace}>
+      <div className="between"><h2>{trUI(photoLabel(picking.slot))}</h2><button type="button" onClick={() => selectPhoto()}>{trUI("取消")}</button></div>
+      {picking.replace ? <PhotoPick compact onPick={image => pick(picking, [image])} /> :
+        <PhotoPick compact onPickMany={(images, failed) => pick(picking, images, failed)} />}
     </Card>}
     {kind === 'fuel' && visibleSources.map(source => {
       const image = captures[source]?.image;
       if (!image?.takenAt || !dateMismatch(image) || keptPhotos[source] === image) return null;
       return <div key={source} className="photo-advice warning">
         <p>「{photoLabel(source)}{trUI("」照片是")} {shortAt(image.takenAt).slice(0, 5)} {trUI("拍的，和這筆紀錄的日期（")}{shortAt(atValue).slice(0, 5)}{trUI("）不一樣，是不是選錯照片了？")}</p>
-        <button type="button" disabled={Boolean(progress)} onClick={() => selectPhoto(source)}>{trUI("換一張")}</button>
+        <button type="button" disabled={Boolean(progress) || saving || deleting} onClick={() => selectPhoto(source, true)}>{trUI("換一張")}</button>
         <button type="button" onClick={() => setKeptPhotos(current => ({ ...current, [source]: image }))}>{trUI("沒錯，保留")}</button>
       </div>;
     })}
@@ -662,7 +683,7 @@ function HistoryEnergyRow({ row, editUrl, photos, gap }: {
   const { money, road, fuelVolume, perFuelVolume } = useDisplayUnits();
   const { t: trUI } = useUILanguage();
   const [expanded, setExpanded] = useState(false);
-  const paths = row.photoPaths ?? (row.photoPath ? [row.photoPath] : []);
+  const paths = recordPhotoPaths(row);
   const fuel = row.kind === 'fuel';
   const details = [
     !row.odometerMissing && road(row.odometer),

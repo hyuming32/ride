@@ -17,7 +17,7 @@ const service: Column[] = [
   ['shop', '店家'], ['note', '備註'], ['photoPath', '單據照片'], ['preTrip', '行前檢查', 'bool'],
 ];
 const entries: Column[] = [['noteId', '主題識別碼'], ['kind', '筆記類型'], ['content', '內容'],
-  ['at', '時間'], ['photoPath', '照片路徑'], ['serviceId', '保養紀錄識別碼']];
+  ['at', '時間'], ['photoPath', '照片路徑'], ['serviceId', '保養紀錄識別碼'], ['photoPaths', '照片清單', 'json']];
 const items: Column[] = [['checkId', '保養主檔識別碼'], ['ruleId', '規則識別碼'], ['system', '系統'], ['item', '項目'],
   ['action', '動作'], ['note', '備註'], ['metrics', '量測值', 'json']];
 export const columns = {
@@ -43,7 +43,7 @@ export const columns = {
     ['pumpAmount', '加油機金額', 'number'], ['dashEfficiency', '車上顯示油耗', 'number'],
     ['odometerMissing', '缺里程', 'bool'], ['amountMissing', '缺金額', 'bool'], ['listPrice', '中油牌價', 'number'],
   ],
-  services: [...common, ...service],
+  services: [...common, ...service, ['photoPaths', '照片清單', 'json']],
   adv_checks: [...common, ...service],
   adv_items: [...common, ...items],
   notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool']],
@@ -161,7 +161,7 @@ export async function exportZip(repo: Repository, vehicleId: string) {
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, expenses: 3, dues: 9, settings: 1 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, services: 1, notes: 1, expenses: 3, dues: 9, settings: 1 };
 
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};
