@@ -69,3 +69,29 @@ describe('costBreakdown and costRecords', () => {
     expect(recs.reduce((s, r) => s + r.periodAmount, 0)).toBe(55620);
   });
 });
+
+describe('custom date range', () => {
+  const data: Bundle = {
+    expenses: [
+      { ...base, id: 'a', amount: 300, at: '2026-03-10' },
+      { ...base, id: 'b', amount: 500, at: '2026-04-02' },
+      { ...base, id: 'c', kind: 'other', amount: 3100, at: '2026-01-01', months: 1, note: '' },
+      { ...base, id: 'd', kind: 'other', amount: 12000, at: '2026-01-01', months: 12, startMonth: '2026-01' },
+    ],
+  };
+  it('keeps one-off expenses inside the inclusive range and prorates spread months by day', () => {
+    const result = costBreakdown(data, include, { start: '2026-03-01', end: '2026-03-31' });
+    // 300 one-off + one full month (1000) of the 12-month spread
+    expect(result.total).toBe(1300);
+    const half = costBreakdown(data, include, { start: '2026-04-01', end: '2026-04-15' });
+    expect(half.total).toBe(500 + 500);
+  });
+  it('matches the year view for a whole year', () => {
+    expect(costBreakdown(data, include, { start: '2026-01-01', end: '2026-12-31' }).total)
+      .toBe(costBreakdown(data, include, 2026).total);
+  });
+  it('lists records with their prorated period amount', () => {
+    const rows = costRecords(data, include, { start: '2026-04-01', end: '2026-04-15' });
+    expect(rows.map(row => [row.id, row.periodAmount])).toEqual([['expense:b', 500], ['expense:d', 500]]);
+  });
+});

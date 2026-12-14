@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { costs, expenseShares, maxSpreadMonths, spreadMonths } from '../core/cost';
 import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
-import { chronological, distance } from '../core/energy';
+import { chronological, distance, distanceInRange } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
 import { planSeries, seriesRowId, stopSeriesRows } from '../core/recurringDues';
 import { addMonths, DAY, taipei, today, uuid7 } from '../core/time';
@@ -481,7 +481,7 @@ function CostDetail({ section }: { section: keyof typeof costSections }) {
   const [adding, setAdding] = useState<{ kind: Expense['kind']; row?: Expense }>();
   const [status, setStatus] = useState('');
   const cost = costs(data, settings.include, view === 'all' ? undefined : year);
-  const rideDistance = distance(mileageRecords(data, vehicle).filter(row => view === 'all' || row.at.startsWith(String(year))));
+  const rideDistance = view === 'all' ? distance(mileageRecords(data, vehicle)) : distanceInRange(mileageRecords(data, vehicle), year + '-01-01', year + '-12-31');
   const years = Object.entries(cost.history).sort(([a], [b]) => b.localeCompare(a));
   const statistical = section === 'yearly' || section === 'categories';
   const groups = { energy: '能源補給', service: '保養維修', dues: '驗車稅金保險', extra: '其他支出' };

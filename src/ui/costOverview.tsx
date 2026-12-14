@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  costBreakdown, costCategoryMeta, costRecords, maxSpreadMonths, spreadMonths,
-  type CostCategoryKey, type CostRecordItem,
+  costBreakdown, costCategoryMeta, costRecords, maxSpreadMonths, spreadMonths, toRange,
+  type CostCategoryKey, type CostRange, type CostRecordItem,
 } from '../core/cost';
-import { distance } from '../core/energy';
-import { addMonths, today } from '../core/time';
+import { distanceInRange } from '../core/energy';
+import { addMonths, DAY, recordTime, today } from '../core/time';
 import { estimateDepreciation, monthsLabel } from '../core/vehicleValue';
 import { expenseTypes, type Expense, type Vehicle } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
@@ -28,7 +28,9 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
   const now = today();
   const currentYear = Number(now.slice(0, 4));
 
-  const [scope, setScope] = useState<'year' | 'all'>('year');
+  const [scope, setScope] = useState<'year' | 'range' | 'all'>('year');
+  const [rangeStart, setRangeStart] = useState(now.slice(0, 4) + '-01-01');
+  const [rangeEnd, setRangeEnd] = useState(now);
   const [year, setYear] = useState<number>(currentYear);
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const [tab, setTab] = useState<'overview' | 'records'>(initialTab);
@@ -38,10 +40,18 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
   const [adding, setAdding] = useState<{ kind: Expense['kind']; row?: Expense } | null>(null);
   const [status, setStatus] = useState('');
 
+  const validRange = /^\d{4}-\d{2}-\d{2}$/.test(rangeStart) && /^\d{4}-\d{2}-\d{2}$/.test(rangeEnd) && rangeStart <= rangeEnd;
+  const customRange = useMemo<CostRange>(() => validRange ? { start: rangeStart, end: rangeEnd } : { start: now, end: now }, [validRange, rangeStart, rangeEnd, now]);
   const selectedYear = scope === 'year' ? year : undefined;
-  const breakdown = useMemo(() => costBreakdown(data, settings.include, selectedYear), [data, settings.include, selectedYear]);
-  const records = useMemo(() => costRecords(data, settings.include, selectedYear), [data, settings.include, selectedYear]);
-  const dep = useMemo(() => estimateDepreciation(vehicle, now, selectedYear), [vehicle, now, selectedYear]);
+  const period: number | CostRange | undefined = scope === 'year' ? year : scope === 'range' ? customRange : undefined;
+  const range = toRange(period);
+  const breakdown = useMemo(() => costBreakdown(data, settings.include, period), [data, settings.include, scope, year, customRange]);
+  const records = useMemo(() => costRecords(data, settings.include, period), [data, settings.include, scope, year, customRange]);
+  const dep = useMemo(() => {
+    const estimate = estimateDepreciation(vehicle, now, selectedYear);
+    if (scope !== 'range' || estimate.status !== 'ready') return estimate;
+    return { ...estimate, periodDep: Math.round(depreciationInRange(estimate.byYear, customRange)) };
+  }, [vehicle, now, selectedYear, scope, customRange]);
 
   // Build available years list (covers data years + vehicle owned years + currentYear)
   const availableYears = useMemo(() => {
@@ -62,6 +72,7 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
 
   // Period months for monthly average
   const periodMonths = useMemo(() => {
+    if (scope === 'range') return monthsBetween(customRange.start, customRange.end);
     if (scope === 'year') {
       if (year === currentYear) {
         const startM = vehicle.purchasedOn && Number(vehicle.purchasedOn.slice(0, 4)) === year
@@ -75,14 +86,13 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
       return 12;
     }
     if (dep.status === 'ready') return dep.months;
-    if (availableYears.length > 1) return availableYears.length * 12;
-    return Math.max(1, Number(now.slice(5, 7)));
-  }, [scope, year, currentYear, now, vehicle.purchasedOn, dep, availableYears.length]);
+    const first = vehicle.purchasedOn ?? records.at(-1)?.at;
+    return first ? monthsBetween(first, now) : Math.max(1, Number(now.slice(5, 7)));
+  }, [scope, year, currentYear, now, vehicle.purchasedOn, dep, records, customRange]);
 
-  const rideDistance = useMemo(() => {
-    const logs = mileageRecords(data, vehicle).filter(row => scope === 'all' || row.at.startsWith(String(year)));
-    return distance(logs);
-  }, [data, vehicle, scope, year]);
+  const rideDistance = useMemo(() =>
+    distanceInRange(mileageRecords(data, vehicle), range?.start, range?.end),
+  [data, vehicle, range?.start, range?.end]);
 
   const fixedTotal = breakdown.fixedTotal + depAmount;
   const fixedPct = grandTotal > 0 ? Math.round((fixedTotal / grandTotal) * 100) : 0;
@@ -126,6 +136,27 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
 
   // Trend chart bars
   const trendBars = useMemo(() => {
+    if (scope === 'range') {
+      const months: string[] = [];
+      for (let m = customRange.start.slice(0, 7); m <= customRange.end.slice(0, 7) && months.length < 120; m = addMonths(m + '-01', 1).slice(0, 7)) months.push(m);
+      const monthlyDep = activeDep ? depAmount / Math.max(1, months.length) : 0;
+      if (months.length <= 24) {
+        return months.map(m => {
+          const lastDay = m + '-' + String(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate()).padStart(2, '0');
+          const part = { start: m + '-01' < customRange.start ? customRange.start : m + '-01', end: lastDay > customRange.end ? customRange.end : lastDay };
+          return {
+            key: m, year: Number(m.slice(0, 4)), label: m.slice(5) === '01' || m === months[0] ? m.slice(2).replace('-', '/') : String(Number(m.slice(5))),
+            cash: costBreakdown(data, settings.include, part).total, dep: monthlyDep, clickable: false,
+          };
+        });
+      }
+      const years = [...new Set(months.map(m => Number(m.slice(0, 4))))];
+      return years.map(y => {
+        const part = { start: y + '-01-01' < customRange.start ? customRange.start : y + '-01-01', end: y + '-12-31' > customRange.end ? customRange.end : y + '-12-31' };
+        return { key: String(y), year: y, label: String(y), cash: costBreakdown(data, settings.include, part).total,
+          dep: activeDep && dep.status === 'ready' ? depreciationInRange(dep.byYear, part) : 0, clickable: true };
+      });
+    }
     if (scope === 'all') {
       const yearsToShow = availableYears;
       return yearsToShow.map(y => ({
@@ -150,7 +181,7 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
         clickable: false,
       };
     });
-  }, [scope, availableYears, breakdown.yearly, breakdown.monthly, activeDep, dep, depAmount, year]);
+  }, [scope, availableYears, breakdown.yearly, breakdown.monthly, activeDep, dep, depAmount, year, customRange, data, settings.include]);
 
   const maxBar = Math.max(1, ...trendBars.map(b => b.cash + b.dep));
 
@@ -189,7 +220,9 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
   const yearIdx = availableYears.indexOf(year);
   const firstYear = availableYears[0];
   const lastYear = availableYears[availableYears.length - 1];
-  const periodLabel = scope === 'all'
+  const periodLabel = scope === 'range'
+    ? `${customRange.start.replaceAll('-', '/')}–${customRange.end.replaceAll('-', '/')}`
+    : scope === 'all'
     ? (availableYears.length > 1 ? `${firstYear}–${lastYear}（${availableYears.length} 年）` : `${currentYear} 累計`)
     : `${year} 年度`;
 
@@ -237,10 +270,21 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
       <div className="cost-scope-modes" role="tablist" aria-label={t('時間範圍')}>
         <button type="button" role="tab" aria-selected={scope === 'year'} className={scope === 'year' ? 'active' : ''}
           onClick={() => { setScope('year'); setYearPickerOpen(false); }}>{t('年度')}</button>
+        <button type="button" role="tab" aria-selected={scope === 'range'} className={scope === 'range' ? 'active' : ''}
+          onClick={() => { setScope('range'); setYearPickerOpen(false); }}>{t('自訂')}</button>
         <button type="button" role="tab" aria-selected={scope === 'all'} className={scope === 'all' ? 'active' : ''}
           onClick={() => { setScope('all'); setYearPickerOpen(false); }}>{t('全部累計')}</button>
       </div>
     </section>
+
+    {scope === 'range' && (
+      <section className="cost-range-panel" aria-label={t('自訂期間')}>
+        <label><span>{t('開始')}</span><input type="date" value={rangeStart} max={rangeEnd || undefined} onChange={e => setRangeStart(e.target.value)} /></label>
+        <span aria-hidden="true">–</span>
+        <label><span>{t('結束')}</span><input type="date" value={rangeEnd} min={rangeStart || undefined} onChange={e => setRangeEnd(e.target.value)} /></label>
+        {!validRange && <small className="cost-range-error">{t('開始日期要早於結束日期')}</small>}
+      </section>
+    )}
 
     {/* Year Grid Picker for 1–10+ years */}
     {scope === 'year' && yearPickerOpen && (
@@ -354,7 +398,7 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
         {/* L2: Trend Chart Card */}
         <section className="cost-card">
           <div className="cost-card-head">
-            <h2>{scope === 'all' ? t('歷年成本趨勢') : `${year} ${t('每月支出趨勢')}`}</h2>
+            <h2>{scope === 'all' ? t('歷年成本趨勢') : scope === 'range' ? t('期間支出趨勢') : `${year} ${t('每月支出趨勢')}`}</h2>
             <div className="cost-legend-inline">
               <span><i className="sq cash" />{t('實付')}</span>
               {activeDep && <span><i className="sq dep" />{t('折舊')}</span>}
@@ -617,6 +661,27 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
       </div>
     )}
   </Page>;
+}
+
+/** Months between two days, counting partial months by day (at least 1). */
+function monthsBetween(start: string, end: string): number {
+  const days = (recordTime(end.slice(0, 10)) - recordTime(start.slice(0, 10))) / DAY + 1;
+  return Math.max(1, Math.round(days / (365.25 / 12) * 10) / 10);
+}
+
+/** Sum of each year's depreciation, prorated by how many days of that year fall in the range. */
+function depreciationInRange(byYear: Record<number, { dep: number }>, range: CostRange): number {
+  let total = 0;
+  for (const [key, row] of Object.entries(byYear)) {
+    const y = Number(key);
+    const from = range.start > y + '-01-01' ? range.start : y + '-01-01';
+    const to = range.end < y + '-12-31' ? range.end : y + '-12-31';
+    if (from > to) continue;
+    const yearDays = (recordTime((y + 1) + '-01-01') - recordTime(y + '-01-01')) / DAY;
+    const days = (recordTime(to) - recordTime(from)) / DAY + 1;
+    total += row.dep * days / yearDays;
+  }
+  return total;
 }
 
 function availableYearsDeps(currentYear: number, year: number, years: number[], dep: ReturnType<typeof estimateDepreciation>, purchasedOn?: string) {

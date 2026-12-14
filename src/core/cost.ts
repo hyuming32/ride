@@ -48,6 +48,37 @@ function costEntries(data: Bundle, include: Include): CostEntry[] {
   return result;
 }
 
+export interface CostRange { start: string; end: string }
+
+/** Turns a year or a date range into an inclusive day range; undefined means all time. */
+export function toRange(period?: number | CostRange): CostRange | undefined {
+  if (period === undefined) return undefined;
+  if (typeof period === 'number') return { start: period + '-01-01', end: period + '-12-31' };
+  return period;
+}
+
+/** Part of one month's spread share that falls inside [start, end], prorated by day. */
+function monthShareInRange(month: string, value: number, start: string, end: string): number {
+  if (month < start.slice(0, 7) || month > end.slice(0, 7)) return 0;
+  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const first = month === start.slice(0, 7) ? +start.slice(8, 10) : 1;
+  const last = month === end.slice(0, 7) ? Math.min(days, +end.slice(8, 10)) : days;
+  if (last < first) return 0;
+  // Round cumulative shares so adjacent ranges sum to the full month.
+  const cents = (day: number) => Math.round(value * 100 * day / days);
+  return (cents(last) - cents(first - 1)) / 100;
+}
+
+function entryInRange(entry: CostEntry, range?: CostRange): number | undefined {
+  if (!range) return entry.value;
+  if (entry.spread) {
+    const month = entry.at.slice(0, 7);
+    if (month < range.start.slice(0, 7) || month > range.end.slice(0, 7)) return undefined;
+    return monthShareInRange(month, entry.value, range.start, range.end);
+  }
+  return entry.at >= range.start && entry.at <= range.end ? entry.value : undefined;
+}
+
 export function costSummary(data: Bundle, include: Include, start='', end='9999-12-31') {
   const groups = { energy: 0, service: 0, dues: 0, extra: 0 };
   const details: Record<CostGroup,Record<string,number>> = {energy:{},service:{},dues:{},extra:{}};
@@ -121,7 +152,8 @@ export interface CostBreakdown {
   years: number[];
 }
 
-export function costBreakdown(data: Bundle, include: Include, year?: number): CostBreakdown {
+export function costBreakdown(data: Bundle, include: Include, period?: number | CostRange): CostBreakdown {
+  const range = toRange(period);
   const categories = Object.fromEntries(
     (Object.keys(costCategoryMeta) as CostCategoryKey[]).map(k => [k, { amount: 0, count: 0 }])
   ) as Record<CostCategoryKey, { amount: number; count: number }>;
@@ -136,9 +168,10 @@ export function costBreakdown(data: Bundle, include: Include, year?: number): Co
     yearly[entryYear] = (yearly[entryYear] ?? 0) + entry.value;
     const month = entry.at.slice(0, 7);
     monthly[month] = (monthly[month] ?? 0) + entry.value;
-    if (year === undefined || entryYear === year) {
+    const value = entryInRange(entry, range);
+    if (value !== undefined) {
       const cat = toCostCategory(entry.group, entry.kind);
-      categories[cat].amount += entry.value;
+      categories[cat].amount += value;
       categories[cat].count += 1;
     }
   }
@@ -183,25 +216,28 @@ const expNames: Record<string, string> = {
   monthlyParking: '月租車位', loanInterest: '車貸利息', parking: '臨停', etc: 'ETC', fine: '罰單', other: '自訂項目',
 };
 
-function amountForYear(row: Pick<Expense, 'amount' | 'at' | 'months' | 'startMonth'>, year?: number): number | undefined {
-  const m = spreadMonths(row);
-  if (m === 1) {
-    const y = Number(row.at.slice(0, 4));
-    if (year !== undefined && y !== year) return undefined;
+function amountInRange(row: Pick<Expense, 'amount' | 'at' | 'months' | 'startMonth'>, range?: CostRange): number | undefined {
+  if (spreadMonths(row) === 1) {
+    const at = row.at.slice(0, 10);
+    if (range && (at < range.start || at > range.end)) return undefined;
     return row.amount;
   }
   const shares = expenseShares(row);
-  const matching = year === undefined ? shares : shares.filter(s => Number(s.month.slice(0, 4)) === year);
+  if (!range) return shares.reduce((s, p) => s + p.value, 0);
+  const matching = shares.filter(p => p.month >= range.start.slice(0, 7) && p.month <= range.end.slice(0, 7));
   if (!matching.length) return undefined;
-  return matching.reduce((s, p) => s + p.value, 0);
+  return Math.round(matching.reduce((s, p) => s + monthShareInRange(p.month, p.value, range.start, range.end), 0) * 100) / 100;
 }
 
-export function costRecords(data: Bundle, include: Include, year?: number): CostRecordItem[] {
+const inRange = (at: string, range?: CostRange) => !range || (at.slice(0, 10) >= range.start && at.slice(0, 10) <= range.end);
+
+export function costRecords(data: Bundle, include: Include, period?: number | CostRange): CostRecordItem[] {
+  const range = toRange(period);
   const items: CostRecordItem[] = [];
 
   for (const r of data.energy_logs ?? []) {
     if (r.deletedAt) continue;
-    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    if (!inRange(r.at, range)) continue;
     items.push({
       id: 'energy:' + r.id, source: 'energy', category: 'energy', at: r.at.slice(0, 10),
       title: r.kind === 'charge' ? '充電' : '加油',
@@ -212,7 +248,7 @@ export function costRecords(data: Bundle, include: Include, year?: number): Cost
 
   for (const r of data.services ?? []) {
     if (r.deletedAt) continue;
-    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    if (!inRange(r.at, range)) continue;
     items.push({
       id: 'service:' + r.id, source: 'service', category: 'service', at: r.at.slice(0, 10),
       title: r.title || '保養維修',
@@ -223,7 +259,7 @@ export function costRecords(data: Bundle, include: Include, year?: number): Cost
 
   for (const r of data.adv_checks ?? []) {
     if (r.deletedAt) continue;
-    if (year !== undefined && Number(r.at.slice(0, 4)) !== year) continue;
+    if (!inRange(r.at, range)) continue;
     items.push({
       id: 'adv:' + r.id, source: 'adv_check', category: 'service', at: r.at.slice(0, 10),
       title: r.title || '進階保養',
@@ -235,7 +271,7 @@ export function costRecords(data: Bundle, include: Include, year?: number): Cost
   for (const r of data.dues ?? []) {
     if (r.deletedAt || !r.paidOn) continue;
     const amt = r.amount ?? 0;
-    const periodAmt = amountForYear({ amount: amt, at: r.paidOn, months: r.months, startMonth: r.startMonth }, year);
+    const periodAmt = amountInRange({ amount: amt, at: r.paidOn, months: r.months, startMonth: r.startMonth }, range);
     if (periodAmt === undefined) continue;
     const sp = spreadMonths(r);
     items.push({
@@ -248,7 +284,7 @@ export function costRecords(data: Bundle, include: Include, year?: number): Cost
 
   for (const r of data.expenses ?? []) {
     if (r.deletedAt) continue;
-    const periodAmt = amountForYear(r, year);
+    const periodAmt = amountInRange(r, range);
     if (periodAmt === undefined) continue;
     const sp = spreadMonths(r);
     items.push({
