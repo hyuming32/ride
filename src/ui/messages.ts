@@ -225,4 +225,12 @@ export const messages: Record<string, readonly [english: string, japanese: strin
   '其他': ['Other', 'その他'],
   '定期驗車': ['Periodic vehicle inspection', '定期車検'],
   '排氣檢驗': ['Emissions inspection', '排ガス検査'],
+  '車輛': ['Vehicle', '車両'],
+  '備份全部車輛到雲端硬碟': ['Back up all vehicles to Google Drive', 'すべての車両を Google ドライブにバックアップ'],
+  '第 {current}／{total} 台：{name}': ['Vehicle {current} of {total}: {name}', '{current}/{total} 台目：{name}'],
+  '✓ 已備份 {count} 台車': ['✓ Backed up {count} vehicles', '✓ {count} 台の車両をバックアップしました'],
+  '這台裝置已設為持久儲存，瀏覽器不會自動清除資料': ['Persistent storage is enabled on this device, so the browser will not automatically clear your data.', 'この端末では永続ストレージが有効なため、ブラウザがデータを自動消去することはありません。'],
+  '瀏覽器在空間不足或久未使用時可能清除資料，請定期備份。iPhone 請把 RideWell 加到主畫面。': ['Your browser may clear data when storage is low or unused for a while. Please back up regularly. On iPhone, add RideWell to your Home Screen.', '空き容量不足や長期間未使用の場合、ブラウザがデータを消去することがあります。定期的にバックアップしてください。iPhone では RideWell をホーム画面に追加してください。'],
+  '資料已 {days} 天沒備份，到設定備份到雲端硬碟或匯出 ZIP': ['No backup for {days} days. Back up to Google Drive or export a ZIP in Settings.', '{days} 日間バックアップされていません。設定から Google ドライブへバックアップするか ZIP を書き出してください。'],
+  '這台車還沒備份過，到設定備份到雲端硬碟或匯出 ZIP': ['This vehicle has never been backed up. Back up to Google Drive or export a ZIP in Settings.', 'この車両はまだバックアップされていません。設定から Google ドライブへバックアップするか ZIP を書き出してください。'],
 };

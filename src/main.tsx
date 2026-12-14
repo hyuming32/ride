@@ -13,6 +13,7 @@ import { ServiceImport } from './ui/serviceImport';
 import { EnergyRoutes } from './ui/energy';
 import { Advanced, Maintenance, NoteDetail, NotesPage, Report, ServicePage, serviceSections, Trip } from './ui/maintenance';
 import { registerWorker, useReminderNotifications } from './ui/notify';
+import { requestPersistentStorage } from './data/storage';
 import { Reminders } from './ui/reminders';
 import { SettingsMenu, SettingsPage, settingSections } from './ui/settings';
 import { LocaleProvider, useLocale } from './ui/locale';
@@ -161,4 +162,5 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
 }
 
 registerWorker();
+void requestPersistentStorage();
 createRoot(document.getElementById('root')!).render(<LocaleProvider><DisplayUnitsProvider><HashRouter><RoutesApp /></HashRouter></DisplayUnitsProvider></LocaleProvider>);

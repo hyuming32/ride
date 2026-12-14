@@ -5,6 +5,7 @@ import { CostOverview } from './costOverview';
 import { SectionMenu } from './sectionMenu';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { backupReminderDays } from '../core/backupReminder';
 import { costs, expenseShares, maxSpreadMonths, spreadMonths } from '../core/cost';
 import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
 import { chronological, distance, distanceInRange } from '../core/energy';
@@ -15,6 +16,7 @@ import { occurrences, upcoming } from '../core/reminders';
 import { carValue, depreciation, monthsLabel } from '../core/vehicleValue';
 import { coveragePresets, dueTypes, expenseTypes, valuationSources, type Coverage, type Due, type DueSeries, type Expense, type Reminder, type Valuation, type Vehicle } from '../data/model';
 import { newRow, repo, touch } from '../data/repo';
+import { lastSafeCopy } from '../sync/drive';
 import { mileageRecords, useRide, type RideContext } from './context';
 import { Banner, Glyph, HomeIcon, currentStyle } from './homeIcon';
 import { useLocale } from './locale';
@@ -89,8 +91,16 @@ export function Dashboard() {
     { title: '電池保固', date: vehicle.batteryWarrantyEndsOn, km: vehicle.batteryWarrantyEndsKm },
   ].filter(row => (row.date && row.date >= today() && Date.parse(row.date) - Date.parse(today()) <= 30 * DAY) ||
     (row.km !== undefined && row.km >= odometer && row.km - odometer <= 1000));
+  const hasRecords = [data.energy_logs, data.services, data.adv_checks, data.dues, data.expenses]
+    .some(rows => rows.some(row => !row.deletedAt));
+  const backupDays = backupReminderDays(lastSafeCopy(vehicle.id), today(), hasRecords);
+  const backupReminder = backupDays === undefined ? [] : [
+    Number.isFinite(backupDays)
+      ? t('資料已 {days} 天沒備份，到設定備份到雲端硬碟或匯出 ZIP', { days: backupDays })
+      : t('這台車還沒備份過，到設定備份到雲端硬碟或匯出 ZIP'),
+  ];
   const reminders = [...maintenance.reminders, ...soon.map(row => t(dueTypes[row.kind]) + '・' + row.dueOn),
-    ...warranty.map(row => t('{title}即將到期，安排過保前檢查', { title: t(row.title) }))];
+    ...warranty.map(row => t('{title}即將到期，安排過保前檢查', { title: t(row.title) })), ...backupReminder];
   const tiles = [
     { icon: vehicle.powertrain === 'ev' ? 'charge' : 'energy', path: 'energy', title: energyTitle, label: '能源補給', detail: '', ink: '#78350f', color: settings.colors.energy },
     { icon: 'maintenance', path: 'maintenance', title: '保養', label: '下次保養約', detail: maintenance.nextService ?? t('待建立紀錄'), ink: '#14532d', color: settings.colors.maintenance },
