@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { costs } from './cost';
 import { readCsv, writeCsv } from './csv';
 import { dueRules, inspectionWindow, insuranceWarning } from './dues';
-import { distance, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage, sinceLastFill } from './energy';
+import { distance, distanceInRange, energyStats, energyStatsInRange, fuelSavings, homeChargeKwh, mileageWarning, nextFuel, previousMileage, sinceLastFill } from './energy';
 import { periodRange } from './period';
 import { maintenanceReminders, maintenanceRules, preTripItems } from './maintenance';
 import { mergeRows } from './merge';
@@ -357,5 +357,28 @@ describe('補給紀錄編輯與統計', () => {
     expect(fuelSavings(rows, '2026')).toEqual({ total: 70, perLiter: 1.75 });
     expect(energyStats(rows).perKm).toBe(1440 / 400);
     expect(costs({ energy_logs: rows }, { parking: false, etc: false, fine: false, other: false }).total).toBe(1730);
+  });
+});
+
+describe('distanceInRange', () => {
+  const rows = [
+    { at: '2025-12-22', odometer: 10000 },
+    { at: '2026-01-11', odometer: 10400 },
+    { at: '2026-06-01', odometer: 13000 },
+    { at: '2026-06-02', odometer: 0, odometerMissing: true },
+    { at: '2027-01-05', odometer: 16000 },
+  ];
+  it('counts the part of a segment that crosses the start of the year', () => {
+    // 12/22 → 1/11 is 20 days; 10 of them fall in 2026, so 200 of the 400 km count.
+    expect(distanceInRange(rows.slice(0, 3), '2026-01-01', '2026-12-31')).toBe(200 + 2600);
+  });
+  it('splits a segment across the end of the year and adds up to the total', () => {
+    const y2025 = distanceInRange(rows, '2025-01-01', '2025-12-31');
+    const y2026 = distanceInRange(rows, '2026-01-01', '2026-12-31');
+    const y2027 = distanceInRange(rows, '2027-01-01', '2027-12-31');
+    expect(Math.abs(y2025 + y2026 + y2027 - 6000)).toBeLessThanOrEqual(2);
+  });
+  it('equals distance() without a range', () => {
+    expect(distanceInRange(rows)).toBe(distance(rows));
   });
 });

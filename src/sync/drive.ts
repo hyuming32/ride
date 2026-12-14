@@ -81,6 +81,7 @@ export async function signOut() {
 export const folderUrl = (id: string) => 'https://drive.google.com/drive/folders/' + id;
 
 const lastKey = (vehicleId: string) => 'ridewell.lastBackup.' + vehicleId;
+const exportKey = (vehicleId: string) => 'ridewell.lastExport.' + vehicleId;
 export function lastBackup(vehicleId: string): { at: string; folderId: string } | undefined {
   try { return JSON.parse(localStorage.getItem(lastKey(vehicleId)) ?? 'null') ?? undefined; } catch { return undefined; }
 }
@@ -88,6 +89,22 @@ export function rememberBackup(vehicleId: string, folderId: string) {
   const value = { at: new Date().toISOString(), folderId };
   try { localStorage.setItem(lastKey(vehicleId), JSON.stringify(value)); } catch { /* 無法儲存時略過 */ }
   return value;
+}
+/** 記錄本機匯出 ZIP 備份的時間 */
+export function rememberLocalExport(vehicleId: string): string {
+  const at = new Date().toISOString();
+  try { localStorage.setItem(exportKey(vehicleId), at); } catch { /* 無法儲存時略過 */ }
+  return at;
+}
+function lastLocalExport(vehicleId: string): string | undefined {
+  try { return localStorage.getItem(exportKey(vehicleId)) || undefined; } catch { return undefined; }
+}
+/** 取得雲端備份與本機匯出兩者中較新的 ISO 時間字串 */
+export function lastSafeCopy(vehicleId: string): string | undefined {
+  const candidates = [lastBackup(vehicleId)?.at, lastLocalExport(vehicleId)]
+    .filter((at): at is string => !!at && !Number.isNaN(Date.parse(at)));
+  if (!candidates.length) return undefined;
+  return candidates.sort((a, b) => Date.parse(b) - Date.parse(a))[0];
 }
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {

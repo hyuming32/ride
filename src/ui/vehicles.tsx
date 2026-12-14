@@ -8,7 +8,7 @@ import { download, exportZip, importZip } from '../data/exchange';
 import type { Photo, Vehicle } from '../data/model';
 import { photoRow, type ImageData } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
-import { driveAvailable, restoreAll, signIn } from '../sync/drive';
+import { driveAvailable, rememberLocalExport, restoreAll, signIn } from '../sync/drive';
 import { useRide } from './context';
 import { SpecList } from './specs';
 import { Card, Field, Form, Icon, Page, PhotoPick, Segments, Select, Text, fuels, num, number, powers, useObjectUrl, value, vehicleTypes } from './shared';
@@ -143,6 +143,7 @@ export function VehicleEditor({ existing, photo, back }: { existing?: Vehicle; p
       <button type="button" disabled={!!task} onClick={() => void runTask('export', async () => {
         const zip = await exportZip(repo, existing.id);
         download('ridewell-' + existing.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
+        rememberLocalExport(existing.id);
       })}>{task === 'export' ? trUI("匯出中…") : trUI("先匯出備份 ZIP")}</button>
       <Field label="請輸入「確認刪除」以啟用刪除">
         <input type="text" placeholder={trUI("確認刪除")} autoComplete="off" value={deleteConfirmation}

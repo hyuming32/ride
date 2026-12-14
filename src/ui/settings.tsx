@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 import { download, exportZip, importZip, sampleJsonl } from '../data/exchange';
 import { defaultColors, expenseTypes, type Settings } from '../data/model';
 import { repo } from '../data/repo';
-import { backupVehicle, driveAvailable, driveSignedIn, folderUrl, lastBackup, preloadDrive, rememberBackup, restoreAll, signIn, signOut } from '../sync/drive';
+import { isPersisted } from '../data/storage';
+import { backupVehicle, driveAvailable, driveSignedIn, folderUrl, lastBackup, preloadDrive, rememberBackup, rememberLocalExport, restoreAll, signIn, signOut } from '../sync/drive';
 import { isLanguage, languages, useLocale } from './locale';
 import { useRide } from './context';
 import { Card, Field, Form, Page, Text, Toggle, number, value } from './shared';
@@ -44,17 +45,27 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (section === 'drive') preloadDrive(); }, [section]);
-  const [driveTask, setDriveTask] = useState<'backup' | 'restore' | 'signout' | 'signin'>();
+  const [driveTask, setDriveTask] = useState<'backup' | 'backupAll' | 'restore' | 'signout' | 'signin'>();
   const [driveNote, setDriveNote] = useState<{ kind: 'progress' | 'ok' | 'error'; text: string; link?: string }>();
   const [last, setLast] = useState(() => lastBackup(vehicle.id));
+  const [persisted, setPersisted] = useState<boolean>();
   useEffect(() => { setLast(lastBackup(vehicle.id)); setDriveNote(undefined); }, [vehicle.id]);
-  async function driveRun(kind: 'backup' | 'restore' | 'signout' | 'signin', operation: () => Promise<{ text: string; link?: string }>) {
+  useEffect(() => {
+    if (section !== 'drive' && section !== 'exchange') return;
+    let active = true;
+    void isPersisted().then(result => { if (active) setPersisted(result); });
+    return () => { active = false; };
+  }, [section]);
+  async function driveRun(kind: 'backup' | 'backupAll' | 'restore' | 'signout' | 'signin', operation: () => Promise<{ text: string; link?: string }>) {
     setDriveTask(kind);
-    setDriveNote({ kind: 'progress', text: kind === 'signin' || kind === 'backup' ? '連線 Google…' : kind === 'restore' ? '連線 Google…' : '登出中…' });
+    setDriveNote({ kind: 'progress', text: kind === 'signout' ? '登出中…' : '連線 Google…' });
     try { setDriveNote({ kind: 'ok', ...(await operation()) }); }
     catch (error) { setDriveNote({ kind: 'error', text: error instanceof Error ? error.message : '處理失敗，請重試' }); }
     finally { setDriveTask(undefined); }
   }
+  const persistenceNote = persisted === undefined ? null : <small>{t(persisted
+    ? '這台裝置已設為持久儲存，瀏覽器不會自動清除資料'
+    : '瀏覽器在空間不足或久未使用時可能清除資料，請定期備份。iPhone 請把 RideWell 加到主畫面。')}</small>;
   const clock = (iso: string) => new Date(iso).toLocaleString(language === 'zh-Hant' ? 'zh-TW' : language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   async function task(operation: () => Promise<string>) {
     setBusy(true);
@@ -143,6 +154,7 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
       <button disabled={busy} onClick={() => void task(async () => {
         const zip = await exportZip(repo, vehicle.id);
         download('ridewell-' + vehicle.id + '.zip', Uint8Array.from(zip).buffer, 'application/zip');
+        rememberLocalExport(vehicle.id);
         return '已匯出車輛備份';
       })}>{t('匯出車輛備份 ZIP')}</button>
       <label className="upload button">{t('匯入車輛備份 ZIP')}<input type="file" accept=".zip,application/zip" disabled={busy}
@@ -151,6 +163,7 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
           event.target.value = '';
           if (file) void task(async () => t('已匯入 {count} 台車', { count: await importZip(repo, file) }));
         }} /></label>
+      {persistenceNote}
     </Card>}
     {section === 'drive' && <Card><h2>{t('Google 雲端硬碟')}</h2>
       {driveAvailable() ? <>
@@ -167,6 +180,18 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
           setLast(saved);
           return { text: t('✓ 已備份完成 {time}', { time: clock(saved.at) }), link: folderUrl(dir) };
         })}>{t(driveTask === 'backup' ? '備份中…' : '備份這台車到雲端硬碟')}</button>
+        <button disabled={!!driveTask} onClick={() => void driveRun('backupAll', async () => {
+          await signIn();
+          const vehicles = await repo.list('vehicles');
+          for (const [index, item] of vehicles.entries()) {
+            const prefix = t('第 {current}／{total} 台：{name}', { current: index + 1, total: vehicles.length, name: item.name || t('車輛') });
+            setDriveNote({ kind: 'progress', text: prefix });
+            const dir = await backupVehicle(repo, item, text => setDriveNote({ kind: 'progress', text: prefix + ' · ' + text }));
+            const saved = rememberBackup(item.id, dir);
+            if (item.id === vehicle.id) setLast(saved);
+          }
+          return { text: t('✓ 已備份 {count} 台車', { count: vehicles.length }) };
+        })}>{t(driveTask === 'backupAll' ? '備份中…' : '備份全部車輛到雲端硬碟')}</button>
         <button disabled={!!driveTask} onClick={() => {
           if (window.confirm(t('從雲端硬碟還原所有車輛？相同紀錄會以較新的版本為準。'))) {
             void driveRun('restore', async () => { await signIn(); setDriveNote({ kind: 'progress', text: '下載備份中…' }); return { text: t('✓ 已從雲端還原 {count} 台車', { count: await restoreAll(repo) }) }; });
@@ -177,6 +202,7 @@ export function SettingsPage({ section }: { section: keyof typeof settingSection
           {driveNote.kind === 'progress' && <span className="spinner" aria-hidden="true" />}{t(driveNote.text)}
           {driveNote.link && <> <a href={driveNote.link} target="_blank" rel="noopener">{t('在雲端硬碟打開')}</a></>}
         </p>}
+        {persistenceNote}
       </> : <p>{t('尚未設定')}</p>}
     </Card>}
     {section === 'about' && <Card><h2>{t('隱私權')}</h2><a href="/privacy.html" target="_blank" rel="noopener">{t('隱私權政策')}</a></Card>}
