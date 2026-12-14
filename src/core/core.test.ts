@@ -376,7 +376,7 @@ describe('distanceInRange', () => {
     const y2025 = distanceInRange(rows, '2025-01-01', '2025-12-31');
     const y2026 = distanceInRange(rows, '2026-01-01', '2026-12-31');
     const y2027 = distanceInRange(rows, '2027-01-01', '2027-12-31');
-    expect(y2025 + y2026 + y2027).toBeCloseTo(6000, 5);
+    expect(Math.abs(y2025 + y2026 + y2027 - 6000)).toBeLessThanOrEqual(2);
   });
   it('equals distance() without a range', () => {
     expect(distanceInRange(rows)).toBe(distance(rows));

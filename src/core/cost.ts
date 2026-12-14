@@ -176,6 +176,9 @@ export function costBreakdown(data: Bundle, include: Include, period?: number | 
     }
   }
 
+  // 自訂區間會把攤提支出依天數拆分，顯示時取整數元。
+  if (range) for (const key of Object.keys(categories) as CostCategoryKey[]) categories[key].amount = Math.round(categories[key].amount);
+
   let fixedTotal = 0;
   let variableTotal = 0;
   for (const key of Object.keys(costCategoryMeta) as CostCategoryKey[]) {
@@ -226,7 +229,7 @@ function amountInRange(row: Pick<Expense, 'amount' | 'at' | 'months' | 'startMon
   if (!range) return shares.reduce((s, p) => s + p.value, 0);
   const matching = shares.filter(p => p.month >= range.start.slice(0, 7) && p.month <= range.end.slice(0, 7));
   if (!matching.length) return undefined;
-  return Math.round(matching.reduce((s, p) => s + monthShareInRange(p.month, p.value, range.start, range.end), 0) * 100) / 100;
+  return Math.round(matching.reduce((s, p) => s + monthShareInRange(p.month, p.value, range.start, range.end), 0));
 }
 
 const inRange = (at: string, range?: CostRange) => !range || (at.slice(0, 10) >= range.start && at.slice(0, 10) <= range.end);

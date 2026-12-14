@@ -86,7 +86,7 @@ export function distanceInRange(rows: readonly Mileage[], start?: string, end?: 
     const overlap = Math.min(b, to) - Math.max(a, from);
     if (overlap > 0) total += km * overlap / (b - a);
   }
-  return Math.round(total * 10) / 10;
+  return Math.round(total);
 }
 
 /** 某一段算出的油耗／電耗是這台車其他區段中位數的幾倍以上，就視為中間漏記了補給。 */
