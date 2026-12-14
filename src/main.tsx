@@ -17,6 +17,7 @@ import { requestPersistentStorage } from './data/storage';
 import { Reminders } from './ui/reminders';
 import { SettingsMenu, SettingsPage, settingSections } from './ui/settings';
 import { LocaleProvider, useLocale } from './ui/locale';
+import { CostReport } from './ui/report';
 import { Page } from './ui/shared';
 import { VehicleEditor, Vehicles, VehicleSettings } from './ui/vehicles';
 import './style.css';
@@ -148,6 +149,7 @@ function VehicleApp({ vehicle, data }: { vehicle: Vehicle; data: Dataset }) {
       {(Object.keys(dueSections) as (keyof typeof dueSections)[]).map(section =>
         <Route key={section} path={'dues/' + section} element={<Dues key={section} section={section} />} />)}
       <Route path="cost" element={<CostMenu />} />
+      <Route path="cost/report" element={<CostReport />} />
       {(Object.keys(costSections) as (keyof typeof costSections)[]).map(section =>
         <Route key={section} path={'cost/' + section} element={<Cost key={section} section={section} />} />)}
       <Route path="calendar" element={<Calendar />} />

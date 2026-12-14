@@ -1,9 +1,24 @@
-import type { EnergyLog, VehicleType } from '../data/model';
+import type { EnergyLog, Tables, Vehicle, VehicleType } from '../data/model';
 import { inPeriod, type PeriodRange } from './period';
 import { fuelDiscount } from './discount';
 import { DAY, recordTime, taipei } from './time';
 
+export type Dataset = { [K in keyof Tables]: Tables[K][] };
+
 export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
+
+/** 依儀表重置基準彙整車輛的所有有效里程紀錄，並按時間先後排序。 */
+export function mileageRecords(data: Dataset, vehicle: Vehicle) {
+  const initial = { odometer: vehicle.meterResetKm ?? vehicle.odometer, at: vehicle.meterResetAt ?? vehicle.purchasedOn ?? vehicle.createdAt };
+  const records = [
+    initial,
+    ...data.energy_logs.filter(row => !row.deletedAt && !row.odometerMissing && !automaticSwap(row)),
+    ...data.services.filter(row => !row.deletedAt),
+    ...data.adv_checks.filter(row => !row.deletedAt),
+    ...data.notes.filter(row => !row.deletedAt),
+  ].filter(row => !vehicle.meterResetAt || row.at >= vehicle.meterResetAt);
+  return chronological(records);
+}
 
 export type Mileage = { at: string; odometer: number; odometerMissing?: boolean };
 

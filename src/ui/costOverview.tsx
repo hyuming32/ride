@@ -303,6 +303,8 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
     )}
 
     {/* LEVEL 2: View Switcher within selected period */}
+    <Link className="cost-link-btn" to={root + '/cost/report'}>{t('匯出報告')}</Link>
+
     <nav className="cost-view-tabs" aria-label={t('檢視模式')}>
       <button type="button" className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>
         {t('成本總覽')}
