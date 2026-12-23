@@ -111,6 +111,12 @@ export interface NoteEntry extends Row {
   photoPath?: string;
   photoPaths?: string[];
   serviceId?: string;
+  endAt?: string;
+  amount?: number;
+  /** 金額是否計入養車成本 */
+  inCost?: boolean;
+  /** 是否列在保養報告 */
+  inReport?: boolean;
 }
 export const dueTypes = {
   license: '牌照稅', road: '公路使用養護安全管理費', insurance: '強制險', voluntary: '任意車險',

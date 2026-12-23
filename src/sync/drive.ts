@@ -141,7 +141,7 @@ export async function backupVehicle(repo: Repository, vehicle: Vehicle, progress
   const tables = (Object.keys(files) as (keyof typeof files)[]).filter(name => name !== 'settings' && name !== 'photos');
   const total = tables.length + 1;
   progress?.('上傳備份檔（1/' + total + '）…');
-  const zip = await exportZip(repo, vehicle.id);
+  const zip = await exportZip(repo, vehicle.id, { cloud: true });
   await put(dir, 'ridewell-backup.zip', new Blob([Uint8Array.from(zip).buffer], { type: 'application/zip' }));
   const data = await vehicleBundle(repo, vehicle.id);
   for (const [index, name] of tables.entries()) {
