@@ -170,7 +170,7 @@ export async function exportZip(repo: Repository, vehicleId: string, { cloud = f
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, services: 1, notes: 5, expenses: 3, dues: 9, settings: 1 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 3, energy_logs: 5, services: 1, notes: 5, expenses: 3, dues: 9, settings: 1 };
 
 /** 主題備註是後來才加的，欄位在紀錄明細之前；舊備份缺這欄時補上空白。 */
 function withTopicNote([heading, ...rows]: string[][]): string[][] {

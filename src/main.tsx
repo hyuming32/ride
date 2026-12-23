@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { automaticSwap } from './core/energy';
+import { afterMeterReset, mileageOrder } from './core/mileage';
 import { planSeries } from './core/recurringDues';
-import { addMonths, recordTime, today } from './core/time';
+import { addMonths, today } from './core/time';
 import { SHARED, type Reminder, type Settings, type Tables, type Vehicle } from './data/model';
 import { defaultSettings, newRow, repo, tableNames, touch } from './data/repo';
 import { Calendar, Cost, CostMenu, costSections, Dashboard, Dues, DuesMenu, dueSections } from './ui/dashboard';
@@ -56,8 +57,8 @@ function RoutesApp() {
       repo.list('reminders', SHARED),
     ]);
     const cards = vehicles.map(vehicle => {
-      const rows = [...energy.filter(row => !row.odometerMissing && !automaticSwap(row)), ...services, ...checks, ...notes].filter(row => row.vehicleId === vehicle.id && (!vehicle.meterResetAt || row.at >= vehicle.meterResetAt));
-      const recent = rows.sort((a, b) => recordTime(b.at) - recordTime(a.at))[0];
+      const rows = [...energy.filter(row => !row.odometerMissing && !automaticSwap(row)), ...services, ...checks, ...notes].filter(row => row.vehicleId === vehicle.id && afterMeterReset(row, vehicle));
+      const recent = mileageOrder(rows).at(-1);
       return { ...vehicle, odometer: recent?.odometer ?? vehicle.meterResetKm ?? vehicle.odometer };
     });
     return { vehicles: cards, photos, reminders };

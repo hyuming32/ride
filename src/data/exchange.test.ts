@@ -242,6 +242,22 @@ describe('每年固定費用欄位', () => {
 });
 
 describe('車價估值欄位', () => {
+  it.each([1, 3])('匯入少 %i 個車輛欄位的舊備份 ZIP', async removed => {
+    const vehicle = { ...records.vehicles![0], purchasePrice: 960000, purchaseCondition: 'new' as const };
+    const bundle: Bundle = { ...records, vehicles: [vehicle] };
+    const merge = vi.fn(async (_bundle: Bundle) => {});
+    const repo = { list: vi.fn((name: keyof Bundle) => Promise.resolve(bundle[name] ?? [])), merge } as unknown as Repository;
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    const path = 'ride-v/vehicle.csv';
+    const csv = readCsv(strFromU8(contents[path]));
+    expect(csv[0].slice(-3)).toEqual(['購車價格', '車價估值', '購入車況']);
+    contents[path] = strToU8(writeCsv(csv.map(cells => cells.slice(0, -removed))));
+    expect(await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]))).toBe(1);
+    const imported = merge.mock.calls[0][0];
+    expect(imported.vehicles?.[0]).toMatchObject(records.vehicles![0]);
+    expect(imported.vehicles?.[0].purchaseCondition).toBeFalsy();
+    expect(imported.energy_logs).toHaveLength(1);
+  });
   it('試算表保留購車價格與估值，舊試算表缺欄位也能讀', () => {
     const vehicle = { ...records.vehicles![0], purchasePrice: 960000, purchaseCondition: 'new' as const, valuations: [{ id: 'x', at: '2026-12-01', amount: 672000, source: 'insurance' as const }] };
     const sheet = toSheets('v', '車輛', { ...records, vehicles: [vehicle] });

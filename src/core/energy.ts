@@ -1,6 +1,7 @@
 import type { EnergyLog, VehicleType } from '../data/model';
 import { inPeriod, type PeriodRange } from './period';
 import { fuelDiscount } from './discount';
+import { mileageOrder } from './mileage';
 import { DAY, recordTime, taipei } from './time';
 
 export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
@@ -58,7 +59,7 @@ export function fuelSavings(logs: readonly EnergyLog[], range: string | PeriodRa
 }
 
 export function distance(rows: readonly Mileage[]): number {
-  const ordered = chronological(rows.filter(row => !row.odometerMissing));
+  const ordered = mileageOrder(rows.filter(row => !row.odometerMissing));
   return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
 }
 

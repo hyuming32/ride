@@ -32,6 +32,22 @@ export function dueRules(vehicle: Pick<Vehicle, 'type' | 'powertrain' | 'displac
   return rules;
 }
 
+export function isInsurance(kind: Kind) {
+  return kind === 'insurance' || kind === 'voluntary';
+}
+
+/**
+ * 去掉已續保的舊保單，其他紀錄原樣保留。
+ * 任意險可能同時有好幾張（例如車體險、第三人責任險分開投保），新保單的保期要接在舊保單到期前後才算續保；
+ * 還沒到期的預估紀錄不代表已經續保。
+ */
+export function withoutRenewed<T extends Pick<Due, 'kind' | 'dueOn' | 'startsOn' | 'paidOn' | 'estimated'>>(dues: readonly T[]): T[] {
+  return dues.filter(old => !isInsurance(old.kind) || !dues.some(row => {
+    if (row.kind !== old.kind || row.dueOn <= old.dueOn || (row.estimated && !row.paidOn)) return false;
+    return row.kind === 'insurance' || (row.startsOn || addMonths(row.dueOn, -12)) >= addMonths(old.dueOn, -2);
+  }));
+}
+
 export function inspectionWindow(dueOn: string) {
   return { from: addMonths(dueOn, -1), to: addMonths(dueOn, 1) };
 }
