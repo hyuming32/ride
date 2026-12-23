@@ -40,7 +40,7 @@ const icons: Record<string,string> = {
  'maintenance/category/bulbs':'bulb','maintenance/category/aircon':'aircon',
  'maintenance/service':'ledger','maintenance/notes':'notes','maintenance/advanced':'sliders','maintenance/report':'report','maintenance/trip':'trip',
  'dues/inspection':'inspection','dues/license':'tax','dues/road':'road','dues/insurance':'insurance','dues/history':'history',
- 'cost/overview':'cost','cost/records':'coins','cost/categories':'pie','cost/yearly':'year','cost/depreciation':'depreciation','cost/trend':'chart',
+ 'cost/overview':'cost','cost/report':'report','cost/records':'coins','cost/categories':'pie','cost/yearly':'year','cost/depreciation':'depreciation','cost/trend':'chart',
  'settings/vehicle':'vehicle','settings/language':'language','settings/appearance':'palette','settings/units':'units','settings/drive':'cloud','settings/exchange':'transfer','settings/preferences':'sliders','settings/about':'info',
  'energy/import':'transfer','energy/import-charge':'transfer','maintenance/import':'transfer','maintenance/topics':'notes','vehicles/new':'vehicle',
  'energy':'fuel','maintenance':'maintenance','dues':'dues','cost':'cost','calendar':'calendar','reminders':'reminder','settings':'settings',

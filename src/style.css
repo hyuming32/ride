@@ -1031,16 +1031,6 @@ main[data-look="tech"] .fuel-import-table tr[data-tone="error"] { color: #842f26
 }
 main[data-look="tech"] :is(.app-version, .spec-list small, .car-value small, .comparison-vs, .fuel-import-calculated) { color: var(--theme-muted); }
 main[data-look="tech"] :is(.comparison-reset, .expense-spread) { color: var(--theme-accent); }
-main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.summary-sheet, .summary-top, .cost-ring::before) {
-  background: var(--theme-surface);
-  color: var(--theme-text);
-}
-main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.segments, thead, tfoot, .cost-meter) {
-  background: var(--theme-note);
-}
-main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(th, td, .split-line) { border-color: var(--theme-border); }
-main:is([data-look="tech"], [data-look="retro"]).cost-overview :is(.cost-guide, .summary-top small) { color: var(--theme-muted); }
-main:is([data-look="tech"], [data-look="retro"]).cost-overview .cost-guide a { color: var(--theme-accent); }
 
 main[data-look="tech"] :is(.fuel-hint, .fuel-pair .field, .number-pad-placeholder, .fuel-photos > p, .fuel-previous small) {
   color: var(--theme-muted);

@@ -1,10 +1,25 @@
-import type { EnergyLog, VehicleType } from '../data/model';
+import type { EnergyLog, Tables, Vehicle, VehicleType } from '../data/model';
 import { inPeriod, type PeriodRange } from './period';
 import { fuelDiscount } from './discount';
-import { mileageOrder } from './mileage';
+import { afterMeterReset, mileageOrder } from './mileage';
 import { DAY, recordTime, taipei } from './time';
 
+export type Dataset = { [K in keyof Tables]: Tables[K][] };
+
 export const automaticSwap = (row: EnergyLog) => row.chargeMode === 'swap' && row.note === '換電月租自動入帳';
+
+/** 依儀表重置基準彙整車輛的所有有效里程紀錄，並按時間先後排序。 */
+export function mileageRecords(data: Dataset, vehicle: Vehicle) {
+  const initial = { odometer: vehicle.meterResetKm ?? vehicle.odometer, at: vehicle.meterResetAt || vehicle.purchasedOn || vehicle.createdAt };
+  const records = [
+    initial,
+    ...data.energy_logs.filter(row => !row.deletedAt && !row.odometerMissing && !automaticSwap(row)),
+    ...data.services.filter(row => !row.deletedAt),
+    ...data.adv_checks.filter(row => !row.deletedAt),
+    ...data.notes.filter(row => !row.deletedAt),
+  ].filter(row => afterMeterReset(row, vehicle));
+  return mileageOrder(records);
+}
 
 export type Mileage = { at: string; odometer: number; odometerMissing?: boolean };
 
@@ -61,6 +76,33 @@ export function fuelSavings(logs: readonly EnergyLog[], range: string | PeriodRa
 export function distance(rows: readonly Mileage[]): number {
   const ordered = mileageOrder(rows.filter(row => !row.odometerMissing));
   return ordered.slice(1).reduce((sum, row, i) => sum + Math.max(0, row.odometer - ordered[i].odometer), 0);
+}
+
+/**
+ * 期間內行駛的距離（日期含頭含尾）。跨過期初或期末的那一段，依時間比例算進來，
+ * 例如 12/20 到 1/10 跑了 420 km，新年度分到 1/1 之後那 9 天的部分。
+ * 不往最後一筆紀錄之後外推。
+ */
+export function distanceInRange(rows: readonly Mileage[], start?: string, end?: string): number {
+  if (!start && !end) return distance(rows);
+  const from = start ? recordTime(start) : -Infinity;
+  const to = end ? recordTime(end) + DAY : Infinity;
+  const ordered = mileageOrder(rows.filter(row => !row.odometerMissing));
+  let total = 0;
+  for (let i = 1; i < ordered.length; i++) {
+    const km = Math.max(0, ordered[i].odometer - ordered[i - 1].odometer);
+    if (!km) continue;
+    const a = recordTime(ordered[i - 1].at);
+    const b = recordTime(ordered[i].at);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    if (b <= a) {
+      if (b >= from && b < to) total += km;
+      continue;
+    }
+    const overlap = Math.min(b, to) - Math.max(a, from);
+    if (overlap > 0) total += km * overlap / (b - a);
+  }
+  return Math.round(total);
 }
 
 /** 某一段算出的油耗／電耗是這台車其他區段中位數的幾倍以上，就視為中間漏記了補給。 */

@@ -1,0 +1,770 @@
+#root:has(.cost-report-page) {
+  width: min(100%, 920px);
+}
+
+.cost-report-page {
+  --co-surface: #fff;
+  --co-surface-soft: #f5f8fc;
+  --co-surface-alt: #f6f9fd;
+  --co-text: #0e2a44;
+  --co-text-strong: #092d49;
+  --co-text-body: #1c354d;
+  --co-muted: #52677c;
+  --co-accent: #092d49;
+  --co-accent-ink: #fff;
+  --co-scope-bg: #092d49;
+  --co-scope-ink: #fff;
+  --co-scope-border: transparent;
+  --co-scope-pill: rgba(255, 255, 255, 0.14);
+  --co-scope-muted: rgba(255, 255, 255, 0.82);
+  --co-scope-active-bg: #fff;
+  --co-scope-active-ink: #092d49;
+  --co-border: #e6edf5;
+  --co-border-strong: #d5e0ec;
+  --co-shadow-pop: 0 4px 14px rgba(9, 45, 73, 0.08);
+  --co-danger: #c62828;
+
+  max-width: 840px;
+  margin: 0 auto;
+  align-content: start;
+  gap: 16px;
+  padding-inline: clamp(10px, 3vw, 20px);
+  padding-bottom: 40px;
+}
+
+main:is([data-look="tech"], [data-look="retro"]).cost-report-page {
+  --co-surface: var(--theme-surface);
+  --co-surface-soft: var(--theme-field);
+  --co-surface-alt: var(--theme-note);
+  --co-text: var(--theme-text);
+  --co-text-strong: var(--theme-text);
+  --co-text-body: var(--theme-text);
+  --co-muted: var(--theme-muted);
+  --co-accent: var(--theme-selected);
+  --co-accent-ink: var(--theme-selected-ink);
+  --co-scope-bg: var(--theme-note);
+  --co-scope-ink: var(--theme-text);
+  --co-scope-border: var(--theme-border);
+  --co-scope-pill: var(--theme-field);
+  --co-scope-muted: var(--theme-muted);
+  --co-scope-active-bg: var(--theme-selected);
+  --co-scope-active-ink: var(--theme-selected-ink);
+  --co-border: var(--theme-border);
+  --co-border-strong: var(--theme-border);
+  --co-shadow-pop: none;
+  --co-danger: var(--theme-danger);
+}
+
+/* 上半控制列（列印時隱藏） */
+.report-controls {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--co-scope-bg);
+  border: 1px solid var(--co-scope-border);
+  color: var(--co-scope-ink);
+}
+
+.report-year-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--co-scope-pill);
+  border-radius: 11px;
+  padding: 2px;
+}
+
+main[data-look].cost-report-page .report-year-stepper button {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--co-scope-ink);
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+main[data-look].cost-report-page .report-year-stepper button:disabled {
+  opacity: 0.35;
+}
+
+.report-year-stepper .report-year-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 10px;
+}
+
+.report-year-stepper .caret {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.report-span-pill {
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: var(--co-scope-pill);
+  color: var(--co-scope-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.report-scope-modes {
+  display: inline-flex;
+  background: var(--co-scope-pill);
+  border-radius: 11px;
+  padding: 2px;
+  gap: 2px;
+}
+
+main[data-look].cost-report-page .report-scope-modes button {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--co-scope-muted);
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+main[data-look].cost-report-page .report-scope-modes button.active {
+  background: var(--co-scope-active-bg);
+  color: var(--co-scope-active-ink);
+}
+
+.report-range-panel {
+  background: var(--co-surface);
+  border: 1px solid var(--co-border-strong);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--co-shadow-pop);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+
+.report-range-panel label {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.report-range-panel label span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--co-muted);
+}
+
+.report-range-panel input[type="date"] {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--co-border-strong);
+  border-radius: 10px;
+  background: var(--co-surface-soft);
+  color: var(--co-text-body);
+  padding: 6px 8px;
+  font-size: 0.86rem;
+}
+
+.report-range-panel > span[aria-hidden="true"] {
+  color: var(--co-muted);
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+
+.report-range-error {
+  grid-column: 1 / -1;
+  color: var(--co-danger);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.report-year-panel {
+  background: var(--co-surface);
+  border: 1px solid var(--co-border-strong);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--co-shadow-pop);
+}
+
+.report-year-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--co-muted);
+  margin-bottom: 10px;
+}
+
+main[data-look].cost-report-page .report-year-panel-head button {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--co-muted);
+  padding: 2px 6px;
+}
+
+.report-year-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+main[data-look].cost-report-page .report-year-grid button {
+  min-height: 36px;
+  border: 1px solid var(--co-border-strong);
+  background: var(--co-surface-soft);
+  color: var(--co-text-body);
+  border-radius: 10px;
+  padding: 6px 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+main[data-look].cost-report-page .report-year-grid button.active {
+  background: var(--co-accent);
+  border-color: var(--co-accent);
+  color: var(--co-accent-ink);
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-actions button {
+  flex: 1 1 150px;
+  min-height: 44px;
+}
+
+/* A4 報告紙本體（螢幕與列印永遠白底黑字） */
+.report-sheet {
+  width: 100%;
+  max-width: 794px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 40px 44px;
+  border-radius: 8px;
+  box-shadow: 0 6px 28px rgba(15, 23, 42, 0.1);
+  border: 1px solid #e2e8f0;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 24px;
+  color-scheme: light;
+}
+
+/* 1. 抬頭列 */
+.report-sheet .report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  background: transparent;
+  color: #0f172a;
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 3px solid #0f172a;
+}
+
+.report-header-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.report-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+.report-sheet .report-header h1 {
+  margin: 4px 0 6px;
+  font-size: 1.48rem;
+  line-height: 1.25;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.report-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.report-subtitle-item {
+  white-space: nowrap;
+}
+
+.report-meta {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  min-width: 230px;
+}
+
+.report-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-meta dt {
+  color: #64748b;
+  font-weight: 600;
+  flex: none;
+}
+
+.report-meta dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.report-meta dd small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+/* 區塊標題 */
+.report-section {
+  display: grid;
+  gap: 12px;
+}
+
+.report-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid #e2e8f0;
+}
+
+.report-subhead {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* KPI 四格 */
+.report-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.report-kpi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+
+.report-kpi small {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.report-kpi strong {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.report-kpi span {
+  font-size: 0.73rem;
+  color: #64748b;
+}
+
+.report-diff {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.report-diff.up { color: #b91c1c; }
+.report-diff.down { color: #15803d; }
+.report-diff.flat { color: #64748b; }
+
+/* 4 色堆疊比例條 */
+.report-stack-bar {
+  display: flex;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f1f5f9;
+  gap: 2px;
+}
+
+.report-stack-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  padding-inline: 4px;
+}
+
+.report-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+/* 圖表 */
+.report-chart-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.report-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.report-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.report-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.report-axis-text {
+  font-size: 10.5px;
+  fill: #64748b;
+}
+
+.report-bar-peak {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #0f172a;
+}
+
+.report-avg-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #475569;
+}
+
+.report-energy-block {
+  display: grid;
+  gap: 10px;
+}
+
+/* 表格 */
+.report-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.report-table th,
+.report-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.report-table thead th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.78rem;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+
+.report-table tfoot th,
+.report-table .report-total-row th {
+  border-top: 1.5px solid #94a3b8;
+  border-bottom: 0;
+  background: #f8fafc;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.report-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table .nowrap {
+  white-space: nowrap;
+}
+
+.report-table tr.is-excluded td {
+  color: #64748b;
+  font-style: italic;
+}
+
+.report-service-title {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.report-note {
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.report-adv-items {
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.report-adv-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #334155;
+}
+
+.report-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.report-badge.replace {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.report-badge.check {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* 保養下方兩欄小盒 */
+.report-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.report-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.report-box h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.report-box ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: #334155;
+  display: grid;
+  gap: 3px;
+}
+
+.report-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.report-footer {
+  padding-top: 12px;
+  border-top: 1px solid #cbd5e1;
+  text-align: center;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* 窄螢幕調整 */
+@media (max-width: 600px) {
+  .report-sheet {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+
+  .report-sheet .report-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .report-meta {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .report-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 列印專用 A4 直式版面 */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  :root,
+  body,
+  #root,
+  #root:has(.cost-report-page),
+  #root:has(header:is([data-look="tech"], [data-look="retro"])) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #root > header,
+  .report-controls {
+    display: none !important;
+  }
+
+  main.cost-report-page {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .report-sheet {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-sheet > .report-section + .report-section,
+  .report-sheet > .report-footer {
+    margin-top: 20px;
+  }
+
+  .report-sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-section {
+    display: block !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-section > * + * {
+    margin-top: 12px;
+  }
+
+  .report-section-breakable {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .report-table-wrap {
+    overflow: visible !important;
+  }
+
+  .report-sheet h2,
+  .report-sheet h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table tfoot {
+    display: table-row-group;
+  }
+
+  .report-table tr,
+  .report-two-col {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -70,6 +70,32 @@ describe('costBreakdown and costRecords', () => {
   });
 });
 
+describe('custom date range', () => {
+  const data: Bundle = {
+    expenses: [
+      { ...base, id: 'a', amount: 300, at: '2026-03-10' },
+      { ...base, id: 'b', amount: 500, at: '2026-04-02' },
+      { ...base, id: 'c', kind: 'other', amount: 3100, at: '2026-01-01', months: 1, note: '' },
+      { ...base, id: 'd', kind: 'other', amount: 12000, at: '2026-01-01', months: 12, startMonth: '2026-01' },
+    ],
+  };
+  it('keeps one-off expenses inside the inclusive range and prorates spread months by day', () => {
+    const result = costBreakdown(data, include, { start: '2026-03-01', end: '2026-03-31' });
+    // 300 one-off + one full month (1000) of the 12-month spread
+    expect(result.total).toBe(1300);
+    const half = costBreakdown(data, include, { start: '2026-04-01', end: '2026-04-15' });
+    expect(half.total).toBe(500 + 500);
+  });
+  it('matches the year view for a whole year', () => {
+    expect(costBreakdown(data, include, { start: '2026-01-01', end: '2026-12-31' }).total)
+      .toBe(costBreakdown(data, include, 2026).total);
+  });
+  it('lists records with their prorated period amount', () => {
+    const rows = costRecords(data, include, { start: '2026-04-01', end: '2026-04-15' });
+    expect(rows.map(row => [row.id, row.periodAmount])).toEqual([['expense:b', 500], ['expense:d', 500]]);
+  });
+});
+
 describe('車況筆記的金額', () => {
   const topic = { ...base, id: 'n1', title: '冷氣燒焦味', odometer: 0, resolved: false };
   const entry = { ...base, kind: 'mechanic', noteId: 'n1', at: '2026-12-23T10:30:00.000+08:00', content: '清洗蒸發器', amount: 3000 };
