@@ -84,6 +84,7 @@ input[type="color"] { cursor: pointer; padding: 4px; }
 .vehicle-caption strong { display: block; font-size: 1.25rem; }
 .photo-preview { width: 100%; max-height: 215px; object-fit: contain; border-radius: 12px; background: #e6e8ec; }
 .record-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 8px; }
+.note-content { white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-photo { display: grid; align-content: start; gap: 4px; }
 .record-photos .photo-preview { height: 130px; }
 .upload { position: relative; }

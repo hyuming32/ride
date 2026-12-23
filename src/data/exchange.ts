@@ -3,6 +3,7 @@ import { readCsv, writeCsv } from '../core/csv';
 import { mergeRows } from '../core/merge';
 import { taipei } from '../core/time';
 import { SHARED, type Bundle, type Photo, type Row, type TableName, type Vehicle } from './model';
+import { recordPhotoPaths } from './photos';
 import type { Repository } from './repo';
 
 type CellType = 'text' | 'optional' | 'number' | 'bool' | 'json' | 'nullable';
@@ -17,7 +18,8 @@ const service: Column[] = [
   ['shop', '店家'], ['note', '備註'], ['photoPath', '單據照片'], ['preTrip', '行前檢查', 'bool'],
 ];
 const entries: Column[] = [['noteId', '主題識別碼'], ['kind', '筆記類型'], ['content', '內容'],
-  ['at', '時間'], ['photoPath', '照片路徑'], ['serviceId', '保養紀錄識別碼'], ['photoPaths', '照片清單', 'json']];
+  ['at', '時間'], ['photoPath', '照片路徑'], ['serviceId', '保養紀錄識別碼'], ['photoPaths', '照片清單', 'json'],
+  ['endAt', '結束時間', 'optional'], ['amount', '金額', 'number'], ['inCost', '計入成本', 'bool'], ['inReport', '納入保養報告', 'bool']];
 const items: Column[] = [['checkId', '保養主檔識別碼'], ['ruleId', '規則識別碼'], ['system', '系統'], ['item', '項目'],
   ['action', '動作'], ['note', '備註'], ['metrics', '量測值', 'json']];
 export const columns = {
@@ -146,8 +148,15 @@ function safePhoto(path: string) {
   return /^(?:photos|learning)\/\d{4}-\d{2}\/[\w-]+\.jpg$/.test(path);
 }
 
-export async function exportZip(repo: Repository, vehicleId: string) {
-  const data = await vehicleBundle(repo, vehicleId);
+/** 車況筆記的照片只留在本機；雲端備份要先排除 */
+function withoutNotePhotos(data: Bundle): Bundle {
+  const local = new Set((data.note_entries ?? []).flatMap(recordPhotoPaths));
+  return { ...data, photos: data.photos?.filter(photo => !local.has(photo.path)) };
+}
+
+export async function exportZip(repo: Repository, vehicleId: string, { cloud = false } = {}) {
+  const bundle = await vehicleBundle(repo, vehicleId);
+  const data = cloud ? withoutNotePhotos(bundle) : bundle;
   const folder = 'ride-' + vehicleId;
   const archived: Record<string, Uint8Array> = {};
   for (const name of Object.keys(files) as (keyof typeof files)[]) {
@@ -161,7 +170,7 @@ export async function exportZip(repo: Repository, vehicleId: string) {
 }
 
 // Columns added after the first release; older backups may lack them at the end.
-const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, services: 1, notes: 1, expenses: 3, dues: 9, settings: 1 };
+const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, services: 1, notes: 5, expenses: 3, dues: 9, settings: 1 };
 
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};

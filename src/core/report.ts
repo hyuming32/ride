@@ -211,6 +211,7 @@ function earliestRecordDate(data: Dataset, fallback: string): string {
   for (const r of data.dues) if (!r.deletedAt && r.paidOn) dates.push(dayOf(r.paidOn));
   for (const r of data.expenses) if (!r.deletedAt && r.at) dates.push(dayOf(r.at));
   for (const r of data.notes) if (!r.deletedAt && r.at) dates.push(dayOf(r.at));
+  for (const r of data.note_entries) if (!r.deletedAt && r.inCost && r.at) dates.push(dayOf(r.at));
   return dates.length ? dates.sort()[0] : fallback;
 }
 
@@ -435,7 +436,19 @@ export function buildReport(input: BuildReportInput): ReportData {
     ...activeChecks.filter(row => inPeriod(row.at, periodCheckRange)).map(row => ({ row, isCheck: true })),
   ].map(entry => ({ ...entry, at: entry.row.at })));
 
-  const services: ReportServiceRow[] = combinedServices.map(({ row, isCheck }) => ({
+  // 計入成本的車況筆記金額也算在保養維修，要列進明細，合計才對得上
+  const noteRows: ReportServiceRow[] = costRecords(data, include, period)
+    .filter(item => item.source === 'note' && item.included)
+    .map(item => ({
+      at: item.at,
+      odometer: data.notes.find(note => note.id === item.noteId)!.odometer,
+      title: item.title,
+      shop: '',
+      amount: item.periodAmount,
+      note: item.note,
+    }));
+
+  const services: ReportServiceRow[] = chronological([...combinedServices.map(({ row, isCheck }) => ({
     at: dayOf(row.at),
     odometer: row.odometer,
     title: row.title || (isCheck ? '進階保養' : '保養維修'),
@@ -443,7 +456,7 @@ export function buildReport(input: BuildReportInput): ReportData {
     amount: row.amount,
     note: row.note,
     ...(isCheck ? { items: itemsByCheck.get(row.id) ?? [] } : {}),
-  }));
+  })), ...noteRows]);
 
   // 接下來要做（最多 6 條）
   const currentOdometer = input.odometer ?? mileage.at(-1)?.odometer ?? vehicle.odometer;

@@ -95,6 +95,18 @@ function bulbArtwork(style) {
   return `<g stroke-width="3.4">${path(rays) + path(glass, gold) + path(socket, aqua) + path(filament)}</g>`;
 }
 
+function airconArtwork(style) {
+  const panel = 'M12 10H52Q56 10 56 14V28Q56 32 52 32H12Q8 32 8 28V14Q8 10 12 10Z';
+  const vent = 'M14 23H50V32H14Z';
+  const lamp = 'M44 16.5H49';
+  const air = 'M20 39q-5 4.5 0 9t0 9M32 39q-5 4.5 0 9t0 9M44 39q-5 4.5 0 9t0 9';
+  const [width, body, slot] = {
+    minimal: [2.1, 'none', 'none'], tech: [2.8, '#102c42', '#22516a'], retro: [2.7, '#f8edd6', '#b8a482'],
+  }[style] ?? [3.4, gold, aqua];
+  const flow = style === 'tech' ? path(air).replace('<path', '<path stroke="#ffc346"') : path(air);
+  return `<g stroke-width="${width}">${path(panel, body) + path(vent, slot) + path(lamp) + flow}</g>`;
+}
+
 function maintenanceScene(palette, minimal) {
   const paint = palette?.car ?? (minimal ? white : gold);
   const glass = palette?.accent ?? (minimal ? white : '#b0edf5');
@@ -147,6 +159,7 @@ for(const style of ['illustrated','minimal','classic',...Object.keys(themedPalet
  const icon=(id,x,y,size)=>`<g transform="translate(${x} ${y}) scale(${size/64})">${art(id)}</g>`;
  for(const id in body) fs.writeFileSync(dir+id+'.svg',artworkSvg('-3 -3 70 70',art(id)));
  if (!solid) fs.writeFileSync(dir+'bulb.svg', artworkSvg('-3 -3 70 70', bulbArtwork(style)));
+ if (!solid) fs.writeFileSync(dir+'aircon.svg', artworkSvg('-3 -3 70 70', airconArtwork(style)));
  function car(){
    const trim=palette?.accent ?? (min||solid?white:aqua);
    return '<g transform="translate(33 14)" stroke-width="'+(min?5:9)+'">'+

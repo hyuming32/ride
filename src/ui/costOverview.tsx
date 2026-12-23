@@ -243,6 +243,7 @@ export function CostOverview({ initialTab = 'overview' }: { initialTab?: 'overvi
     }
     if (item.source === 'energy') navigate(root + '/energy/history');
     else if (item.source === 'service' || item.source === 'adv_check') navigate(root + '/maintenance/service');
+    else if (item.source === 'note') navigate(root + '/maintenance/notes/' + item.noteId);
     else if (item.source === 'due') navigate(root + '/dues');
   }
 

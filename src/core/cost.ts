@@ -29,6 +29,15 @@ function isIncluded(include: Include, kind: Expense['kind']): boolean {
   return include[kind] !== false;
 }
 
+/** 有填金額的車況筆記；所屬主題已刪除的不算。 */
+function noteCosts(data: Bundle) {
+  const topics = new Map((data.notes ?? []).filter(row => !row.deletedAt).map(row => [row.id, row]));
+  return (data.note_entries ?? []).flatMap(row => {
+    const topic = topics.get(row.noteId);
+    return topic && !row.deletedAt && row.amount ? [{ entry: { ...row, amount: row.amount }, topic }] : [];
+  });
+}
+
 function costEntries(data: Bundle, include: Include): CostEntry[] {
   const result: CostEntry[] = [];
   function add(group: CostGroup, kind: string, at: string, amount: number, row?: Pick<Expense,'months'|'startMonth'>) {
@@ -43,6 +52,7 @@ function costEntries(data: Bundle, include: Include): CostEntry[] {
   for (const r of data.energy_logs ?? []) if (!r.deletedAt) add('energy',r.kind,r.at,r.amount);
   for (const r of data.services ?? []) if (!r.deletedAt) add('service','services',r.at,r.amount);
   for (const r of data.adv_checks ?? []) if (!r.deletedAt) add('service','advanced',r.at,r.amount);
+  for (const { entry } of noteCosts(data)) if (entry.inCost) add('service','notes',entry.at,entry.amount);
   for (const r of data.dues ?? []) if (!r.deletedAt && r.paidOn) add('dues',r.kind,r.paidOn,r.amount ?? 0,r);
   for (const r of data.expenses ?? []) if (!r.deletedAt && isIncluded(include, r.kind)) add('extra',r.kind,r.at,r.amount,r);
   return result;
@@ -199,7 +209,7 @@ export function costBreakdown(data: Bundle, include: Include, period?: number | 
 
 export interface CostRecordItem {
   id: string;
-  source: 'energy' | 'service' | 'adv_check' | 'due' | 'expense';
+  source: 'energy' | 'service' | 'adv_check' | 'note' | 'due' | 'expense';
   category: CostCategoryKey;
   at: string;
   title: string;
@@ -209,6 +219,7 @@ export interface CostRecordItem {
   spread?: number;
   included: boolean;
   rawExpense?: Expense;
+  noteId?: string;
 }
 
 const dueNames: Record<string, string> = {
@@ -268,6 +279,15 @@ export function costRecords(data: Bundle, include: Include, period?: number | Co
       title: r.title || '進階保養',
       note: [r.shop, r.note].filter(Boolean).join('・'),
       amount: r.amount, periodAmount: r.amount, included: true,
+    });
+  }
+
+  for (const { entry: r, topic } of noteCosts(data)) {
+    if (!inRange(r.at, range)) continue;
+    items.push({
+      id: 'note:' + r.id, source: 'note', category: 'service', at: r.at.slice(0, 10),
+      title: topic.title, note: r.content,
+      amount: r.amount, periodAmount: r.amount, included: !!r.inCost, noteId: topic.id,
     });
   }
 

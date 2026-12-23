@@ -206,6 +206,19 @@ describe('buildReport', () => {
     expect(report.upcoming.length).toBeLessThanOrEqual(6);
   });
 
+  it('計入成本的車況筆記列在保養維修明細，合計與成本一致', () => {
+    const entry = { ...baseRow, noteId: 'n', kind: 'mechanic' as const, content: '清洗蒸發器', at: '2026-12-23T10:30:00.000+08:00', amount: 3000 };
+    const withNotes = makeDataset({
+      services: [{ ...baseRow, id: 's', at: '2026-12-24', odometer: 154300, title: '冷氣', amount: 500, shop: '', note: '' }],
+      notes: [{ ...baseRow, id: 'n', title: '冷氣燒焦味', at: '2026-12-21T13:00:00.000+08:00', odometer: 154294, resolved: false }],
+      note_entries: [{ ...entry, id: 'a', inCost: true }, { ...entry, id: 'b', amount: 800, inCost: false }],
+    });
+    const report = buildReport({ vehicle, data: withNotes, include, period: { start: '2026-12-01', end: '2026-12-31' }, today: '2026-12-31' });
+    expect(report.services.map(row => [row.title, row.amount, row.odometer])).toEqual([['冷氣燒焦味', 3000, 154294], ['冷氣', 500, 154300]]);
+    expect(report.cost.categories.service.amount).toBe(3500);
+    expect(report.header.counts.services).toBe(2);
+  });
+
   it('provides fuel and charge stats for PHEV and charge-only for EV', () => {
     const phevData = makeDataset({
       energy_logs: [

@@ -37,7 +37,7 @@ export function Glyph({id,style=active}:{id:string;style?:Style}) {
 const icons: Record<string,string> = {
  'energy/new?kind=fuel':'fuel','energy/new?kind=charge':'plug','energy/history':'history','energy/efficiency':'efficiency','energy/cost':'calculator',
  'maintenance/category/oil':'oil','maintenance/category/tires':'tire','maintenance/category/brakes':'brake','maintenance/category/battery':'battery','maintenance/category/filters':'filter','maintenance/category/repairs':'maintenance',
- 'maintenance/category/bulbs':'bulb',
+ 'maintenance/category/bulbs':'bulb','maintenance/category/aircon':'aircon',
  'maintenance/service':'ledger','maintenance/notes':'notes','maintenance/advanced':'sliders','maintenance/report':'report','maintenance/trip':'trip',
  'dues/inspection':'inspection','dues/license':'tax','dues/road':'road','dues/insurance':'insurance','dues/history':'history',
  'cost/overview':'cost','cost/report':'report','cost/records':'coins','cost/categories':'pie','cost/yearly':'year','cost/depreciation':'depreciation','cost/trend':'chart',

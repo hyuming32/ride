@@ -52,18 +52,51 @@ it('保養和車況筆記備份保留四張照片，舊版仍能讀取單張照�
   expect(fromSheets(sheet).services?.[0].photoPaths).toEqual(photoPaths);
   expect(fromSheets(sheet).note_entries?.[0].photoPaths).toEqual(photoPaths);
   for (const tab of sheet.tabs.filter(tab => tab.title === 'services' || tab.title === 'note_entries')) {
-    tab.values = tab.values.map(cells => cells.slice(0, -1));
+    tab.values = tab.values.map(cells => cells.slice(0, tab.title === 'services' ? -1 : -5));
   }
   expect(recordPhotoPaths(fromSheets(sheet).services?.[0])).toEqual([photoPath]);
   expect(recordPhotoPaths(fromSheets(sheet).note_entries?.[0])).toEqual([photoPath]);
 
-  for (const path of ['ride-v/services.csv', 'ride-v/notes.csv']) {
-    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -1))));
+  for (const [path, count] of [['ride-v/services.csv', 1], ['ride-v/notes.csv', 5]] as const) {
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -count))));
   }
   await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
   const legacy = merge.mock.calls[1][0];
   expect(recordPhotoPaths(legacy.services?.[0])).toEqual([photoPath]);
   expect(recordPhotoPaths(legacy.note_entries?.[0])).toEqual([photoPath]);
+});
+describe('車況筆記紀錄欄位', () => {
+  const photo = { ...records.photos![0], id: 'burnt', path: 'photos/2026-12/burnt.jpg' };
+  const entry = { ...records.note_entries![0], deletedAt: null, endAt: '2026-12-23T12:30:00.000+08:00', amount: 3000,
+    inCost: true, inReport: false, photoPath: photo.path, photoPaths: [photo.path] };
+  const bundle: Bundle = { ...records, note_entries: [entry], photos: [...records.photos!, photo] };
+  const merge = vi.fn(async (_bundle: Bundle) => {});
+  const repo = { list: vi.fn((name: keyof Bundle) => Promise.resolve(bundle[name] ?? [])), merge } as unknown as Repository;
+
+  it('ZIP 與 Sheets 往返保留結束時間、金額與勾選，缺新欄位的上一版也能匯入', async () => {
+    const contents = unzipSync(await exportZip(repo, 'v'));
+    expect(contents['ride-v/' + photo.path]).toBeDefined();
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(merge.mock.lastCall![0].note_entries?.[0]).toMatchObject(entry);
+    expect(fromSheets(toSheets('v', '車輛', bundle)).note_entries?.[0]).toMatchObject(entry);
+    const path = 'ride-v/notes.csv';
+    contents[path] = strToU8(writeCsv(readCsv(strFromU8(contents[path])).map(cells => cells.slice(0, -4))));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    const legacy = merge.mock.lastCall![0].note_entries?.[0];
+    expect(legacy).toMatchObject({ content: entry.content, photoPaths: [photo.path] });
+    expect(legacy).not.toHaveProperty('endAt');
+    expect(legacy).not.toHaveProperty('inCost');
+  });
+  it('雲端備份不含車況筆記照片，還原後紀錄仍在', async () => {
+    const zip = await exportZip(repo, 'v', { cloud: true });
+    const contents = unzipSync(zip);
+    expect(contents['ride-v/' + photo.path]).toBeUndefined();
+    expect(strFromU8(contents['ride-v/photos.csv'])).not.toContain(photo.path);
+    expect(contents['ride-v/photos/2026-12/picture.jpg']).toBeDefined();
+    await importZip(repo, new Blob([Uint8Array.from(zip).buffer]));
+    expect(merge.mock.lastCall![0].note_entries?.[0]).toMatchObject(entry);
+    expect(merge.mock.lastCall![0].photos?.map(row => row.id)).toEqual(['picture']);
+  });
 });
 it('接受含車輛備份 ZIP 和試算表的 Google Drive 資料夾下載', async () => {
   const mock = mockRepo();
