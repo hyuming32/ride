@@ -69,3 +69,22 @@ describe('costBreakdown and costRecords', () => {
     expect(recs.reduce((s, r) => s + r.periodAmount, 0)).toBe(55620);
   });
 });
+
+describe('車況筆記的金額', () => {
+  const topic = { ...base, id: 'n1', title: '冷氣燒焦味', odometer: 0, resolved: false };
+  const entry = { ...base, kind: 'mechanic', noteId: 'n1', at: '2026-12-23T10:30:00.000+08:00', content: '清洗蒸發器', amount: 3000 };
+  it('只有勾選計入成本的紀錄會算進保養維修', () => {
+    const data = { notes: [topic], note_entries: [
+      { ...entry, id: 'a', inCost: true }, { ...entry, id: 'b', amount: 500 },
+      { ...entry, id: 'c', amount: undefined, inCost: true }, { ...entry, id: 'd', inCost: true, deletedAt: base.updatedAt },
+    ] } as unknown as Bundle;
+    expect(costBreakdown(data, include, 2026).categories.service).toEqual({ amount: 3000, count: 1 });
+    expect(costs(data, include, 2025).total).toBe(0);
+    const records = costRecords(data, include, 2026);
+    expect(records.map(row => [row.id, row.included, row.noteId])).toEqual([['note:a', true, 'n1'], ['note:b', false, 'n1']]);
+  });
+  it('主題已刪除時不計入', () => {
+    const data = { notes: [{ ...topic, deletedAt: base.updatedAt }], note_entries: [{ ...entry, id: 'a', inCost: true }] } as unknown as Bundle;
+    expect(costs(data, include).total).toBe(0);
+  });
+});

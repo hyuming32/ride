@@ -3,19 +3,24 @@ import { useDisplayUnits } from './displayUnits';
 import { useLocale as useUILanguage } from './locale';
 import { SectionMenu } from './sectionMenu';
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { chronological, mileageWarning, previousMileage } from '../core/energy';
 import { maintenanceRules, preTripItems } from '../core/maintenance';
+import { reportTopics, showPeriod } from '../core/notes';
 import { splitServiceTitle } from '../core/serviceTitle';
 import { addMonths, fromInput, localInput, today } from '../core/time';
 import { archiveCsv, download } from '../data/exchange';
-import { actions, entryTypes, type Check, type CheckItem, type Note, type Photo, type Service } from '../data/model';
+import { actions, entryTypes, type Bundle, type Check, type CheckItem, type Note, type NoteEntry, type Photo, type Service, type Vehicle } from '../data/model';
 import { photoRow, recordPhotoPaths } from '../data/photos';
 import { newRow, repo, touch } from '../data/repo';
-import { mileageRecords, useRide } from './context';
+import { mileageRecords, useRide, type Dataset } from './context';
 import { Card, Field, Form, num, number, Page, pairs, PhotoPick, Segments, Select, SaveNotice, showAt, StoredImage, Text, Toggle, value } from './shared';
 
 const serviceItems = ['機油', '機油芯', '輪胎', '電瓶', '煞車', '濾芯', '冷氣', '雨刷', '燈泡'];
+const hasReportNotes = (data: Dataset) => data.note_entries.some(entry => entry.inReport);
+const linkedTopics = (data: Dataset, serviceId: string) => data.notes.filter(note =>
+  data.note_entries.some(entry => entry.noteId === note.id && entry.serviceId === serviceId));
+
 function confirmMileage(ride: ReturnType<typeof useRide>, row: { at: string; odometer: number }, excludeId?: string) {
   const previous = previousMileage(mileageRecords(ride.data, ride.vehicle), row.at, excludeId);
   const warning = mileageWarning(row, previous, ride.vehicle.type);
@@ -61,21 +66,23 @@ export const serviceSections = {
   battery: { label: '電瓶紀錄', keywords: ['電瓶', '12v', '蓄電池'], preset: '電瓶' },
   filters: { label: '濾芯更換', keywords: ['濾芯', '濾心', '濾網', '機油芯', '機油心'], preset: '濾芯' },
   bulbs: { label: '燈泡', keywords: ['燈泡', '大燈', '頭燈', '尾燈', '方向燈', '煞車燈', '剎車燈', '霧燈', '倒車燈', '牌照燈', 'bulb', 'headlight', '電球'], preset: '燈泡' },
+  aircon: { label: '冷氣', keywords: ['冷氣', '空調', '冷媒', '壓縮機', '蒸發器', '鼓風', 'エアコン'], preset: '冷氣' },
   repairs: { label: '維修／其他保養', keywords: [] },
 } as const;
 
+const sectionFor = (key: string, vehicle: Vehicle) =>
+  !(key === 'oil' && vehicle.powertrain === 'ev') && !(key === 'aircon' && vehicle.type === 'moto');
+
 export function Maintenance() {
   const { t: trUI } = useUILanguage();
-  const { settings, vehicle } = useRide();
+  const { settings, vehicle, data } = useRide();
   return <SectionMenu title={trUI("保養")} icon="maintenance" items={[
-    ...Object.entries(serviceSections).filter(([key]) => key !== 'oil' || vehicle.powertrain !== 'ev')
+    ...Object.entries(serviceSections).filter(([key]) => sectionFor(key, vehicle))
       .map(([key, section]) => ({ label: section.label, path: 'maintenance/category/' + key })),
     { label: '全部保養維修紀錄', path: 'maintenance/service' },
     { label: '車況筆記', path: 'maintenance/notes' },
-    ...(settings.advanced ? [
-      { label: '進階保養', path: 'maintenance/advanced' },
-      { label: '保養報告', path: 'maintenance/report' },
-    ] : []),
+    ...(settings.advanced ? [{ label: '進階保養', path: 'maintenance/advanced' }] : []),
+    ...(settings.advanced || hasReportNotes(data) ? [{ label: '保養報告', path: 'maintenance/report' }] : []),
     { label: '行前檢查', path: 'maintenance/trip' },
   ]} />;
 }
@@ -94,12 +101,12 @@ export function ServicePage({ section }: { section?: ServiceSection } = {}) {
 function ServiceContent({ section }: { section?: ServiceSection }) {
   const { money, road } = useDisplayUnits();
   const { t: trUI } = useUILanguage();
-  const { data, root } = useRide();
+  const { vehicle, data, root } = useRide();
   const [editing, setEditing] = useState<{ edit?: Service }>();
   const rows = chronological(data.services.filter(row => {
     if (!section) return true;
     if (section === 'repairs') return !(Object.keys(serviceSections) as ServiceSection[])
-      .some(key => matchesSection(row.title, key));
+      .some(key => sectionFor(key, vehicle) && matchesSection(row.title, key));
     return matchesSection(row.title, section);
   })).reverse();
   const preset = section && section !== 'repairs' ? serviceSections[section].preset : undefined;
@@ -117,6 +124,7 @@ function ServiceContent({ section }: { section?: ServiceSection }) {
       <span className="between"><strong>{row.preTrip?trUI(row.title):row.title}</strong><strong>{money(row.amount)}</strong></span>
       <small>{[row.at.slice(0, 10), road(row.odometer), row.shop].filter(Boolean).join('・')}</small>
       {row.note && <small>{row.preTrip?row.note.split('、').map(s=>trUI(s)).join(' / '):row.note}</small>}
+      {linkedTopics(data, row.id).map(note => <small key={note.id}>{trUI("車況筆記")}・{note.title}</small>)}
       <RecordPhotos record={row} photos={data.photos} alt={trUI("保養照片")} />
     </button>)}
   </>;
@@ -192,7 +200,7 @@ function NotesContent() {
     if (!note.title) throw new Error('請輸入主題');
     if (!confirmMileage(ride, note)) return;
     await repo.save({ notes: [note] });
-    navigate(root + '/maintenance/notes/' + note.id);
+    navigate(root + '/maintenance/notes/' + note.id, { state: { created: true } });
   }
   const notes = chronological(data.notes).reverse().filter(note => filter === 'all' || note.resolved === (filter === 'resolved'));
   return <>
@@ -210,58 +218,124 @@ function NotesContent() {
   </>;
 }
 
-export function NoteDetail() {
-  const { road } = useDisplayUnits();
+function NoteEntryForm({ note, edit, inReport, close }: { note: Note; edit?: NoteEntry; inReport: boolean; close: () => void }) {
   const { t: trUI } = useUILanguage();
-  const { vehicle, root, data, settings } = useRide();
-  const { noteId } = useParams();
-  const note = data.notes.find(row => row.id === noteId);
-  const [kind, setKind] = useState<keyof typeof entryTypes>('symptom');
-  const [attachments, setAttachments] = useState<PhotoDraft[]>([]);
+  const { vehicle, data } = useRide();
+  const [kind, setKind] = useState<keyof typeof entryTypes>(edit?.kind ?? 'symptom');
+  const [attachments, setAttachments] = useState<PhotoDraft[]>(() => recordPhotoPaths(edit).map(path => ({ path })));
   const [readingPhotos, setReadingPhotos] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [version, setVersion] = useState(0);
-  const [status, setStatus] = useState('');
-  const back = root + '/maintenance' + (settings.advanced ? '/notes' : '/topics');
-  if (!note) return <Navigate to={back} replace />;
-  async function add(form: FormData) {
-    if (!note) return;
+  const [serviceId, setServiceId] = useState(edit?.serviceId ?? '');
+  const services = chronological([...data.services, ...data.adv_checks]).reverse();
+  const servicePaid = (id: string) => !!services.find(row => row.id === id)?.amount;
+  const [inCost, setInCost] = useState(edit?.amount ? !!edit.inCost : !servicePaid(serviceId));
+  const removedPhotos = (kept: string[]) => {
+    const removed = recordPhotoPaths(edit).filter(path => !kept.includes(path));
+    return data.photos.filter(photo => removed.includes(photo.path)).map(photo => {
+      const next = touch(photo);
+      return { ...next, blob: new Blob(), deletedAt: next.updatedAt };
+    });
+  };
+  async function save(form: FormData) {
     const content = value(form, 'content');
     if (!content) throw new Error('請輸入筆記內容');
+    const at = fromInput(value(form, 'at'));
+    const endAt = value(form, 'endAt') ? fromInput(value(form, 'endAt')) : undefined;
+    if (endAt && endAt < at) throw new Error('結束時間不能早於開始時間');
+    const amount = number(form, 'amount');
     const photoPaths = attachments.map(photo => photo.path);
     setSaving(true);
     try {
       await repo.save({ note_entries: [{
-        ...newRow(vehicle.id), noteId: note.id, kind, content, at: fromInput(value(form, 'at')), photoPath: photoPaths[0], photoPaths,
-        serviceId: value(form, 'service') || undefined,
-      }], photos: attachments.flatMap(({ photo }) => photo ? [photo] : []) });
-      setVersion(current => current + 1);
-      setAttachments([]);
+        ...(edit ? touch(edit) : newRow(vehicle.id)), noteId: note.id, kind, content, at, endAt, amount,
+        inCost: amount ? inCost : undefined, inReport: form.has('inReport'),
+        photoPath: photoPaths[0], photoPaths, serviceId: serviceId || undefined,
+      }], photos: [...attachments.flatMap(({ photo }) => photo ? [photo] : []), ...removedPhotos(photoPaths)] });
+      close();
     } finally { setSaving(false); }
   }
-  const entries = chronological(data.note_entries.filter(row => row.noteId === note.id));
-  return <Page title={trUI("車況筆記")} back={back} layout="card-list-page">
-    <Card className="note-tone"><h2>{note.title}</h2><small>{showAt(note.at)}・{road(note.odometer)}</small>
-      <button onClick={() => void repo.save({ notes: [{ ...touch(note), resolved: !note.resolved }] }).catch(() => setStatus(trUI("更新失敗，請重試")))}>
-        {note.resolved ? trUI("重新開啟") : trUI("標記已解決")}
-      </button>{status && <small role="alert">{status}</small>}
+  async function remove() {
+    if (!edit || saving || readingPhotos || !window.confirm(trUI("刪除這筆車況紀錄？"))) return;
+    setSaving(true);
+    try {
+      const next = touch(edit);
+      await repo.save({ note_entries: [{ ...next, deletedAt: next.updatedAt }], photos: removedPhotos([]) });
+      close();
+    } catch { window.alert(trUI("刪除失敗，請重試")); }
+    finally { setSaving(false); }
+  }
+  return <Form save={save} disabled={readingPhotos || saving}>
+    <Card><h2>{edit ? trUI("編輯筆記") : trUI("新增紀錄")}</h2>
+      <Segments options={entryTypes} current={kind} change={setKind} />
+      <Text label="開始時間" name="at" type="datetime-local" initial={edit?.at.slice(0, 16) ?? localInput()} required />
+      <Text label="結束時間（可不填）" name="endAt" type="datetime-local" initial={edit?.endAt?.slice(0, 16)} />
+      <Field label={entryTypes[kind]}><textarea name="content" required defaultValue={edit?.content} /></Field>
+      <Field label="連到保養紀錄"><select value={serviceId} onChange={event => {
+        setServiceId(event.target.value);
+        setInCost(!servicePaid(event.target.value));
+      }}><option value="">{trUI("無")}</option>
+        {serviceId && !services.some(row => row.id === serviceId) && <option value={serviceId}>{trUI("紀錄已移除")}</option>}
+        {services.map(row => <option key={row.id} value={row.id}>{row.at.slice(0, 10)}　{row.title}</option>)}
+      </select></Field>
+      <MeasureInput label="金額" measure="money" name="amount" initial={edit?.amount} />
+      <Toggle label="計入養車成本" checked={inCost} onChange={setInCost} />
+      {servicePaid(serviceId) && <small>{trUI("連結的保養紀錄已有金額，再計入會重複計算")}</small>}
+      <Toggle label="納入保養報告" name="inReport" checked={edit ? !!edit.inReport : inReport} />
+      <PhotoAttachments drafts={attachments} change={setAttachments} onBusyChange={setReadingPhotos} disabled={readingPhotos || saving} />
+      <small>{trUI("照片只存在這台裝置，不會上傳雲端備份。")}</small>
+      {edit && <button type="button" disabled={saving || readingPhotos} onClick={() => void remove()}>{trUI("刪除這筆紀錄")}</button>}
+      <button type="button" disabled={saving} onClick={close}>{trUI("取消")}</button>
     </Card>
-    {entries.map(entry => <Card key={entry.id} className="list-card">
-      <div className="between"><strong>{trUI(entryTypes[entry.kind])}</strong><small>{showAt(entry.at)}</small></div>
-      <p>{entry.content}</p>
-      <RecordPhotos record={entry} photos={data.photos} alt={trUI("車況照片")} />
-      {entry.serviceId && <small>{trUI("保養紀錄・")}{[...data.services, ...data.adv_checks].find(row => row.id === entry.serviceId)?.title ?? trUI("紀錄已移除")}</small>}
-    </Card>)}
-    <Segments options={entryTypes} current={kind} change={setKind} />
-    <Form key={version} save={add} label="新增筆記" disabled={readingPhotos || saving}>
-      <Card><Text label="時間" name="at" type="datetime-local" initial={localInput()} required />
-        <Field label={entryTypes[kind]}><textarea name="content" required /></Field>
-        <Field label="連到保養紀錄"><select name="service"><option value="">{trUI("無")}</option>
-          {[...data.services, ...data.adv_checks].map(row => <option key={row.id} value={row.id}>{row.at.slice(0, 10)}　{row.title}</option>)}
-        </select></Field>
-        <PhotoAttachments drafts={attachments} change={setAttachments} onBusyChange={setReadingPhotos} disabled={readingPhotos || saving} />
-      </Card>
-    </Form>
+  </Form>;
+}
+
+export function NoteDetail() {
+  const { money, road } = useDisplayUnits();
+  const { t: trUI } = useUILanguage();
+  const { root, data, settings } = useRide();
+  const { noteId } = useParams();
+  const location = useLocation();
+  const note = data.notes.find(row => row.id === noteId);
+  const [editing, setEditing] = useState<string>();
+  const [status, setStatus] = useState('');
+  const back = root + '/maintenance' + (settings.advanced ? '/notes' : '/topics');
+  // 剛建立的主題可能還沒讀進畫面，等資料更新，不要退回列表。
+  if (!note && location.state?.created) return <Page title={trUI("車況筆記")} back={back}><p role="status">{trUI("讀取本機資料…")}</p></Page>;
+  if (!note) return <Navigate to={back} replace />;
+  const entries = chronological(data.note_entries.filter(row => row.noteId === note.id));
+  const allInReport = entries.length > 0 && entries.every(entry => entry.inReport);
+  const total = entries.reduce((sum, entry) => sum + (entry.amount ?? 0), 0);
+  const update = (bundle: Bundle) => {
+    setStatus('');
+    void repo.save(bundle).catch(() => setStatus(trUI("更新失敗，請重試")));
+  };
+  const close = () => setEditing(undefined);
+  return <Page title={trUI("車況筆記")} back={back} layout="card-list-page">
+    <Card className="note-tone"><h2>{note.title}</h2>
+      <small>{note.resolved ? trUI("已解決") : trUI("處理中")}・{showAt(note.at)}・{road(note.odometer)}</small>
+      <small>{entries.length} {trUI("則")}{total > 0 && '・' + trUI("合計") + ' ' + money(total)}</small>
+      <button onClick={() => update({ notes: [{ ...touch(note), resolved: !note.resolved }] })}>
+        {note.resolved ? trUI("重新開啟") : trUI("標記已解決")}
+      </button>
+      {entries.length > 0 && <Toggle label="整個主題納入保養報告" checked={allInReport}
+        onChange={inReport => update({ note_entries: entries.map(entry => ({ ...touch(entry), inReport })) })} />}
+      {entries.some(entry => entry.inReport) && <Link className="button" to={root + '/maintenance/report'}>{trUI("查看保養報告")}</Link>}
+      {status && <small role="alert">{status}</small>}
+    </Card>
+    {entries.map(entry => entry.id === editing
+      ? <NoteEntryForm key={entry.id} note={note} edit={entry} inReport={allInReport} close={close} />
+      : <Card key={entry.id} className="list-card">
+        <div className="between"><strong>{trUI(entryTypes[entry.kind])}</strong><small>{showPeriod(entry.at, entry.endAt)}</small></div>
+        <p className="note-content">{entry.content}</p>
+        {!!entry.amount && <div className="between"><strong>{money(entry.amount)}</strong><small>{entry.inCost ? trUI("已計入成本") : trUI("未計入成本")}</small></div>}
+        <RecordPhotos record={entry} photos={data.photos} alt={trUI("車況照片")} />
+        {entry.serviceId && <Link className="fuel-import-link" to={root + '/maintenance/service'}>{trUI("保養紀錄・")}{[...data.services, ...data.adv_checks].find(row => row.id === entry.serviceId)?.title ?? trUI("紀錄已移除")}</Link>}
+        <div className="between"><small>{entry.inReport && trUI("已納入保養報告")}</small>
+          <button type="button" onClick={() => setEditing(entry.id)}>{trUI("編輯")}</button></div>
+      </Card>)}
+    {editing === 'new'
+      ? <NoteEntryForm note={note} inReport={allInReport} close={close} />
+      : <button className="primary" onClick={() => setEditing('new')}>{trUI("＋ 新增紀錄")}</button>}
   </Page>;
 }
 
@@ -379,19 +453,20 @@ export function Report() {
     } catch { window.alert(trUI("刪除失敗，請重試")); }
     finally { setBusy(false); }
   }
-  if (!settings.advanced) return <Navigate to={root + '/maintenance'} replace />;
+  if (!settings.advanced && !hasReportNotes(data)) return <Navigate to={root + '/maintenance'} replace />;
   const checks = chronological(data.adv_checks).reverse();
   const options = [...new Set(data.adv_items.map(row => row.item))];
   const selected = options.includes(item) ? item : options[0];
   const shown = view === 'latest' ? checks.slice(0, 1) : view === 'year'
     ? checks.filter(row => row.at.startsWith(today().slice(0, 4))) :
     checks.filter(row => data.adv_items.some(detail => detail.checkId === row.id && detail.item === selected));
+  const topics = view === 'item' ? [] : reportTopics(data.notes, data.note_entries, view === 'year' ? today().slice(0, 4) : undefined);
   const rules = new Map(maintenanceRules(vehicle).map(rule => [rule.id, rule]));
   return <Page title={trUI("保養報告")} layout="card-list-page" back={root + '/maintenance'}>
     <Segments options={{ latest: '這次', year: '今年', item: '項目歷史' }} current={view} change={setView} />
     {view === 'item' && options.length > 0 && <Select name="item" label="保養項目" options={Object.fromEntries(options.map(text => [text, text]))}
       current={selected} onChange={setItem} />}
-    {!shown.length && <Card>{trUI("這個範圍內沒有保養報告")}</Card>}
+    {!shown.length && !topics.length && <Card>{trUI("這個範圍內沒有保養報告")}</Card>}
     {shown.map(row => <Card className="dark list-card" key={row.id}>
       <h2>{vehicle.name}</h2><small>{row.at.slice(0, 10)}・{road(row.odometer)}・{money(row.amount)}{row.shop ? '・' + row.shop : ''}</small>
       {row.note && <p>{row.note}</p>}
@@ -420,6 +495,20 @@ export function Report() {
         </div>;
       })}
     </Card>)}
+    {topics.length > 0 && <h2 className="section-title">{trUI("車況紀錄")}</h2>}
+    {topics.map(({ note, entries }) => <Card className="dark list-card" key={note.id}>
+      <h2>{note.title}</h2><small>{note.resolved ? trUI("已解決") : trUI("處理中")}・{showAt(note.at)}・{road(note.odometer)}</small>
+      {entries.map(entry => <div className="report-item" key={entry.id}>
+        <small>{trUI(entryTypes[entry.kind])}・{showPeriod(entry.at, entry.endAt)}</small>
+        <p className="note-content">{entry.content}</p>
+        {!!entry.amount && <small>{money(entry.amount)}</small>}
+        <RecordPhotos record={entry} photos={data.photos} alt={trUI("車況照片")} />
+      </div>)}
+      <Link className="button" to={root + '/maintenance/notes/' + note.id}>{trUI("查看車況筆記")}</Link>
+    </Card>)}
+    {topics.length > 0 && <button onClick={() => download('notes.csv', archiveCsv('notes', {
+      notes: topics.map(topic => topic.note), note_entries: topics.flatMap(topic => topic.entries),
+    }), 'text/csv;charset=utf-8')}>{trUI("匯出車況紀錄 CSV")}</button>}
     <button onClick={() => download('adv_checks.csv', archiveCsv('adv_checks', {
       adv_checks: shown, adv_items: data.adv_items.filter(row => shown.some(check => check.id === row.checkId) && (view !== 'item' || row.item === selected)),
     }), 'text/csv;charset=utf-8')}>{trUI("匯出 CSV")}</button>
