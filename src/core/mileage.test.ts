@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EnergyLog, Row, Service, Vehicle } from '../data/model';
 import { mileageRecords, type Dataset } from '../ui/context';
+import { distance } from './energy';
 import { afterMeterReset, mileageOrder } from './mileage';
 
 const row: Row = {
@@ -27,6 +28,22 @@ describe('同一天的加油與保養', () => {
   it('保養夾在兩次加油之間，依里程排入', () => {
     const rows = [service('2026-12-23', 10500), service('2026-12-23', 10300), fuel('2026-12-23T18:00', 10600), fuel('2026-12-23T08:00', 10400)];
     expect(mileageOrder(rows).map(item => item.odometer)).toEqual([10300, 10400, 10500, 10600]);
+  });
+});
+
+describe('同一天加油與保養的里程統計', () => {
+  const total = (energy_logs: EnergyLog[], services: Service[], car = vehicle) =>
+    distance(mileageRecords({ energy_logs, services, adv_checks: [], notes: [] } as unknown as Dataset, car));
+  it('先加油再保養，隔天再加油，不會多算當天的差距', () => {
+    expect(total([fuel('2026-12-23T08:00', 10400), fuel('2026-12-24T08:00', 10600)], [service('2026-12-23', 10500)])).toBe(600);
+  });
+  it('先保養再加油，或保養夾在兩次加油之間，總里程相同', () => {
+    expect(total([fuel('2026-12-23T18:00', 10600)], [service('2026-12-23', 10500)])).toBe(600);
+    expect(total([fuel('2026-12-23T08:00', 10400), fuel('2026-12-23T18:00', 10600)], [service('2026-12-23', 10500)])).toBe(600);
+  });
+  it('換儀表當天的保養只算新儀表的里程', () => {
+    const reset: Vehicle = { ...vehicle, meterResetAt: '2026-12-23T09:00:00.000+08:00', meterResetKm: 0 };
+    expect(total([fuel('2026-12-23T12:00', 20), fuel('2026-12-24T08:00', 100)], [service('2026-12-23', 30)], reset)).toBe(100);
   });
 });
 
