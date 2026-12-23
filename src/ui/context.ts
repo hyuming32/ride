@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Settings, Tables, Vehicle } from '../data/model';
-import { automaticSwap, chronological } from '../core/energy';
+import { automaticSwap } from '../core/energy';
+import { afterMeterReset, mileageOrder } from '../core/mileage';
 
 export type Dataset = { [K in keyof Tables]: Tables[K][] };
 export interface RideContext {
@@ -18,8 +19,8 @@ export function useRide() {
   return ride;
 }
 export function mileageRecords(data: Dataset, vehicle: Vehicle) {
-  const initial = { odometer: vehicle.meterResetKm ?? vehicle.odometer, at: vehicle.meterResetAt ?? vehicle.purchasedOn ?? vehicle.createdAt };
+  const initial = { odometer: vehicle.meterResetKm ?? vehicle.odometer, at: vehicle.meterResetAt || vehicle.purchasedOn || vehicle.createdAt };
   const records = [initial, ...data.energy_logs.filter(row => !row.odometerMissing && !automaticSwap(row)), ...data.services, ...data.adv_checks, ...data.notes]
-    .filter(row => !vehicle.meterResetAt || row.at >= vehicle.meterResetAt);
-  return chronological(records);
+    .filter(row => afterMeterReset(row, vehicle));
+  return mileageOrder(records);
 }

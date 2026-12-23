@@ -6,7 +6,7 @@ import { SectionMenu } from './sectionMenu';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { costs, expenseShares, maxSpreadMonths, spreadMonths } from '../core/cost';
-import { dueRules, inspectionWindow, insuranceWarning } from '../core/dues';
+import { dueRules, inspectionWindow, insuranceWarning, isInsurance, withoutRenewed } from '../core/dues';
 import { chronological, distance } from '../core/energy';
 import { maintenanceReminders } from '../core/maintenance';
 import { planSeries, seriesRowId, stopSeriesRows } from '../core/recurringDues';
@@ -46,15 +46,11 @@ function reminderEvents(reminders: readonly Reminder[], month: string) {
   })));
 }
 
-function isInsurance(kind: Due['kind']) {
-  return kind === 'insurance' || kind === 'voluntary';
-}
-
 function outstanding(ride: RideContext) {
   const on = today();
   const actual = ride.data.dues;
   const rules = dueRules(ride.vehicle, on);
-  const pending = actual.filter(row => !row.paidOn || isInsurance(row.kind));
+  const pending = withoutRenewed(actual).filter(row => !row.paidOn || isInsurance(row.kind));
   const placeholders = rules.flatMap(rule => {
     if (!rule.dueOn) return [];
     if (pending.some(row => row.kind === rule.kind && row.dueOn >= on)) return [];
