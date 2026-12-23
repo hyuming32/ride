@@ -2,6 +2,7 @@ import guide from '../../docs/ref/maintenance_rules.json';
 import type { Check, CheckItem, EnergyLog, Service, Settings, Vehicle } from '../data/model';
 import { addMonths, DAY } from './time';
 import { chronological } from './energy';
+import { serviceMatch } from './serviceRules';
 
 export const actionCodes = { I: 'inspect', R: 'replace', A: 'adjust', C: 'clean', L: 'lube' } as const;
 export interface Rule {
@@ -48,13 +49,17 @@ export function maintenanceReminders(
   const oilRule = vehicle.type === 'car' ? 'engine_oil_car' : 'engine_oil_motorcycle';
   const reminders: string[] = [];
   for (const rule of maintenanceRules(vehicle)) {
-    const performed = allService.filter(row =>
+    const explicit = allService.filter(row =>
       (rule.id === oilRule && /機油(?!芯|濾)/.test(row.title)) ||
       items.some(item => !item.deletedAt && item.checkId === row.id && item.ruleId === rule.id &&
-        (item.action === actionCodes[rule.action] || (rule.action === 'L' && item.action === 'clean'))),
-    ).at(-1);
-    if (!performed && rule.id !== oilRule && !rule.id.startsWith('ev_') &&
+        (item.action === actionCodes[rule.action] || (rule.action === 'L' && item.action === 'clean'))) ||
+      serviceMatch(row.title, rule) === 'match',
+    );
+    if (!explicit.length && rule.id !== oilRule && !rule.id.startsWith('ev_') &&
       !(vehicle.powertrain === 'ev' && /tire_rotation|brake_fluid_replace|battery_inspect|cabin_air_filter|drive_chain/.test(rule.id))) continue;
+    // 只寫「煞車」「電瓶」這類籠統名稱時：檢查類一律重算；更換類只在沒有明確紀錄時採用。
+    const performed = (explicit.length && rule.action !== 'I' ? explicit
+      : allService.filter(row => explicit.includes(row) || serviceMatch(row.title, rule) === 'general')).at(-1);
     if (!rule.intervalKm && !rule.intervalMonths) {
       if (!performed && /coolant|reduction/.test(rule.id)) reminders.push(rule.name + '：' + rule.note);
       continue;
@@ -65,8 +70,9 @@ export function maintenanceReminders(
     const baseKm = performed?.odometer ?? vehicle.odometer;
     const resetOccurred = vehicle.meterResetAt && Date.parse(baseDate) < Date.parse(vehicle.meterResetAt);
     const km = intervalKm ? (resetOccurred ? vehicle.meterResetKm ?? vehicle.odometer : baseKm) + intervalKm : undefined;
-    if (rule.id === oilRule || (!performed && vehicle.powertrain === 'ev') ||
-        (date && Date.parse(date) - Date.parse(currentDate) <= ahead * DAY) || (km !== undefined && odometer >= km)) {
+    // 接近到期才提醒：日期看設定的提前天數，里程看週期的最後 10%。
+    if ((date && Date.parse(date) - Date.parse(currentDate) <= ahead * DAY) ||
+        (km !== undefined && intervalKm && odometer >= km - intervalKm * 0.1)) {
       reminders.push([rule.name, km !== undefined ? km.toLocaleString('zh-TW') + ' km' : '', date ?? ''].filter(Boolean).join('・'));
     }
   }
