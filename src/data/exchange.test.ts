@@ -87,6 +87,29 @@ describe('車況筆記紀錄欄位', () => {
     expect(legacy).not.toHaveProperty('endAt');
     expect(legacy).not.toHaveProperty('inCost');
   });
+  it('主題備註往返保留，沒有備註欄的舊備份仍能匯入主題與紀錄', async () => {
+    const topic = { ...records.notes![0], note: '只在內循環發生\n先觀察' };
+    const noted: Bundle = { ...bundle, notes: [topic] };
+    const list = vi.fn((name: keyof Bundle) => Promise.resolve(noted[name] ?? []));
+    const contents = unzipSync(await exportZip({ list, merge } as unknown as Repository, 'v'));
+    await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+    expect(merge.mock.lastCall![0].notes?.[0]).toMatchObject(topic);
+    expect(fromSheets(toSheets('v', '車輛', noted)).notes?.[0]).toMatchObject(topic);
+
+    const path = 'ride-v/notes.csv';
+    const csv = readCsv(strFromU8(contents[path]));
+    const index = csv[0].indexOf('明細－識別碼') - 1;
+    expect(csv[0][index]).toBe('備註');
+    const old = csv.map(cells => cells.filter((_, i) => i !== index));
+    for (const removed of [0, 4, 5]) {
+      contents[path] = strToU8(writeCsv(old.map(cells => cells.slice(0, cells.length - removed))));
+      await importZip(repo, new Blob([Uint8Array.from(zipSync(contents)).buffer]));
+      const restored = merge.mock.lastCall![0];
+      expect(restored.notes?.[0]).toMatchObject(records.notes![0]);
+      expect(restored.notes?.[0]).not.toHaveProperty('note');
+      expect(restored.note_entries?.[0]).toMatchObject({ id: entry.id, content: entry.content });
+    }
+  });
   it('雲端備份不含車況筆記照片，還原後紀錄仍在', async () => {
     const zip = await exportZip(repo, 'v', { cloud: true });
     const contents = unzipSync(zip);

@@ -189,33 +189,66 @@ export function NotesPage() {
 
 function NotesContent() {
   const { t: trUI } = useUILanguage();
-  const ride = useRide();
-  const { vehicle, root, data, odometer } = ride;
+  const { root, data } = useRide();
   const [filter, setFilter] = useState<'open' | 'resolved' | 'all'>('open');
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
-  async function save(form: FormData) {
-    const note: Note = { ...newRow(vehicle.id), title: value(form, 'title'), at: fromInput(value(form, 'at')),
-      odometer: number(form, 'odometer') ?? odometer, resolved: false };
-    if (!note.title) throw new Error('請輸入主題');
-    if (!confirmMileage(ride, note)) return;
-    await repo.save({ notes: [note] });
-    navigate(root + '/maintenance/notes/' + note.id, { state: { created: true } });
-  }
   const notes = chronological(data.notes).reverse().filter(note => filter === 'all' || note.resolved === (filter === 'resolved'));
   return <>
     <Segments options={{ open: '處理中', resolved: '已解決', all: '全部' }} current={filter} change={setFilter} />
     <button className="note-tone" onClick={() => setAdding(!adding)}>{adding ? trUI("收起新增表單") : trUI("＋ 新增主題")}</button>
-    {adding && <Form save={save}><Card>
-      <Text label="主題" name="title" required /><Text label="發生時間" name="at" type="datetime-local" initial={localInput()} required />
-      <MeasureInput label="里程" measure="distance" name="odometer" initial={odometer} required />
-    </Card></Form>}
+    {adding && <NoteForm close={() => setAdding(false)} saved={note => navigate(root + '/maintenance/notes/' + note.id, { state: { created: true } })} />}
     {notes.map(note => <Link key={note.id} className="card note-tone list-card" to={root + '/maintenance/notes/' + note.id}>
       <div className="between"><strong>{note.title}</strong><span aria-hidden="true">›</span></div>
       <small>{showAt(note.at)}・{note.resolved ? trUI("已解決") : trUI("處理中")}・{data.note_entries.filter(entry => entry.noteId === note.id).length} {trUI("則")}</small>
     </Link>)}
     {!notes.length && !adding && <Card>{trUI("這裡還沒有車況筆記")}</Card>}
   </>;
+}
+
+function deletedPhotos(data: Dataset, paths: string[]): Photo[] {
+  return data.photos.filter(photo => paths.includes(photo.path)).map(photo => {
+    const next = touch(photo);
+    return { ...next, blob: new Blob(), deletedAt: next.updatedAt };
+  });
+}
+
+function NoteForm({ edit, close, saved, remove }: {
+  edit?: Note; close: () => void; saved: (note: Note) => void; remove?: () => Promise<void>;
+}) {
+  const { t: trUI } = useUILanguage();
+  const ride = useRide();
+  const { vehicle, odometer } = ride;
+  const [busy, setBusy] = useState(false);
+  async function save(form: FormData) {
+    const title = value(form, 'title');
+    if (!title) throw new Error('請輸入主題');
+    const at = value(form, 'at');
+    const note: Note = { ...(edit ? touch(edit) : { ...newRow(vehicle.id), resolved: false }), title,
+      at: edit && edit.at.slice(0, 16) === at ? edit.at : fromInput(at),
+      odometer: number(form, 'odometer') ?? edit?.odometer ?? odometer, note: value(form, 'note') || undefined };
+    if ((!edit || note.at !== edit.at || note.odometer !== edit.odometer) && !confirmMileage(ride, note, edit?.id)) return;
+    setBusy(true);
+    try {
+      await repo.save({ notes: [note] });
+      saved(note);
+    } finally { setBusy(false); }
+  }
+  async function removeTopic() {
+    setBusy(true);
+    try { await remove?.(); }
+    catch { window.alert(trUI("刪除失敗，請重試")); }
+    finally { setBusy(false); }
+  }
+  return <Form save={save} disabled={busy}><Card>
+    {edit && <h2>{trUI("編輯主題")}</h2>}
+    <Text label="主題" name="title" initial={edit?.title} required />
+    <Text label="發生時間" name="at" type="datetime-local" initial={edit?.at.slice(0, 16) ?? localInput()} required />
+    <MeasureInput label="里程" measure="distance" name="odometer" initial={edit?.odometer ?? odometer} required />
+    <Field label="備註"><textarea name="note" defaultValue={edit?.note} /></Field>
+    {remove && <button type="button" disabled={busy} onClick={() => void removeTopic()}>{trUI("刪除這個主題")}</button>}
+    <button type="button" disabled={busy} onClick={close}>{trUI("取消")}</button>
+  </Card></Form>;
 }
 
 function NoteEntryForm({ note, edit, inReport, close }: { note: Note; edit?: NoteEntry; inReport: boolean; close: () => void }) {
@@ -229,13 +262,7 @@ function NoteEntryForm({ note, edit, inReport, close }: { note: Note; edit?: Not
   const services = chronological([...data.services, ...data.adv_checks]).reverse();
   const servicePaid = (id: string) => !!services.find(row => row.id === id)?.amount;
   const [inCost, setInCost] = useState(edit?.amount ? !!edit.inCost : !servicePaid(serviceId));
-  const removedPhotos = (kept: string[]) => {
-    const removed = recordPhotoPaths(edit).filter(path => !kept.includes(path));
-    return data.photos.filter(photo => removed.includes(photo.path)).map(photo => {
-      const next = touch(photo);
-      return { ...next, blob: new Blob(), deletedAt: next.updatedAt };
-    });
-  };
+  const removedPhotos = (kept: string[]) => deletedPhotos(data, recordPhotoPaths(edit).filter(path => !kept.includes(path)));
   async function save(form: FormData) {
     const content = value(form, 'content');
     if (!content) throw new Error('請輸入筆記內容');
@@ -295,6 +322,7 @@ export function NoteDetail() {
   const { root, data, settings } = useRide();
   const { noteId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const note = data.notes.find(row => row.id === noteId);
   const [editing, setEditing] = useState<string>();
   const [status, setStatus] = useState('');
@@ -310,10 +338,22 @@ export function NoteDetail() {
     void repo.save(bundle).catch(() => setStatus(trUI("更新失敗，請重試")));
   };
   const close = () => setEditing(undefined);
+  async function removeTopic() {
+    if (!note || !window.confirm(trUI("刪除這個主題？底下 {count} 則紀錄和照片會一起刪除。", { count: entries.length }))) return;
+    const next = touch(note);
+    await repo.save({
+      notes: [{ ...next, deletedAt: next.updatedAt }],
+      note_entries: entries.map(entry => { const row = touch(entry); return { ...row, deletedAt: row.updatedAt }; }),
+      photos: deletedPhotos(data, entries.flatMap(recordPhotoPaths)),
+    });
+    navigate(back, { replace: true });
+  }
   return <Page title={trUI("車況筆記")} back={back} layout="card-list-page">
-    <Card className="note-tone"><h2>{note.title}</h2>
+    {editing === 'topic' ? <NoteForm edit={note} close={close} saved={close} remove={removeTopic} /> : <Card className="note-tone">
+      <div className="between"><h2>{note.title}</h2><button type="button" onClick={() => setEditing('topic')}>{trUI("編輯")}</button></div>
       <small>{note.resolved ? trUI("已解決") : trUI("處理中")}・{showAt(note.at)}・{road(note.odometer)}</small>
       <small>{entries.length} {trUI("則")}{total > 0 && '・' + trUI("合計") + ' ' + money(total)}</small>
+      {note.note && <p className="note-content">{note.note}</p>}
       <button onClick={() => update({ notes: [{ ...touch(note), resolved: !note.resolved }] })}>
         {note.resolved ? trUI("重新開啟") : trUI("標記已解決")}
       </button>
@@ -321,7 +361,7 @@ export function NoteDetail() {
         onChange={inReport => update({ note_entries: entries.map(entry => ({ ...touch(entry), inReport })) })} />}
       {entries.some(entry => entry.inReport) && <Link className="button" to={root + '/maintenance/report'}>{trUI("查看保養報告")}</Link>}
       {status && <small role="alert">{status}</small>}
-    </Card>
+    </Card>}
     {entries.map(entry => entry.id === editing
       ? <NoteEntryForm key={entry.id} note={note} edit={entry} inReport={allInReport} close={close} />
       : <Card key={entry.id} className="list-card">
@@ -498,6 +538,7 @@ export function Report() {
     {topics.length > 0 && <h2 className="section-title">{trUI("車況紀錄")}</h2>}
     {topics.map(({ note, entries }) => <Card className="dark list-card" key={note.id}>
       <h2>{note.title}</h2><small>{note.resolved ? trUI("已解決") : trUI("處理中")}・{showAt(note.at)}・{road(note.odometer)}</small>
+      {note.note && <p className="note-content">{note.note}</p>}
       {entries.map(entry => <div className="report-item" key={entry.id}>
         <small>{trUI(entryTypes[entry.kind])}・{showPeriod(entry.at, entry.endAt)}</small>
         <p className="note-content">{entry.content}</p>

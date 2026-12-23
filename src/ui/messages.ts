@@ -241,4 +241,7 @@ export const messages: Record<string, readonly [english: string, japanese: strin
   '查看車況筆記': ['Open vehicle notes', '車両メモを開く'],
   '查看保養報告': ['Open maintenance report', '整備レポートを開く'],
   '匯出車況紀錄 CSV': ['Export notes CSV', '車両メモを CSV で書き出す'],
+  '編輯主題': ['Edit topic', 'トピックを編集'],
+  '刪除這個主題': ['Delete this topic', 'このトピックを削除'],
+  '刪除這個主題？底下 {count} 則紀錄和照片會一起刪除。': ['Delete this topic? Its {count} entries and their photos will also be deleted.', 'このトピックを削除しますか？ {count} 件の記録と写真も削除されます。'],
 };

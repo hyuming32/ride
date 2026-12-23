@@ -101,6 +101,7 @@ export interface Note extends Row {
   at: string;
   odometer: number;
   resolved: boolean;
+  note?: string;
 }
 export const entryTypes = { symptom: '車況', mechanic: '技師說', plan: '計畫', other: '其他' } as const;
 export interface NoteEntry extends Row {

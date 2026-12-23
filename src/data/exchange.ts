@@ -48,7 +48,7 @@ export const columns = {
   services: [...common, ...service, ['photoPaths', '照片清單', 'json']],
   adv_checks: [...common, ...service],
   adv_items: [...common, ...items],
-  notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool']],
+  notes: [...common, ['title', '主題'], ['at', '發生時間'], ['odometer', '里程', 'number'], ['resolved', '已解決', 'bool'], ['note', '備註', 'optional']],
   note_entries: [...common, ...entries],
   dues: [...common, ['kind', '類型'], ['amount', '金額', 'number'], ['dueOn', '到期日'], ['paidOn', '完成日', 'optional'],
     ['insurer', '保險公司', 'optional'], ['policyNo', '保單號碼', 'optional'], ['startsOn', '保期起', 'optional'],
@@ -172,13 +172,22 @@ export async function exportZip(repo: Repository, vehicleId: string, { cloud = f
 // Columns added after the first release; older backups may lack them at the end.
 const laterColumns: Partial<Record<keyof typeof files, number>> = { vehicles: 2, energy_logs: 5, services: 1, notes: 5, expenses: 3, dues: 9, settings: 1 };
 
+/** 主題備註是後來才加的，欄位在紀錄明細之前；舊備份缺這欄時補上空白。 */
+function withTopicNote([heading, ...rows]: string[][]): string[][] {
+  const index = columns.notes.length - 1;
+  if (heading?.[index] !== '明細－識別碼') return [heading, ...rows];
+  const insert = (cells: string[], cell: string) => [...cells.slice(0, index), cell, ...cells.slice(index)];
+  return [insert(heading, columns.notes[index][1]), ...rows.map(cells => cells.length === heading.length ? insert(cells, '') : cells)];
+}
+
 function parseFolder(contents: Record<string, Uint8Array>, prefix: string): Bundle {
   const result: Partial<Record<TableName, Row[]>> = {};
   for (const name of Object.keys(files) as (keyof typeof files)[]) {
     const file = contents[prefix + files[name]];
     if (!file) continue;
     const { parent, child } = configure(name);
-    const [heading, ...rows] = readCsv(strFromU8(file));
+    const table = readCsv(strFromU8(file));
+    const [heading, ...rows] = name === 'notes' ? withTopicNote(table) : table;
     const expected = [...parent.map(field => field[1]), ...(child ? columns[child].map(field => '明細－' + field[1]) : [])];
     const missing = expected.length - (heading?.length ?? 0);
     const compatibleLength = heading && (missing === 0 || (missing > 0 && missing <= (laterColumns[name] ?? 0)));
